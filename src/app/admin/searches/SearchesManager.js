@@ -128,6 +128,7 @@ export default function SearchesManager() {
   const [activeSearch, setActiveSearch] = useState("");
   const [activeSource, setActiveSource] = useState("all");
   const [dateRange, setDateRange] = useState("24h");
+  const [rangeDays, setRangeDays] = useState("14");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [stats, setStats] = useState({
@@ -180,6 +181,7 @@ export default function SearchesManager() {
         range: dateRange,
         source: activeSource,
       });
+      if (dateRange === "nd") params.set("days", String(Math.max(1, Math.min(3650, Number(rangeDays) || 1))));
       if (dateRange === "custom") {
         if (customStart) params.set("startDate", customStart);
         if (customEnd) params.set("endDate", customEnd);
@@ -220,12 +222,12 @@ export default function SearchesManager() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [size, activeSearch, activeSource, dateRange, customStart, customEnd]);
+  }, [size, activeSearch, activeSource, dateRange, rangeDays, customStart, customEnd]);
 
   useEffect(() => {
     if (dateRange === "custom" && !customStart && !customEnd) return;
     fetchSearches(1, false);
-  }, [activeSearch, activeSource, dateRange, customStart, customEnd]);
+  }, [activeSearch, activeSource, dateRange, rangeDays, customStart, customEnd, fetchSearches]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -389,6 +391,8 @@ export default function SearchesManager() {
             { id: "24h", label: "Last 24 Hours" },
             { id: "7d", label: "Last 7 Days" },
             { id: "30d", label: "Last 30 Days" },
+            { id: "all", label: "All Time" },
+            { id: "nd", label: "Last N Days" },
             { id: "custom", label: "Custom" },
           ].map((r) => (
             <button
@@ -420,6 +424,20 @@ export default function SearchesManager() {
               aria-label="End date"
             />
           </div>
+        )}
+        {dateRange === "nd" && (
+          <label className="sm-range-days-field">
+            <span>Last</span>
+            <input
+              type="number"
+              min="1"
+              max="3650"
+              value={rangeDays}
+              onChange={(event) => setRangeDays(event.target.value)}
+              aria-label="Number of days to include"
+            />
+            <span>days</span>
+          </label>
         )}
       </div>
 

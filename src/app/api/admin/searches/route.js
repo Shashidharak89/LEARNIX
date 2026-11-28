@@ -20,11 +20,12 @@ export async function GET(req) {
     const size = Math.max(1, Math.min(100, parseInt(searchParams.get("size") || "20", 10)));
     const search = (searchParams.get("search") || "").trim();
     const range = (searchParams.get("range") || "24h").trim();
+    const days = Math.max(1, Math.min(3650, parseInt(searchParams.get("days") || "14", 10) || 14));
     const startDate = (searchParams.get("startDate") || "").trim();
     const endDate = (searchParams.get("endDate") || "").trim();
     const source = (searchParams.get("source") || "all").trim();
 
-    const result = await getSearches({ page, size, search, range, startDate, endDate, source });
+    const result = await getSearches({ page, size, search, range, days, startDate, endDate, source });
 
     return NextResponse.json({
       success: true,

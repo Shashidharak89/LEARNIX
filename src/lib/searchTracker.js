@@ -193,10 +193,11 @@ export function recordSearchEvent(keyword, source = "unknown", req = null, extra
 /**
  * Get paginated searches from DynamoDB with optional search query filter
  */
-export async function getSearches({ page = 1, size = 20, search = "", range = "24h", startDate = "", endDate = "", source = "all" } = {}) {
+export async function getSearches({ page = 1, size = 20, search = "", range = "24h", days = 14, startDate = "", endDate = "", source = "all" } = {}) {
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
   const pageSize = Math.max(1, Math.min(100, parseInt(size, 10) || 20));
   const searchTerm = String(search || "").trim().toLowerCase();
+  const rangeDays = Math.max(1, Math.min(3650, parseInt(days, 10) || 14));
 
   // Try querying GSI entityType-createdAt-index first if no filter, or scan
   let allItems = [];
@@ -218,8 +219,8 @@ export async function getSearches({ page = 1, size = 20, search = "", range = "2
         items.push(...res.Items);
       }
       lastEvaluatedKey = res.LastEvaluatedKey;
-      // Cap at 2500 items scan for safety in single request
-      if (items.length >= 2500) break;
+      // Keep recent-range requests bounded; an explicit all-time filter scans the full history.
+      if (range !== "all" && items.length >= 2500) break;
     } while (lastEvaluatedKey);
 
     allItems = items;
@@ -239,6 +240,8 @@ export async function getSearches({ page = 1, size = 20, search = "", range = "2
     startMs = now - 7 * 24 * 60 * 60 * 1000;
   } else if (range === "30d") {
     startMs = now - 30 * 24 * 60 * 60 * 1000;
+  } else if (range === "nd") {
+    startMs = now - rangeDays * 24 * 60 * 60 * 1000;
   } else if (range === "custom") {
     if (startDate) {
       const s = new Date(startDate).getTime();

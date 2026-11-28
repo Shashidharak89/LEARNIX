@@ -990,6 +990,38 @@
   font-weight: 600;
 }
 
+.sm-range-days-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.sm-range-days-field input {
+  width: 76px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.83rem;
+  outline: none;
+}
+
+.sm-range-days-field input:focus {
+  border-color: #007aff;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+}
+
 /* Single-Row Stats */
 .sm-stats-row {
   display: grid;
