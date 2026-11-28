@@ -1022,6 +1022,25 @@
   box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
 }
 
+.sm-range-apply-btn {
+  min-height: 31px;
+  padding: 0 11px;
+  border: 1px solid #0369a1;
+  border-radius: 10px;
+  background: #0284c7;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, opacity 150ms ease, transform 150ms ease;
+}
+
+.sm-range-apply-btn:hover:not(:disabled) { background: #0369a1; transform: translateY(-1px); }
+.sm-range-apply-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.sm-range-apply-btn.is-applied:disabled { border-color: #bbf7d0; background: #f0fdf4; color: #15803d; opacity: 1; cursor: default; }
+.sm-range-apply-btn:focus-visible { outline: 3px solid rgba(2, 132, 199, 0.25); outline-offset: 2px; }
+
 /* Single-Row Stats */
 .sm-stats-row {
   display: grid;
