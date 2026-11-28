@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { FiActivity, FiArrowLeft, FiCalendar, FiChevronLeft, FiChevronRight, FiRefreshCw } from "react-icons/fi";
+import { FiActivity, FiArrowLeft, FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiRefreshCw, FiSearch, FiX } from "react-icons/fi";
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { authFetch } from "@/lib/clientAuth";
 import { getLearnixDateId } from "@/lib/pageVisits";
 import "./PageVisitsManager.css";
@@ -20,6 +21,18 @@ export default function PageVisitsManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [rangeMode, setRangeMode] = useState("7");
+  const [customStart, setCustomStart] = useState(shiftDate(today, -6));
+  const [customEnd, setCustomEnd] = useState(today);
+  const [daysInput, setDaysInput] = useState("14");
+  const [rangeData, setRangeData] = useState(null);
+  const [rangeLoading, setRangeLoading] = useState(false);
+  const [rangeError, setRangeError] = useState("");
+  const [selectedRoutes, setSelectedRoutes] = useState([]);
+  const [routeSearch, setRouteSearch] = useState("");
+  const [routesOpen, setRoutesOpen] = useState(false);
+  const [chartGenerated, setChartGenerated] = useState(false);
+  const routePickerRef = useRef(null);
 
   const loadVisits = useCallback(async (selectedDate, quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -42,6 +55,77 @@ export default function PageVisitsManager() {
   useEffect(() => {
     loadVisits(date);
   }, [date, loadVisits]);
+
+  const period = useMemo(() => {
+    if (rangeMode === "custom") return { startDate: customStart, endDate: customEnd };
+    const count = rangeMode === "days" ? Math.max(1, Math.min(365, Number(daysInput) || 1)) : Number(rangeMode);
+    return { startDate: shiftDate(today, -(count - 1)), endDate: today };
+  }, [rangeMode, customStart, customEnd, daysInput, today]);
+
+  const loadRangeVisits = useCallback(async (startDate, endDate) => {
+    if (!startDate || !endDate || startDate > endDate) {
+      setRangeError("Choose a valid start and end date.");
+      setRangeData(null);
+      return;
+    }
+    const dayCount = (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86400000 + 1;
+    if (dayCount > 365) {
+      setRangeError("Choose a date range of 365 days or less.");
+      setRangeData(null);
+      return;
+    }
+
+    setRangeLoading(true);
+    setRangeError("");
+    try {
+      const params = new globalThis.URLSearchParams({ startDate, endDate });
+      const response = await authFetch(`/api/admin/page-visits?${params.toString()}`, { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) throw new Error(data.error || "Could not load route visit history.");
+      setRangeData(data);
+    } catch (loadError) {
+      setRangeError(loadError.message || "Could not load route visit history.");
+      setRangeData(null);
+    } finally {
+      setRangeLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setChartGenerated(false);
+    loadRangeVisits(period.startDate, period.endDate);
+  }, [period.startDate, period.endDate, loadRangeVisits]);
+
+  useEffect(() => {
+    if (!routesOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (!routePickerRef.current?.contains(event.target)) setRoutesOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setRoutesOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [routesOpen]);
+
+  const availableRoutes = rangeData?.routes || [];
+  const visibleRoutes = availableRoutes.filter((route) => route.toLowerCase().includes(routeSearch.trim().toLowerCase()));
+  const chartRoutes = selectedRoutes.map((pageurl, index) => ({ pageurl, dataKey: `route_${index}` }));
+  const chartData = (rangeData?.days || []).map((day) => {
+    const counts = Object.fromEntries(day.visits.map((visit) => [visit.pageurl, Number(visit.count) || 0]));
+    const point = { date: day.date, label: new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(`${day.date}T12:00:00Z`)) };
+    chartRoutes.forEach(({ pageurl, dataKey }) => { point[dataKey] = counts[pageurl] || 0; });
+    return point;
+  });
+
+  const toggleRoute = (pageurl) => {
+    setSelectedRoutes((current) => current.includes(pageurl) ? current.filter((route) => route !== pageurl) : [...current, pageurl]);
+    setChartGenerated(false);
+  };
 
   return (
     <main className="pvm-page">
@@ -100,6 +184,104 @@ export default function PageVisitsManager() {
           <strong>{loading ? "—" : record.pageCount.toLocaleString("en-IN")}</strong>
           <span className="pvm-stat-note">Unique normalized routes</span>
         </article>
+      </section>
+
+      <section className="pvm-chart-card" aria-labelledby="pvm-chart-title">
+        <div className="pvm-chart-heading">
+          <div>
+            <h2 id="pvm-chart-title">Route visit trends</h2>
+            <p>Select one or more routes and a time period to compare daily visits.</p>
+          </div>
+        </div>
+
+        <div className="pvm-range-presets" role="group" aria-label="Visit chart date range">
+          {[ ["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["days", "N days"], ["custom", "Date range"] ].map(([value, label]) => (
+            <button key={value} type="button" className={rangeMode === value ? "is-selected" : ""} onClick={() => setRangeMode(value)}>{label}</button>
+          ))}
+        </div>
+
+        <div className="pvm-chart-controls">
+          {rangeMode === "custom" ? (
+            <div className="pvm-custom-range">
+              <label>From <input type="date" value={customStart} max={customEnd || today} onChange={(event) => setCustomStart(event.target.value)} /></label>
+              <label>To <input type="date" value={customEnd} min={customStart} max={today} onChange={(event) => setCustomEnd(event.target.value)} /></label>
+            </div>
+          ) : rangeMode === "days" ? (
+            <label className="pvm-days-field">Last <input type="number" min="1" max="365" value={daysInput} onChange={(event) => setDaysInput(event.target.value)} /> days</label>
+          ) : (
+            <span className="pvm-period-label">{period.startDate} – {period.endDate}</span>
+          )}
+
+          <div className="pvm-route-picker" ref={routePickerRef}>
+            <button
+              type="button"
+              className="pvm-route-trigger"
+              aria-haspopup="listbox"
+              aria-expanded={routesOpen}
+              onClick={() => setRoutesOpen((open) => !open)}
+              disabled={rangeLoading || availableRoutes.length === 0}
+            >
+              <FiActivity size={16} />
+              <span>{selectedRoutes.length ? `${selectedRoutes.length} route${selectedRoutes.length === 1 ? "" : "s"} selected` : "Select routes"}</span>
+              <FiChevronDown size={15} className={routesOpen ? "is-open" : ""} />
+            </button>
+            {routesOpen && (
+              <div className="pvm-route-menu" role="listbox" aria-label="Select routes to chart" aria-multiselectable="true">
+                <div className="pvm-route-search">
+                  <FiSearch size={15} aria-hidden="true" />
+                  <input value={routeSearch} onChange={(event) => setRouteSearch(event.target.value)} placeholder="Search routes..." aria-label="Search available routes" autoFocus />
+                  {routeSearch && <button type="button" onClick={() => setRouteSearch("")} aria-label="Clear route search"><FiX size={14} /></button>}
+                </div>
+                <div className="pvm-route-menu-actions">
+                  <button type="button" onClick={() => { setSelectedRoutes((current) => [...new Set([...current, ...visibleRoutes])]); setChartGenerated(false); }}>Select visible</button>
+                  <button type="button" onClick={() => { setSelectedRoutes([]); setChartGenerated(false); }}>Clear</button>
+                </div>
+                <div className="pvm-route-options">
+                  {rangeLoading ? <span className="pvm-route-hint">Loading routes…</span> : visibleRoutes.length ? visibleRoutes.map((route) => {
+                    const checked = selectedRoutes.includes(route);
+                    return (
+                      <button type="button" role="option" aria-selected={checked} key={route} className={`pvm-route-option${checked ? " is-selected" : ""}`} onClick={() => toggleRoute(route)}>
+                        <span className="pvm-route-checkbox">{checked && <FiCheck size={13} />}</span>
+                        <code>{route}</code>
+                      </button>
+                    );
+                  }) : <span className="pvm-route-hint">{availableRoutes.length ? "No matching routes." : "No routes found for this period."}</span>}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="pvm-generate-button"
+            onClick={() => setChartGenerated(true)}
+            disabled={rangeLoading || selectedRoutes.length === 0}
+          >
+            {rangeLoading ? <><FiRefreshCw size={15} className="pvm-spin" /> Loading data…</> : "Generate graph"}
+          </button>
+        </div>
+
+        {rangeError && <div className="pvm-error" role="alert">{rangeError}</div>}
+        {chartGenerated && selectedRoutes.length > 0 && chartData.length > 0 ? (
+          <div className="pvm-chart-wrap">
+            <ResponsiveContainer width="100%" height={350}>
+              <LineChart data={chartData} margin={{ top: 12, right: 18, left: 0, bottom: 8 }}>
+                <CartesianGrid stroke="#e8eef5" strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="label" tick={{ fill: "#64748b", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#cbd5e1" }} minTickGap={18} />
+                <YAxis allowDecimals={false} width={42} tick={{ fill: "#64748b", fontSize: 12 }} tickLine={false} axisLine={false} />
+                <Tooltip labelFormatter={(_, payload) => payload?.[0]?.payload?.date || ""} contentStyle={{ border: "1px solid #e2e8f0", borderRadius: 14, boxShadow: "0 12px 30px rgba(15,23,42,.1)" }} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+                {chartRoutes.map(({ pageurl, dataKey }, index) => (
+                  <Line key={pageurl} type="monotone" dataKey={dataKey} name={pageurl} stroke={["#0284c7", "#f59e0b", "#16a34a", "#8b5cf6", "#ef4444", "#0d9488", "#ec4899", "#64748b"][index % 8]} strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        ) : chartGenerated ? (
+          <div className="pvm-chart-empty">No visit data is available for the selected routes and dates.</div>
+        ) : (
+          <div className="pvm-chart-prompt"><FiActivity size={22} /><span>Choose routes and generate a graph to see daily visit trends.</span></div>
+        )}
       </section>
 
       <section className="pvm-table-card" aria-labelledby="pvm-table-title">
