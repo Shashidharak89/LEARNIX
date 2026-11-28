@@ -95,6 +95,12 @@ export async function POST(req) {
     return NextResponse.json({ error: "Could not record the page visit. Please retry." }, { status: 503 });
   } catch (error) {
     console.error("POST /api/page-visits/track error:", error);
+    if (error?.name === "ResourceNotFoundException") {
+      return NextResponse.json(
+        { error: "The Page Visits DynamoDB table is missing. Run npm run setup:page-visits." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Failed to record page visit." }, { status: 500 });
   }
 }

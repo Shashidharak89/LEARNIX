@@ -34,6 +34,12 @@ export async function GET(req) {
     });
   } catch (error) {
     console.error("GET /api/admin/page-visits error:", error);
+    if (error?.name === "ResourceNotFoundException") {
+      return NextResponse.json(
+        { error: "The Page Visits DynamoDB table is missing. Run npm run setup:page-visits." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Failed to fetch page visits." }, { status: 500 });
   }
 }

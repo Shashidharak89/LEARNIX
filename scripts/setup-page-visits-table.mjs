@@ -4,9 +4,9 @@ import {
   DynamoDBClient,
   waitUntilTableExists,
 } from "@aws-sdk/client-dynamodb";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
 
-loadEnvConfig(process.cwd());
+nextEnv.loadEnvConfig(process.cwd());
 
 const tableName = process.env.DYNAMODB_PAGE_VISITS_TABLE || "LearnixPageVisits";
 const client = new DynamoDBClient({
