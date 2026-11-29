@@ -42,26 +42,41 @@ const NavbarContent = ({ searchParams }) => {
   const lastScrollY = useRef(0);
 
   useEffect(() => {
-    // verify token and sync local auth state on page load/refresh
-    verifyTokenAndSyncAuth({ background: true }).then((user) => {
+    const showStoredAccount = () => {
+      const storedToken = localStorage.getItem("token");
       const storedUsn = localStorage.getItem("usn");
-      setHasUSN(!!storedUsn);
-      setUserRole(localStorage.getItem("role") || "");
-      setAccount(user ? {
-        name: user.name || localStorage.getItem("name") || "",
-        usn: user.usn || storedUsn || "",
-        profileimg: user.profileimg || "",
-      } : storedUsn ? {
+      const signedIn = Boolean(storedToken && storedUsn);
+      setHasUSN(signedIn);
+      setUserRole(signedIn ? localStorage.getItem("role") || "" : "");
+      setAccount(signedIn ? {
         name: localStorage.getItem("name") || "",
         usn: storedUsn,
         profileimg: "",
       } : { name: "", usn: "", profileimg: "" });
+    };
+
+    showStoredAccount();
+
+    // Keep the stored account visible while checking the session in the background.
+    verifyTokenAndSyncAuth({ background: true }).then((user) => {
+      if (user) {
+        setHasUSN(true);
+        setUserRole(user.role || localStorage.getItem("role") || "");
+        setAccount({
+          name: user.name || localStorage.getItem("name") || "",
+          usn: user.usn || localStorage.getItem("usn") || "",
+          profileimg: user.profileimg || "",
+        });
+      } else if (!localStorage.getItem("token")) {
+        showStoredAccount();
+      }
     });
 
     // keep hasUSN in sync if localStorage changes in other tabs
     const onStorage = (e) => {
+      if (e.key === "token") showStoredAccount();
       if (e.key === "usn") {
-        setHasUSN(!!e.newValue);
+        setHasUSN(Boolean(localStorage.getItem("token") && e.newValue));
         setAccount((current) => ({
           ...current,
           usn: e.newValue || "",
