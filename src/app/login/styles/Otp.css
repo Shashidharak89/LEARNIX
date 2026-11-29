@@ -108,6 +108,29 @@
   color: #0f172a;
 }
 
+.otp-delivery-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: -0.65rem 0 1.1rem;
+  padding: 11px 13px;
+  color: #9a3412;
+  border: 1px solid #fed7aa;
+  border-radius: 14px;
+  background: #fff7ed;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.otp-delivery-notice > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #c2410c;
+}
+
+.otp-delivery-notice p { margin: 0; }
+.otp-delivery-notice strong { color: #7c2d12; }
+
 .otp-form {
   display: flex;
   flex-direction: column;
@@ -290,4 +313,6 @@
   .otp-title {
     font-size: 1.7rem;
   }
+
+  .otp-delivery-notice { margin-top: -0.85rem; font-size: 0.78rem; }
 }

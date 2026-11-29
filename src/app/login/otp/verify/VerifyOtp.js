@@ -93,6 +93,11 @@ export default function VerifyOtp() {
           </p>
         </div>
 
+        <div className="otp-delivery-notice" role="note">
+          <FiAlertCircle aria-hidden="true" size={17} />
+          <p><strong>Didn’t receive the OTP?</strong> Check the Spam or Junk folder in your email app. It may take a minute to arrive.</p>
+        </div>
+
         <form onSubmit={handleVerifyOtp} className="otp-form">
           <div
             className="otp-input-wrap"
