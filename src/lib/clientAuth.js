@@ -69,14 +69,13 @@ function syncAuthStorageFromUser(user, token = "") {
   );
 }
 
-export async function verifyTokenAndSyncAuth({ redirectOnFailure = false } = {}) {
+export async function verifyTokenAndSyncAuth({ redirectOnFailure = false, background = false } = {}) {
   if (typeof window === "undefined") return null;
 
+  if (background && /^\/(login|materials)(\/|$)/.test(window.location.pathname)) return null;
+
   let token = getStoredToken();
-  if (!token) {
-    clearAuthStorage();
-    return null;
-  }
+  if (!token) return null;
 
   try {
     let response = await fetch("/api/auth/verify-token", {
@@ -103,7 +102,6 @@ export async function verifyTokenAndSyncAuth({ redirectOnFailure = false } = {})
         signOutFromBrowser("Your session was revoked or expired. Please sign in again.");
         return null;
       }
-      clearAuthStorage();
       if (redirectOnFailure && window.location.pathname !== "/login") {
         window.location.href = "/login";
       }

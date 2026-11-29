@@ -9,7 +9,7 @@ export default function AuthSessionMonitor() {
     const checkSession = async () => {
       if (checking || document.visibilityState === "hidden" || !localStorage.getItem("token")) return;
       checking = true;
-      try { await verifyTokenAndSyncAuth({ redirectOnFailure: false }); }
+      try { await verifyTokenAndSyncAuth({ background: true }); }
       finally { checking = false; }
     };
 

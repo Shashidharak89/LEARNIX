@@ -144,6 +144,7 @@ export default function SMDirectoryNode({
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState("");
     const { requireAuth } = useMaterialsAuthGuard();
 
     const prefId = `${type}_${data._id}`;
@@ -230,6 +231,7 @@ export default function SMDirectoryNode({
 
     const fetchChildren = async (pageNum, append = false) => {
         setLoading(true);
+        setLoadError("");
         try {
             let endpoint = "";
             if (type === "university") {
@@ -237,28 +239,32 @@ export default function SMDirectoryNode({
             } else if (type === "college") {
                 endpoint = `/api/sm/v1/courses/by-college?collegeId=${data._id}&page=${pageNum}&limit=20`;
             } else if (type === "course") {
-                endpoint = `/api/sm/v1/semesters/by-course?collegeId=${parentParams.collegeId}&courseId=${data._id}&page=${pageNum}&limit=20`;
+                endpoint = `/api/sm/v1/semesters/by-course?courseId=${data._id}&page=${pageNum}&limit=20`;
             } else if (type === "semester") {
-                endpoint = `/api/sm/v1/batches/by-semester?collegeId=${parentParams.collegeId}&courseId=${parentParams.courseId}&semesterId=${data._id}&page=${pageNum}&limit=20`;
+                endpoint = `/api/sm/v1/batches/by-semester?semesterId=${data._id}&page=${pageNum}&limit=20`;
             } else if (type === "batch") {
-                endpoint = `/api/sm/v1/subjects/by-batch?collegeId=${parentParams.collegeId}&courseId=${parentParams.courseId}&semesterId=${parentParams.semesterId}&batchId=${data._id}&page=${pageNum}&limit=20`;
+                endpoint = `/api/sm/v1/subjects/by-batch?batchId=${data._id}&page=${pageNum}&limit=20`;
             } else if (type === "subject") {
                 endpoint = `/api/sm/v1/files/by-subject?subjectId=${data._id}&page=${pageNum}&limit=20`;
             }
 
-            const res = await fetch(endpoint, { cache: "no-store" });
+            const url = new URL(endpoint, window.location.origin);
+            for (const key of ["collegeId", "courseId", "semesterId"]) {
+                if (parentParams[key] && !url.searchParams.has(key)) url.searchParams.set(key, parentParams[key]);
+            }
+            const res = await fetch(url, { cache: "no-store" });
             const json = await res.json();
             
-            if (json.success) {
-                if (append) {
-                    setChildren(prev => [...prev, ...json.data]);
-                } else {
-                    setChildren(json.data);
-                }
-                setTotalPages(json.pagination.totalPages);
+            if (!res.ok || !json.success) throw new Error(json.error || "Directory request failed");
+            if (append) {
+                setChildren(prev => [...prev, ...json.data]);
+            } else {
+                setChildren(json.data);
             }
+            setPage(pageNum);
+            setTotalPages(json.pagination.totalPages);
         } catch (err) {
-            console.error("Error fetching node children", err);
+            setLoadError("Could not load this folder.");
         }
         setLoading(false);
     };
@@ -281,7 +287,6 @@ export default function SMDirectoryNode({
     const handleLoadMore = () => {
         if (page < totalPages) {
             const nextPage = page + 1;
-            setPage(nextPage);
             fetchChildren(nextPage, true);
         }
     };
@@ -371,14 +376,19 @@ export default function SMDirectoryNode({
         );
     };
 
+    const retry = loadError && (
+        <div role="alert">{loadError} <button type="button" onClick={() => fetchChildren(children.length ? page + 1 : 1, children.length > 0)}>Retry</button></div>
+    );
+
     // If autoExpand, skip rendering the folder header and show children directly
     if (autoExpand && type !== "file") {
         return (
             <div style={{ marginTop: "4px" }}>
+                {retry}
                 {loading && children.length === 0 && (
                     <div style={{ padding: "8px", color: "#94a3b8", fontSize: "13px" }}>Loading...</div>
                 )}
-                {!loading && children.length === 0 && (
+                {!loading && !loadError && children.length === 0 && (
                     <div style={{ padding: "8px", color: "#94a3b8", fontSize: "13px" }}>No items found.</div>
                 )}
                 {children.map(child => (
@@ -453,11 +463,12 @@ export default function SMDirectoryNode({
 
                     {expanded && (
                         <div className="sm-tree-children" style={{ marginLeft: level > 0 ? "16px" : "8px", marginTop: "6px" }}>
+                            {retry}
                             {loading && page === 1 && (
                                 <div style={{ padding: "12px", color: "#64748b", fontSize: "14px" }}>Loading...</div>
                             )}
                             
-                            {!loading && children.length === 0 && (
+                            {!loading && !loadError && children.length === 0 && (
                                 <div style={{ padding: "12px", color: "#64748b", fontSize: "14px" }}>No items found.</div>
                             )}
 

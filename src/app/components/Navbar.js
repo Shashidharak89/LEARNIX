@@ -43,7 +43,7 @@ const NavbarContent = ({ searchParams }) => {
 
   useEffect(() => {
     // verify token and sync local auth state on page load/refresh
-    verifyTokenAndSyncAuth({ redirectOnFailure: false }).then((user) => {
+    verifyTokenAndSyncAuth({ background: true }).then((user) => {
       const storedUsn = localStorage.getItem("usn");
       setHasUSN(!!storedUsn);
       setUserRole(localStorage.getItem("role") || "");

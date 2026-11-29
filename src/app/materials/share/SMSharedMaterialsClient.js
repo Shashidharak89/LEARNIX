@@ -26,7 +26,7 @@ export default function SMSharedMaterialsClient() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const breadcrumbRef = useRef(null);
-    const { requireAuth, isLoggedIn, authReady } = useMaterialsAuthGuard();
+    const { requireAuth } = useMaterialsAuthGuard();
     const signInRedirect = searchKey ? `${pathname}?${searchKey}` : pathname || "/materials/share";
 
     useEffect(() => {
