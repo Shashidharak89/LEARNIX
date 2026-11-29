@@ -317,6 +317,17 @@ export default function HelpDirectory({ management = false }) {
             setPage(1);
           }}
         />
+        {category.length > 0 && (
+          <button
+            type="button"
+            className="help-clear-filters"
+            aria-label="Clear all category filters"
+            title="Clear all filters"
+            onClick={() => { setCategory([]); setPage(1); }}
+          >
+            <XIcon size={17} />
+          </button>
+        )}
         {management && (
           <>
             <button className="help-mgmt-btn" onClick={() => start("record")}>
