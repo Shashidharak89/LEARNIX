@@ -112,9 +112,9 @@
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 .help-search-wrap:focus-within {
-  border-color: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.5);
   background: rgba(255,255,255,0.1);
-  box-shadow: none;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.12);
 }
 
 .help-search-icon {
@@ -839,6 +839,8 @@
 
 /* ── Focus ring ── */
 .help-shell :focus-visible { outline: 2.5px solid var(--help-blue); outline-offset: 2px; }
+.help-search-input:focus-visible { outline: none; box-shadow: none; }
+.help-search-wrap:focus-within { outline: 2px solid var(--help-blue); outline-offset: 2px; }
 
 /* ── Animations ── */
 @keyframes helpBodyIn {
