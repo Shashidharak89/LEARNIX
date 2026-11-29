@@ -382,7 +382,6 @@
 .help-controls-row { overflow: hidden; }
 .help-category-chips { flex-wrap: nowrap; }
 .help-chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.help-chip:nth-child(n+6) { display: none; }
 
 /* ── Guide cards ── */
 .help-guides-list {
@@ -886,7 +885,6 @@
 
   /* Chips overflow hidden on small screens */
   .help-category-chips { gap: 6px; }
-  .help-chip:nth-child(n+3) { display: none; }
   .help-filter-label { display: none; }
   .help-filter-trigger > span { display: none; }
   .help-chip:nth-child(n+3) { display: none; }
