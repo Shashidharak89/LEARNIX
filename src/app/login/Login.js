@@ -17,7 +17,7 @@ import {
   ShieldCheckIcon,
 } from "@animateicons/react/lucide";
 import { FiAlertCircle } from "react-icons/fi";
-import { verifyTokenAndSyncAuth } from "@/lib/clientAuth";
+import { getAuthRequestHeaders, verifyTokenAndSyncAuth } from "@/lib/clientAuth";
 import "./styles/Login.css";
 
 export default function Login({ googleClientId = "" }) {
@@ -97,7 +97,7 @@ export default function Login({ googleClientId = "" }) {
       const res = await axios.post("/api/auth", {
         usn: usn.trim(),
         password,
-      });
+      }, { headers: getAuthRequestHeaders() });
       setMessage(res.data.message);
       setIsSuccess(true);
       saveAuthAndRedirect(res.data);
@@ -156,7 +156,7 @@ export default function Login({ googleClientId = "" }) {
       const res = await axios.post("/api/auth/google-login", {
         credential: googleSignupCredential,
         usn: googleSignupUsn.trim(),
-      });
+      }, { headers: getAuthRequestHeaders() });
       setIsGoogleSignupOpen(false);
       setGoogleSignupCredential("");
       setMessage(res.data.message || "Your Learnix account is ready.");

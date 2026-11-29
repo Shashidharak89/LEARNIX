@@ -2,16 +2,12 @@ import { NextResponse } from "next/server";
 import { OAuth2Client } from "google-auth-library";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
+import { attachRefreshCookie, createLoginSession, isNativeAuthRequest, loginResponseBody } from "@/lib/authSessions";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
 const GOOGLE_CLIENT_ID = process.env.CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
-
-const generateToken = (userId) =>
-  jwt.sign({ userId }, SECRET_KEY, { expiresIn: "30d" });
 
 export async function POST(req) {
   try {
@@ -108,13 +104,12 @@ export async function POST(req) {
       user.plan = "basic";
     }
 
-    const token = generateToken(user._id.toString());
-    user.token = token;
-    user.tokenCreatedAt = new Date();
     user.lastLoginAt = new Date();
     await user.save();
 
-    return NextResponse.json({
+    const session = await createLoginSession(user._id, req, body);
+
+    const response = NextResponse.json(loginResponseBody(session, {
       message: created
         ? `Your Learnix account is ready. Your Learnix ID is ${user.usn}.`
         : "Logged in with Google successfully.",
@@ -127,8 +122,8 @@ export async function POST(req) {
         balance: user.balance || 0,
         email: user.email,
       },
-      token,
-    });
+    }, isNativeAuthRequest(req, body)));
+    return attachRefreshCookie(response, session.refreshToken);
   } catch (error) {
     console.error("POST /api/auth/google-login error:", error);
     return NextResponse.json({ error: "Google login failed." }, { status: 500 });

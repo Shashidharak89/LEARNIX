@@ -1,20 +1,17 @@
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
 import User from "@/models/User";
 import { getUpdateViews } from "@/lib/interactions";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
-
-function getUserIdFromAuthHeader(req) {
+async function getUserIdFromAuthHeader(req) {
   const authHeader = req.headers.get("authorization") || "";
   if (!authHeader.startsWith("Bearer ")) return null;
 
   const token = authHeader.slice(7).trim();
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
     return decoded?.userId || null;
   } catch {
     return null;
@@ -25,19 +22,12 @@ export async function GET(req) {
   try {
     await connectDB();
 
-    let userId = getUserIdFromAuthHeader(req);
+    let userId = await getUserIdFromAuthHeader(req);
 
     const url = new URL(req.url);
     const indexParam = url.searchParams.get("index") || url.searchParams.get("page") || "1";
     const limitParam = url.searchParams.get("limit") || url.searchParams.get("pageSize") || "10";
-    const queryUserIdParam = (url.searchParams.get("userId") || "").trim();
     const rawQuery = (url.searchParams.get("q") || "").trim();
-
-    if (!userId && queryUserIdParam) {
-      if (mongoose.Types.ObjectId.isValid(queryUserIdParam)) {
-        userId = queryUserIdParam;
-      }
-    }
 
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized: Missing or invalid JWT token in Authorization header" }, { status: 401 });

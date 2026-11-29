@@ -9,14 +9,16 @@ const { WebSocketServer } = require("ws");
 const jwt = require("jsonwebtoken");
 const cloudinary = require("cloudinary").v2;
 const mongoose = require("mongoose");
+const Redis = require("ioredis");
 const dotenv = require("dotenv");
 const path = require("path");
 
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey@learnix";
+const SECRET_KEY = process.env.SECRET_KEY;
 const WS_PORT = Number(process.env.WS_PORT) || 5001;
 const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI;
+const redisClient = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 2, enableOfflineQueue: false }) : null;
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_NAME,
@@ -79,6 +81,16 @@ function extractToken(req) {
   return null;
 }
 
+async function verifyActiveToken(token) {
+  if (!redisClient || !SECRET_KEY) return null;
+  const decoded = jwt.verify(token, SECRET_KEY);
+  if (!decoded?.userId || !decoded?.sessionId || decoded.typ !== "access") return null;
+  const raw = await redisClient.get(`auth:session:${decoded.sessionId}`);
+  if (!raw) return null;
+  const activeSession = JSON.parse(raw);
+  return activeSession.status === "active" && String(activeSession.userId) === String(decoded.userId) ? decoded : null;
+}
+
 const activeUploads = new Map();
 
 const wss = new WebSocketServer({
@@ -90,13 +102,14 @@ const wss = new WebSocketServer({
   }
 });
 
-wss.on("connection", (ws, req) => {
+wss.on("connection", async (ws, req) => {
   const token = extractToken(req);
   let authenticatedUser = null;
 
   if (token) {
     try {
-      const decoded = jwt.verify(token, SECRET_KEY);
+      const decoded = await verifyActiveToken(token);
+      if (!decoded) throw new Error("Session revoked or expired");
       authenticatedUser = { userId: decoded.userId, ...decoded };
     } catch (err) {
       console.warn("[WS Server] Invalid token:", err.message);
@@ -105,6 +118,8 @@ wss.on("connection", (ws, req) => {
 
   if (authenticatedUser) {
     ws.userId = authenticatedUser.userId;
+    ws.sessionId = authenticatedUser.sessionId;
+    ws.sessionId = authenticatedUser.sessionId;
     ws.isAuthenticated = true;
   } else {
     ws.userId = null;
@@ -121,6 +136,16 @@ wss.on("connection", (ws, req) => {
   } catch {}
 
   ws.on("message", async (data) => {
+    if (ws.isAuthenticated) {
+      try {
+        const current = await verifyActiveToken(token);
+        if (!current || String(current.sessionId) !== String(ws.sessionId)) throw new Error("Session revoked or expired");
+      } catch {
+        ws.send(JSON.stringify({ type: "auth_revoked", message: "Your session is no longer active." }));
+        ws.close(4401, "Session revoked");
+        return;
+      }
+    }
     let msg;
     try {
       msg = JSON.parse(data.toString());
@@ -302,7 +327,8 @@ wss.on("connection", (ws, req) => {
           let userId = ws.userId;
           let role = null;
           try {
-            const decoded = jwt.verify(tokenToUse, SECRET_KEY);
+            const decoded = await verifyActiveToken(tokenToUse);
+            if (!decoded) throw new Error("Session revoked or expired");
             userId = decoded.userId;
             const userDoc = await UserModel.findById(userId).select("role").lean();
             role = userDoc?.role;

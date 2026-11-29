@@ -3,26 +3,22 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
+import { attachRefreshCookie, createLoginSession, isNativeAuthRequest, loginResponseBody } from "@/lib/authSessions";
 
 const DEFAULT_PROFILE_IMG =
   "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
-
-// Helper function to generate JWT token
-const generateToken = (userId) => {
-  return jwt.sign(
-    { userId },
-    SECRET_KEY,
-    { expiresIn: "30d" } // Token expires in 30 days
-  );
+const respondWithSession = async (req, user, fields, status = 200, body = {}, requestBody = {}) => {
+  const session = await createLoginSession(user._id, req, requestBody);
+  const response = NextResponse.json(loginResponseBody(session, { ...body, ...fields }, isNativeAuthRequest(req, requestBody)), { status });
+  return attachRefreshCookie(response, session.refreshToken);
 };
 
 export async function POST(req) {
   try {
     await connectDB();
-    const { name, usn: identifier, password } = await req.json();
+    const body = await req.json();
+    const { name, usn: identifier, password } = body;
 
     if (!identifier || !password) {
       return NextResponse.json(
@@ -52,16 +48,8 @@ export async function POST(req) {
         if (!user.role) user.role = "user";
         if (!user.plan) user.plan = "basic";
 
-        const token = generateToken(user._id.toString());
-        user.token = token;
-        user.tokenCreatedAt = new Date();
         await user.save();
-
-        return NextResponse.json({
-          message: "Password set successfully. You are now logged in.",
-          user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt },
-          token
-        });
+        return await respondWithSession(req, user, { user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt } }, 200, { message: "Password set successfully. You are now logged in." }, body);
       } else {
         // Login with existing password
         const isMatch = await bcrypt.compare(password, user.password);
@@ -73,16 +61,8 @@ export async function POST(req) {
         if (!user.role) user.role = "user";
         if (!user.plan) user.plan = "basic";
 
-        const token = generateToken(user._id.toString());
-        user.token = token;
-        user.tokenCreatedAt = new Date();
         await user.save();
-
-        return NextResponse.json({
-          message: "Logged in successfully",
-          user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt },
-          token
-        });
+        return await respondWithSession(req, user, { user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt } }, 200, { message: "Logged in successfully" }, body);
       }
     } else {
       if (isEmail) {
@@ -100,16 +80,8 @@ export async function POST(req) {
         plan: "basic",
       });
 
-      const token = generateToken(newUser._id.toString());
-      newUser.token = token;
-      newUser.tokenCreatedAt = new Date();
       await newUser.save();
-
-      return NextResponse.json({
-        message: "Account created",
-        user: { _id: newUser._id, name: newUser.name, usn: newUser.usn, email: newUser.email, profileimg: newUser.profileimg, role: newUser.role, plan: newUser.plan, balance: newUser.balance || 0, createdAt: newUser.createdAt },
-        token
-      });
+      return await respondWithSession(req, newUser, { user: { _id: newUser._id, name: newUser.name, usn: newUser.usn, email: newUser.email, profileimg: newUser.profileimg, role: newUser.role, plan: newUser.plan, balance: newUser.balance || 0, createdAt: newUser.createdAt } }, 201, { message: "Account created" }, body);
     }
   } catch (error) {
     console.error(error);

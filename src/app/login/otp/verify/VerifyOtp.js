@@ -12,7 +12,7 @@ import {
   SparklesIcon,
 } from "@animateicons/react/lucide";
 import { FiCheckCircle, FiAlertCircle } from "react-icons/fi";
-import { verifyTokenAndSyncAuth } from "@/lib/clientAuth";
+import { getAuthRequestHeaders, verifyTokenAndSyncAuth } from "@/lib/clientAuth";
 import "../../styles/Otp.css";
 
 export default function VerifyOtp() {
@@ -60,7 +60,7 @@ export default function VerifyOtp() {
       const res = await axios.post("/api/auth/otp/verify", {
         email,
         otp: otp.trim(),
-      });
+      }, { headers: getAuthRequestHeaders() });
       setMessage(res.data.message || "Logged in successfully.");
       setIsSuccess(true);
       saveAuthAndRedirect(res.data);

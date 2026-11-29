@@ -2,18 +2,14 @@ import { NextResponse } from "next/server";
 import { OAuth2Client } from "google-auth-library";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import { attachRefreshCookie, createLoginSession, isNativeAuthRequest, loginResponseBody } from "@/lib/authSessions";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
 const GOOGLE_CLIENT_ID = process.env.CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 const DEFAULT_PROFILE_IMG =
   "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp";
-
-const generateToken = (userId) =>
-  jwt.sign({ userId }, SECRET_KEY, { expiresIn: "30d" });
 
 function generateRandomPassword() {
   return crypto.randomBytes(16).toString("hex");
@@ -116,12 +112,10 @@ export async function POST(req) {
       plan: "basic",
     });
 
-    const token = generateToken(newUser._id.toString());
-    newUser.token = token;
-    newUser.tokenCreatedAt = new Date();
     await newUser.save();
+    const session = await createLoginSession(newUser._id, req, body);
 
-    return NextResponse.json(
+    const response = NextResponse.json(loginResponseBody(session,
       {
         message: "Account created successfully.",
         user: {
@@ -133,10 +127,10 @@ export async function POST(req) {
           plan: newUser.plan,
           balance: newUser.balance || 0,
         },
-        token,
-      },
+      }, isNativeAuthRequest(req, body)),
       { status: 201 }
     );
+    return attachRefreshCookie(response, session.refreshToken);
   } catch (error) {
     const errorMessage = error?.message || "Google signup failed.";
     const isKnownGoogleError = /google|credential|verified/i.test(errorMessage);

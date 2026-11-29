@@ -5,16 +5,16 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import BackupUser from "@/models/BackupUser";
-import jwt from "jsonwebtoken";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
+import { revokeAllUserSessions } from "@/lib/authSessions";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
 async function getCallerFromBearer(req) {
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return null;
   const token = auth.slice(7);
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
+    if (!decoded) return null;
     return await User.findById(decoded.userId).lean();
   } catch { return null; }
 }
@@ -33,6 +33,8 @@ export const DELETE = async (req, { params }) => {
     if (target.usn === caller.usn)
       return NextResponse.json({ error: "You cannot delete your own account" }, { status: 400 });
 
+    await revokeAllUserSessions(target._id, "account-deleted");
+
     // Backup first
     await BackupUser.create({
       originalId: target._id,
@@ -41,8 +43,6 @@ export const DELETE = async (req, { params }) => {
       password: target.password,
       role: target.role,
       profileimg: target.profileimg,
-      token: target.token,
-      tokenCreatedAt: target.tokenCreatedAt,
       originalCreatedAt: target.createdAt,
       deletedBy: caller.usn,
     });

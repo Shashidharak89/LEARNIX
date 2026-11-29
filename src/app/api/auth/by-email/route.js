@@ -1,12 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import jwt from "jsonwebtoken";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
-
-const generateToken = (userId) =>
-  jwt.sign({ userId }, SECRET_KEY, { expiresIn: "30d" });
 
 export async function POST(req) {
   try {
@@ -17,14 +11,12 @@ export async function POST(req) {
     }
 
     await connectDB();
-    const user = await User.findOne({ email }).lean();
+    const user = await User.findOne({ email });
     if (!user) {
       return NextResponse.json({ exists: false }, { status: 200 });
     }
 
-    const token = generateToken(user._id.toString());
-    return NextResponse.json(
-      {
+    return NextResponse.json({
         exists: true,
         user: {
           _id: user._id,
@@ -37,10 +29,7 @@ export async function POST(req) {
           balance: user.balance || 0,
           createdAt: user.createdAt
         },
-        token,
-      },
-      { status: 200 }
-    );
+      }, { status: 200 });
   } catch (error) {
     console.error("POST /api/auth/by-email error:", error);
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });

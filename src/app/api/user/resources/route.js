@@ -1,21 +1,19 @@
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/db";
 import Topic from "@/models/Topic";
 import Subject from "@/models/Subject";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
 export const dynamic = "force-dynamic";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
-
-function getUserIdFromAuthHeader(req) {
+async function getUserIdFromAuthHeader(req) {
   const authHeader = req.headers.get("authorization") || "";
   if (!authHeader.startsWith("Bearer ")) return null;
   const token = authHeader.slice(7).trim();
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
-    return decoded?.userId || decoded?.id || null;
+    const decoded = await authenticateRequestToken(token);
+    return decoded?.userId || null;
   } catch {
     return null;
   }
@@ -26,7 +24,7 @@ export async function GET(req) {
     await connectDB();
 
     const authUser = await resolveAuthenticatedUser(req);
-    const userId = authUser?._id ? authUser._id.toString() : getUserIdFromAuthHeader(req);
+    const userId = authUser?._id ? authUser._id.toString() : await getUserIdFromAuthHeader(req);
 
     if (!userId) {
       return NextResponse.json(

@@ -5,18 +5,11 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Topic from "@/models/Topic";
 import cloudinary from "@/lib/cloudinary";
-import jwt from "jsonwebtoken";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
+import { resolveAuthenticatedUser } from "@/lib/authUser";
 
 async function getCallerFromBearer(req) {
-  const auth = req.headers.get("authorization") || "";
-  if (!auth.startsWith("Bearer ")) return null;
-  const token = auth.slice(7);
-  try {
-    const decoded = jwt.verify(token, SECRET_KEY);
-    return await User.findById(decoded.userId).lean();
-  } catch { return null; }
+  const user = await resolveAuthenticatedUser(req);
+  return user?._id ? User.findById(user._id).lean() : null;
 }
 
 const extractPublicId = (url) => {

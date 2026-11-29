@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import ResetVerification from "@/models/ResetVerification";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
+import { revokeAllUserSessions } from "@/lib/authSessions";
 
 export async function POST(req) {
   try {
@@ -55,6 +56,7 @@ export async function POST(req) {
     await ResetVerification.deleteMany({ email: emailTrimmed });
 
     // Update password
+    await revokeAllUserSessions(user._id, "password-reset");
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     user.password = hashedPassword;
     await user.save();

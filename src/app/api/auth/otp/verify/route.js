@@ -3,12 +3,7 @@ import { connectDB } from "@/lib/db";
 import Verification from "@/models/Verification";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
-
-const generateToken = (userId) =>
-  jwt.sign({ userId }, SECRET_KEY, { expiresIn: "30d" });
+import { attachRefreshCookie, createLoginSession, isNativeAuthRequest, loginResponseBody } from "@/lib/authSessions";
 
 export async function POST(req) {
   try {
@@ -53,21 +48,17 @@ export async function POST(req) {
     await Verification.deleteMany({ email: emailTrimmed });
 
     // Generate JWT token
-    const token = generateToken(user._id.toString());
-
-    // Save token to user
-    user.token = token;
-    user.tokenCreatedAt = new Date();
     // Backfill role for old accounts that have none
     if (!user.role) user.role = "user";
     if (!user.plan) user.plan = "basic";
     await user.save();
+    const session = await createLoginSession(user._id, req, body);
 
-    return NextResponse.json({
+    const response = NextResponse.json(loginResponseBody(session, {
       message: "Logged in successfully",
       user: { name: user.name, usn: user.usn, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0 },
-      token
-    }, { status: 200 });
+    }, isNativeAuthRequest(req, body)), { status: 200 });
+    return attachRefreshCookie(response, session.refreshToken);
 
   } catch (error) {
     console.error("Verify OTP error:", error);

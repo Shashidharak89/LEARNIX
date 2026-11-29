@@ -16,7 +16,7 @@ import {
   MailIcon,
 } from "@animateicons/react/lucide";
 import { FiCheckCircle, FiAlertCircle } from "react-icons/fi";
-import { verifyTokenAndSyncAuth } from "@/lib/clientAuth";
+import { getAuthRequestHeaders, verifyTokenAndSyncAuth } from "@/lib/clientAuth";
 import "./styles/Signup.css";
 
 export default function Signup({ googleClientId = "" }) {
@@ -289,7 +289,7 @@ export default function Signup({ googleClientId = "" }) {
         step: "create",
         credential: googleCredential,
         usn: usn.trim().toUpperCase(),
-      });
+      }, { headers: getAuthRequestHeaders() });
 
       setMessage(res.data.message);
       setIsSuccess(true);

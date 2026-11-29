@@ -6,6 +6,7 @@ import Script from "next/script";
 import SmoothScroll from "./components/SmoothScroll";
 import ScrollToTop from "./components/ScrollToTop";
 import PageVisitTracker from "./components/PageVisitTracker";
+import AuthSessionMonitor from "./components/AuthSessionMonitor";
 
 export const metadata = {
   title: "Learnix",
@@ -83,6 +84,7 @@ export default function RootLayout({ children }) {
         <ThemeProvider>
           <SmoothScroll>
             {children}
+            <AuthSessionMonitor />
             <PageVisitTracker />
             <Footer />
           </SmoothScroll>

@@ -1,7 +1,5 @@
-import jwt from "jsonwebtoken";
 import User from "@/models/User";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
+import { isActiveAuthSession, touchLoginSession, verifyAccessToken } from "@/lib/authSessions";
 
 function normalizeStreakValue(value, fallback = 0) {
   const parsed = Number(value);
@@ -86,7 +84,12 @@ export async function resolveAuthenticatedUser(req, options = {}) {
   }
 
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = verifyAccessToken(token);
+    if (!decoded || !(await isActiveAuthSession(decoded.sessionId, decoded.userId))) {
+      return withMeta
+        ? { user: null, tokenProvided: true, tokenInvalid: true, reason: decoded ? "session-revoked" : "legacy-or-invalid-token" }
+        : null;
+    }
     const userDoc = await User.findById(decoded.userId);
     if (!userDoc) {
       return withMeta
@@ -94,13 +97,7 @@ export async function resolveAuthenticatedUser(req, options = {}) {
         : null;
     }
 
-    if (userDoc.token && userDoc.token !== token) {
-      return withMeta
-        ? { user: null, tokenProvided: true, tokenInvalid: true, reason: "token-revoked" }
-        : null;
-    }
-
-    await touchUserLoginMetrics(userDoc);
+    await touchLoginSession(decoded.sessionId);
 
     const safeUser = userDoc.toObject();
 

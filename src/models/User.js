@@ -12,8 +12,6 @@ const UserSchema = new mongoose.Schema({
     type: String,
     default: "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp"
   },
-  token: { type: String, default: null },
-  tokenCreatedAt: { type: Date, default: null },
   lastLoginAt: { type: Date, default: null },
   streaks: { type: Number, default: 0 },
   highestStreak: { type: Number, default: 0 },

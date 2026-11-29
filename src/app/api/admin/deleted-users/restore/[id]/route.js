@@ -4,16 +4,15 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import BackupUser from "@/models/BackupUser";
-import jwt from "jsonwebtoken";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
 async function getCallerFromBearer(req) {
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return null;
   const token = auth.slice(7);
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
+    if (!decoded) return null;
     return await User.findById(decoded.userId).lean();
   } catch { return null; }
 }
@@ -45,8 +44,6 @@ export const POST = async (req, { params }) => {
       password: backup.password,
       role: backup.role,
       profileimg: backup.profileimg,
-      token: backup.token,
-      tokenCreatedAt: backup.tokenCreatedAt,
       createdAt: backup.originalCreatedAt,
     });
 

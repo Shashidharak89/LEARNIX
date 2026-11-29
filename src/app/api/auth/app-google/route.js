@@ -1,20 +1,17 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
 import { getFirebaseAdminApp } from "@/lib/firebaseAdmin"; // Lazy Firebase Admin initializer
+import jwt from "jsonwebtoken";
+import { attachRefreshCookie, createLoginSession, loginResponseBody } from "@/lib/authSessions";
 
 // If you have a Web Client ID in env, it goes here
 const GOOGLE_CLIENT_ID = process.env.CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
 const googleClient = new OAuth2Client();
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
 const DEFAULT_PROFILE_IMG =
     "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp";
-
-const generateToken = (userId) =>
-    jwt.sign({ userId }, SECRET_KEY, { expiresIn: "30d" });
 
 export async function POST(req) {
     try {
@@ -102,12 +99,10 @@ export async function POST(req) {
             // If user provided a usn, but the existing account's USN is different,
             // it's fine, we log them into their linked email account.
 
-            const token = generateToken(user._id.toString(), user.usn);
-            user.token = token;
-            user.tokenCreatedAt = new Date();
             await user.save();
+            const session = await createLoginSession(user._id, req, { ...body, clientType: "native" });
 
-            return NextResponse.json(
+            const response = NextResponse.json(loginResponseBody(session,
                 {
                     message: "Logged in successfully with Google.",
                     user: {
@@ -121,10 +116,10 @@ export async function POST(req) {
                         balance: user.balance || 0,
                         createdAt: user.createdAt
                     },
-                    token,
-                },
+                }, true),
                 { status: 200 }
             );
+            return attachRefreshCookie(response, session.refreshToken);
         }
 
         // Path B: User does NOT exist, and USN is MISSING -> require USN
@@ -159,12 +154,10 @@ export async function POST(req) {
             plan: "basic",
         });
 
-        const token = generateToken(user._id.toString(), user.usn);
-        user.token = token;
-        user.tokenCreatedAt = new Date();
         await user.save();
+        const session = await createLoginSession(user._id, req, { ...body, clientType: "native" });
 
-        return NextResponse.json(
+        const response = NextResponse.json(loginResponseBody(session,
             {
                 message: "Account created and logged in securely.",
                 user: {
@@ -178,10 +171,10 @@ export async function POST(req) {
                     balance: user.balance || 0,
                     createdAt: user.createdAt
                 },
-                token,
-            },
+            }, true),
             { status: 201 }
         );
+        return attachRefreshCookie(response, session.refreshToken);
     } catch (error) {
         console.error("POST /api/auth/app-google error:", error);
         return NextResponse.json(

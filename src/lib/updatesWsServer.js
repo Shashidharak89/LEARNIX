@@ -1,5 +1,4 @@
 import { WebSocketServer } from "ws";
-import jwt from "jsonwebtoken";
 import cloudinary from "@/lib/cloudinary";
 import { connectDB } from "@/lib/db";
 import File from "@/models/File";
@@ -9,8 +8,8 @@ import { handleCompilerMessage, handleCompilerSocketClose } from "@/lib/compiler
 import { randomUUID } from "node:crypto";
 import { keepFileFolder } from "@/lib/keepFile";
 import { KEEP_FILE_LIMIT } from "@/lib/keepFields";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
 const WS_DEFAULT_PORT = Number(process.env.WS_PORT) || 5001;
 
 function extractToken(req) {
@@ -61,13 +60,14 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
     }
   });
 
-  wss.on("connection", (ws, req) => {
+  wss.on("connection", async (ws, req) => {
     const token = extractToken(req);
     let authenticatedUser = null;
 
     if (token) {
       try {
-        const decoded = jwt.verify(token, SECRET_KEY);
+        const decoded = await authenticateRequestToken(token);
+        if (!decoded) throw new Error("Session revoked or expired");
         authenticatedUser = { userId: decoded.userId, ...decoded };
       } catch (err) {
         console.warn("[WS Server] Token verification failed:", err.message);
@@ -76,6 +76,7 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
 
     if (authenticatedUser) {
       ws.userId = authenticatedUser.userId;
+      ws.sessionId = authenticatedUser.sessionId;
       ws.isAuthenticated = true;
     } else {
       ws.userId = null;
@@ -95,6 +96,16 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
     }
 
     ws.on("message", async (data) => {
+      if (ws.isAuthenticated) {
+        try {
+          const current = await authenticateRequestToken(token);
+          if (!current || String(current.sessionId) !== String(ws.sessionId)) throw new Error("Session revoked or expired");
+        } catch {
+          ws.send(JSON.stringify({ type: "auth_revoked", message: "Your session is no longer active." }));
+          ws.close(4401, "Session revoked");
+          return;
+        }
+      }
       let msg;
       try {
         msg = JSON.parse(data.toString());
@@ -288,7 +299,7 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
             await connectDB();
             const existing = await File.findOne({ fileid: clean });
             ws.send(JSON.stringify({ type: "code_availability", customCode: clean, available: !existing }));
-          } catch (err) {
+          } catch {
             ws.send(JSON.stringify({ type: "code_availability", customCode, available: false, error: "Database error" }));
           }
           break;
@@ -305,16 +316,15 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
             }
             let userId = ws.userId;
             let role = ws.userRole;
-            if (!userId || !role) {
-              try {
-                const decoded = jwt.verify(tokenToUse, SECRET_KEY);
-                userId = decoded.userId;
-                const userDoc = await User.findById(userId).select("role").lean();
-                role = userDoc?.role;
-              } catch (authErr) {
-                ws.send(JSON.stringify({ type: "export_error", exportId, message: "Invalid or expired authorization token." }));
-                break;
-              }
+            try {
+              const decoded = await authenticateRequestToken(tokenToUse);
+              if (!decoded || (userId && String(decoded.userId) !== String(userId))) throw new Error("Session revoked or expired");
+              userId = decoded.userId;
+              const userDoc = await User.findById(userId).select("role").lean();
+              role = userDoc?.role;
+            } catch {
+              ws.send(JSON.stringify({ type: "export_error", exportId, message: "Invalid or expired authorization token." }));
+              break;
             }
 
             if (role !== "admin" && role !== "superadmin") {

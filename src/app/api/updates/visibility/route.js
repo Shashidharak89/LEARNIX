@@ -1,18 +1,16 @@
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
-
-function getUserIdFromAuthHeader(req) {
+async function getUserIdFromAuthHeader(req) {
   const authHeader = req.headers.get("authorization") || "";
   if (!authHeader.startsWith("Bearer ")) return null;
 
   const token = authHeader.slice(7).trim();
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
     return decoded?.userId || null;
   } catch {
     return null;
@@ -23,11 +21,11 @@ export async function POST(req) {
   try {
     await connectDB();
 
-    const authUserId = getUserIdFromAuthHeader(req);
+    const authUserId = await getUserIdFromAuthHeader(req);
     const body = await req.json().catch(() => ({}));
-    const { updateId, visibility, userId } = body || {};
+    const { updateId, visibility } = body || {};
 
-    const effectiveUserId = authUserId || userId;
+    const effectiveUserId = authUserId;
 
     if (!effectiveUserId) {
       return NextResponse.json(

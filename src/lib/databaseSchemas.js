@@ -44,7 +44,6 @@ export const DATABASE_SCHEMAS = {
       "author_balance",
       "author_has_password",
       "author_last_login_at",
-      "author_token_created_at",
       "author_account_created_at",
       "author_version_v"
     ],
@@ -78,7 +77,6 @@ export const DATABASE_SCHEMAS = {
       { name: "author_balance", type: "Number", sourceModel: "User.balance", description: "Account coin / rewards balance" },
       { name: "author_has_password", type: "Boolean", sourceModel: "User.password", description: "Whether the user account has a local password hash" },
       { name: "author_last_login_at", type: "ISO Date", sourceModel: "User.lastLoginAt", description: "Last logged in timestamp" },
-      { name: "author_token_created_at", type: "ISO Date", sourceModel: "User.tokenCreatedAt", description: "Session token generation timestamp" },
       { name: "author_account_created_at", type: "ISO Date", sourceModel: "User.createdAt", description: "Account registration date" },
       { name: "author_version_v", type: "Number", sourceModel: "User.__v", description: "User document MongoDB version" }
     ]
@@ -225,7 +223,6 @@ export const DATABASE_SCHEMAS = {
       "author_balance",
       "author_has_password",
       "author_last_login_at",
-      "author_token_created_at",
       "author_account_created_at",
       "author_version_v"
     ],
@@ -259,7 +256,6 @@ export const DATABASE_SCHEMAS = {
       { name: "author_balance", type: "Number", sourceModel: "User.balance", description: "Author rewards balance" },
       { name: "author_has_password", type: "Boolean", sourceModel: "User.password", description: "Whether the user account has a password set" },
       { name: "author_last_login_at", type: "ISO Date", sourceModel: "User.lastLoginAt", description: "Author last login date" },
-      { name: "author_token_created_at", type: "ISO Date", sourceModel: "User.tokenCreatedAt", description: "Token creation timestamp" },
       { name: "author_account_created_at", type: "ISO Date", sourceModel: "User.createdAt", description: "Author account creation date" },
       { name: "author_version_v", type: "Number", sourceModel: "User.__v", description: "Author user document version" }
     ]
@@ -286,7 +282,6 @@ export const DATABASE_SCHEMAS = {
       "account_balance",
       "has_local_password",
       "last_login_at",
-      "token_created_at",
       "account_created_at",
       "user_version_v",
       // ── Uploads & Content Aggregations ──
@@ -323,7 +318,6 @@ export const DATABASE_SCHEMAS = {
       { name: "account_balance", type: "Number", sourceModel: "User.balance", description: "Current coin balance" },
       { name: "has_local_password", type: "Boolean", sourceModel: "User.password", description: "Whether user has a hashed local password" },
       { name: "last_login_at", type: "ISO Date", sourceModel: "User.lastLoginAt", description: "Last active session timestamp" },
-      { name: "token_created_at", type: "ISO Date", sourceModel: "User.tokenCreatedAt", description: "Latest token issuance date" },
       { name: "account_created_at", type: "ISO Date", sourceModel: "User.createdAt", description: "Account registration date" },
       { name: "user_version_v", type: "Number", sourceModel: "User.__v", description: "User document version" },
       { name: "total_subjects_created", type: "Number", sourceModel: "Subject.count", description: "Total subjects created by this user" },

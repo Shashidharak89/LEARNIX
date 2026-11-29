@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
+import { revokeAllUserSessions } from "@/lib/authSessions";
 
 export const PUT = async (req) => {
   try {
@@ -42,6 +43,7 @@ export const PUT = async (req) => {
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
     // Update password
+    await revokeAllUserSessions(user._id, "password-changed");
     user.password = hashedPassword;
     await user.save();
 

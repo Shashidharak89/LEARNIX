@@ -13,8 +13,6 @@ const BackupUserSchema = new mongoose.Schema(
     password:     { type: String },
     role:         { type: String },
     profileimg:   { type: String },
-    token:        { type: String },
-    tokenCreatedAt: { type: Date },
     originalCreatedAt: { type: Date },
     deletedAt:    { type: Date, default: Date.now },
     deletedBy:    { type: String }, // USN of the superadmin who deleted

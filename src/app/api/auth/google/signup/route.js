@@ -1,8 +1,8 @@
 import { connectDB } from "@/lib/db";
 import { getFirebaseAdminApp } from "@/lib/firebaseAdmin";
 import User from "@/models/User";
-import { generateToken } from "@/utils/jwt";
 import { successResponse, errorResponse } from "@/utils/apiResponse";
+import { attachRefreshCookie, createLoginSession, isNativeAuthRequest, loginResponseBody } from "@/lib/authSessions";
 
 const DEFAULT_PROFILE_IMG =
     "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp";
@@ -62,16 +62,11 @@ export async function POST(req) {
             lastLoginAt: new Date()
         });
 
-        const backendToken = generateToken(newUser._id.toString());
-
-        // Save backwards-compatible token stuff
-        newUser.token = backendToken;
-        newUser.tokenCreatedAt = new Date();
         await newUser.save();
+        const session = await createLoginSession(newUser._id, req, body);
 
         // 6. Return success
-        return successResponse({
-            token: backendToken,
+        const response = successResponse(loginResponseBody(session, {
             user: {
                 id: newUser._id,
                 name: newUser.name,
@@ -84,7 +79,8 @@ export async function POST(req) {
                 createdAt: newUser.createdAt,
                 lastLogin: newUser.lastLoginAt
             }
-        }, 201);
+        }, isNativeAuthRequest(req, body)), 201);
+        return attachRefreshCookie(response, session.refreshToken);
 
     } catch (error) {
         console.error("POST /api/auth/google/signup error:", error);

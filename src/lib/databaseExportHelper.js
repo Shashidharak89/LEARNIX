@@ -202,7 +202,6 @@ export async function buildResourcesCSV(onProgress = () => {}) {
       escapeCSV(usr.balance ?? 0),
       escapeCSV(Boolean(usr.password)),
       escapeCSV(formatDate(usr.lastLoginAt)),
-      escapeCSV(formatDate(usr.tokenCreatedAt)),
       escapeCSV(formatDate(usr.createdAt)),
       escapeCSV(usr.__v ?? 0)
     ];
@@ -255,7 +254,6 @@ export async function buildResourcesCSV(onProgress = () => {}) {
         escapeCSV(usr.balance ?? 0),
         escapeCSV(Boolean(usr.password)),
         escapeCSV(formatDate(usr.lastLoginAt)),
-        escapeCSV(formatDate(usr.tokenCreatedAt)),
         escapeCSV(formatDate(usr.createdAt)),
         escapeCSV(usr.__v ?? 0)
       ];
@@ -590,7 +588,6 @@ export async function buildUpdatesCSV(onProgress = () => {}) {
       escapeCSV(usr.balance ?? 0),
       escapeCSV(Boolean(usr.password)),
       escapeCSV(formatDate(usr.lastLoginAt)),
-      escapeCSV(formatDate(usr.tokenCreatedAt)),
       escapeCSV(formatDate(usr.createdAt)),
       escapeCSV(usr.__v ?? 0)
     ];
@@ -725,7 +722,6 @@ export async function buildUsersCSV(onProgress = () => {}) {
       escapeCSV(user.balance ?? 0),
       escapeCSV(Boolean(user.password)),
       escapeCSV(formatDate(user.lastLoginAt)),
-      escapeCSV(formatDate(user.tokenCreatedAt)),
       escapeCSV(formatDate(user.createdAt)),
       escapeCSV(user.__v ?? 0),
       // Upload Metrics & Aggregations

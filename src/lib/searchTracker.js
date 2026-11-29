@@ -2,7 +2,6 @@ import { docClient, SEARCHES_TABLE } from "./dynamodb.js";
 import { PutCommand, ScanCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import jwt from "jsonwebtoken";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
 
 // In-memory cache to deduplicate identical searches from same user/IP within 3 seconds
 const recentSearchesCache = new Map();

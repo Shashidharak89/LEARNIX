@@ -1,8 +1,9 @@
 import { connectDB } from "@/lib/db";
 import { getFirebaseAdminApp } from "@/lib/firebaseAdmin";
 import User from "@/models/User";
-import { generateToken } from "@/utils/jwt";
-import { successResponse, errorResponse } from "@/utils/apiResponse";
+import { NextResponse } from "next/server";
+import { resolveAuthenticatedUser } from "@/lib/authUser";
+import { errorResponse } from "@/utils/apiResponse";
 
 export async function POST(req) {
     try {
@@ -26,8 +27,6 @@ export async function POST(req) {
         // 2. Extract user info
         const email = decodedToken.email?.toLowerCase();
         const firebaseUid = decodedToken.uid;
-        const name = decodedToken.name;
-        const picture = decodedToken.picture;
 
         if (!email) {
             return errorResponse("Token does not contain an email address", 400);
@@ -35,49 +34,20 @@ export async function POST(req) {
 
         // 3. Check MongoDB
         await connectDB();
-        const user = await User.findOne({ email });
+        const authUser = await resolveAuthenticatedUser(req);
+        if (!authUser?._id) return NextResponse.json({ error: "Sign in to link a Google account." }, { status: 401 });
 
-        if (!user) {
-            // User doesn't exist => requires signup
-            return errorResponse("Account not found", 404, { requiresSignup: true });
-        }
+        const emailOwner = await User.findOne({ email, _id: { $ne: authUser._id } }).select("_id").lean();
+        if (emailOwner) return NextResponse.json({ error: "This Google account is already linked to another Learnix account." }, { status: 409 });
 
-        // 4. Update existing user
-        user.lastLoginAt = new Date();
-        // Save firebaseUid if it was missing 
-        if (!user.firebaseUid) {
-            user.firebaseUid = firebaseUid;
-        }
-        // ensure role/plan
-        if (!user.role) user.role = "user";
-        if (!user.plan) user.plan = "basic";
-
-        const backendToken = generateToken(user._id.toString());
-
-        // Maintain token backward compatibility 
-        user.token = backendToken;
-        user.tokenCreatedAt = new Date();
+        const user = await User.findById(authUser._id);
+        user.email = email;
+        user.firebaseUid = user.firebaseUid || firebaseUid;
         await user.save();
-
-        // 5. Return success
-        return successResponse({
-            token: backendToken,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                usn: user.usn,
-                profileUrl: user.profileimg,
-                role: user.role,
-                plan: user.plan,
-                balance: user.balance || 0,
-                createdAt: user.createdAt,
-                lastLogin: user.lastLoginAt
-            }
-        });
+        return NextResponse.json({ success: true, user: { id: user._id, name: user.name, email: user.email, usn: user.usn, profileUrl: user.profileimg } });
 
     } catch (error) {
         console.error("POST /api/auth/google/login error:", error);
-        return errorResponse("Internal Server Error", 500);
+        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }
 }

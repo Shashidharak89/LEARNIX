@@ -6,16 +6,15 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
-import jwt from "jsonwebtoken";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
 async function getCallerFromBearer(req) {
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return null;
   const token = auth.slice(7);
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
+    if (!decoded) return null;
     const caller = await User.findById(decoded.userId).lean();
     return caller;
   } catch {

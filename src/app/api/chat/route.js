@@ -1,19 +1,17 @@
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Message from "@/models/Message";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
-
-function getCallerId(req) {
+async function getCallerId(req) {
   const authHeader = req.headers.get("authorization") || "";
   if (!authHeader.startsWith("Bearer ")) return null;
 
   const token = authHeader.slice(7);
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
     return decoded?.userId || null;
   } catch {
     return null;
@@ -22,7 +20,7 @@ function getCallerId(req) {
 
 export async function GET(req) {
   try {
-    const callerId = getCallerId(req);
+    const callerId = await getCallerId(req);
     if (!callerId || !mongoose.Types.ObjectId.isValid(callerId)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

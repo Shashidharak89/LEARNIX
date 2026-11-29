@@ -1,0 +1,199 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import jwt from "jsonwebtoken";
+import UserLoginInfo from "@/models/UserLoginInfo";
+import User from "@/models/User";
+import redis from "@/lib/redis";
+
+const SECRET_KEY = process.env.SECRET_KEY;
+const ACCESS_SECONDS = 15 * 60;
+const REFRESH_SECONDS = 30 * 24 * 60 * 60;
+const COOKIE_NAME = "learnix_refresh";
+
+const hashToken = (token) => createHash("sha256").update(token).digest("hex");
+const redisSessionKey = (sessionId) => `auth:session:${sessionId}`;
+
+function requireRedis() {
+  if (!redis || redis.status !== "ready") throw new Error("Session store unavailable");
+  return redis;
+}
+
+export function signAccessToken(userId, sessionId) {
+  if (!SECRET_KEY) throw new Error("SECRET_KEY is not configured");
+  return jwt.sign({ userId: String(userId), sessionId, typ: "access" }, SECRET_KEY, { expiresIn: ACCESS_SECONDS });
+}
+
+export function verifyAccessToken(token) {
+  try {
+    if (!SECRET_KEY) return null;
+    const payload = jwt.verify(token, SECRET_KEY);
+    if (!payload?.userId || !payload?.sessionId || payload.typ !== "access") return null;
+    return payload;
+  } catch { return null; }
+}
+
+export async function isActiveAuthSession(sessionId, userId) {
+  if (!sessionId || !userId) return false;
+  try {
+    const client = requireRedis();
+    const cached = await client.get(redisSessionKey(sessionId));
+    if (!cached) return false;
+    const value = JSON.parse(cached);
+    return value.status === "active" && String(value.userId) === String(userId);
+  } catch { return false; }
+}
+
+function deviceInfo(req, metadata = {}) {
+  const ua = req.headers.get("user-agent") || "";
+  const deviceId = String(req.headers.get("x-device-id") || metadata.deviceId || "").trim().slice(0, 160) || randomUUID();
+  const deviceType = String(req.headers.get("x-device-type") || metadata.deviceType || (metadata.clientType === "native" ? "native" : "web")).slice(0, 40);
+  const browser = String(req.headers.get("x-device-browser") || metadata.browser || (/Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "unknown")).slice(0, 80);
+  const os = String(req.headers.get("x-device-os") || metadata.os || (/Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad|iOS/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "unknown")).slice(0, 80);
+  const ipAddress = (req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown").split(",")[0].trim().slice(0, 100);
+  return { deviceId, deviceType, browser, os, ipAddress };
+}
+
+async function withUserLock(userId, fn) {
+  const client = requireRedis();
+  const key = `auth:user-lock:${userId}`;
+  const value = randomUUID();
+  let acquired = false;
+  for (let i = 0; i < 40; i += 1) {
+    if (await client.set(key, value, "PX", 30000, "NX")) { acquired = true; break; }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  if (!acquired) throw new Error("Could not acquire session lock");
+  try { return await fn(client); }
+  finally {
+    await client.eval("if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end", 1, key, value).catch(() => {});
+  }
+}
+
+async function cacheActiveSession(client, session) {
+  const ttl = Math.max(1, Math.floor((new Date(session.expiresAt).getTime() - Date.now()) / 1000));
+  await client.set(redisSessionKey(session.sessionId), JSON.stringify({ userId: String(session.userId), status: "active" }), "EX", ttl);
+}
+
+async function revokeSession(client, session, reason) {
+  await client.set(redisSessionKey(session.sessionId), JSON.stringify({ userId: String(session.userId), status: "revoked" }), "EX", REFRESH_SECONDS);
+  await UserLoginInfo.updateOne({ _id: session._id, status: "active" }, { $set: { status: "revoked", revokedAt: new Date(), revokeReason: reason } });
+}
+
+export async function createLoginSession(userId, req, metadata = {}) {
+  if (!SECRET_KEY) throw new Error("SECRET_KEY is not configured");
+  requireRedis();
+  const now = new Date();
+  const info = deviceInfo(req, metadata);
+  const refreshToken = randomBytes(48).toString("base64url");
+  const session = await withUserLock(userId, async (lockedClient) => {
+    await UserLoginInfo.updateMany({ userId, status: "active", expiresAt: { $lte: now } }, { $set: { status: "expired" } });
+    const active = await UserLoginInfo.find({ userId, status: "active", expiresAt: { $gt: now } }).sort({ loginAt: 1 }).select("+refreshTokenHash");
+    for (const item of active.filter((item) => item.deviceId === info.deviceId)) await revokeSession(lockedClient, item, "same-device-login");
+    const remaining = active.filter((item) => item.deviceId !== info.deviceId);
+    while (remaining.length >= 2) await revokeSession(lockedClient, remaining.shift(), "device-session-limit");
+    const created = await UserLoginInfo.create({
+      userId, sessionId: randomUUID(), refreshTokenHash: hashToken(refreshToken), ...info,
+      loginAt: now, tokenGeneratedAt: now, expiresAt: new Date(now.getTime() + REFRESH_SECONDS * 1000), lastActiveAt: now, status: "active",
+    });
+    await cacheActiveSession(lockedClient, created);
+    return created;
+  });
+  try { await updateUserLoginMetrics(userId, now); }
+  catch (error) { console.warn("Could not update login metrics:", error.message); }
+  return { token: signAccessToken(userId, session.sessionId), refreshToken, sessionId: session.sessionId, deviceId: session.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: session.expiresAt };
+}
+
+export function attachRefreshCookie(response, refreshToken, maxAge = REFRESH_SECONDS) {
+  response.cookies.set(COOKIE_NAME, refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/auth", maxAge });
+  return response;
+}
+
+export function clearRefreshCookie(response) {
+  response.cookies.set(COOKIE_NAME, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/auth", maxAge: 0 });
+  return response;
+}
+
+export async function refreshLoginSession(req, body = {}) {
+  const oldToken = req.cookies?.get(COOKIE_NAME)?.value || String(body.refreshToken || "");
+  if (!oldToken) return null;
+  const now = new Date();
+  const hash = hashToken(oldToken);
+  const record = await UserLoginInfo.findOne({ refreshTokenHash: hash, status: "active", expiresAt: { $gt: now } }).select("+refreshTokenHash");
+  if (!record || !(await isActiveAuthSession(record.sessionId, record.userId))) return null;
+  if (!(await User.exists({ _id: record.userId }))) {
+    await revokeLoginSession(record.sessionId, record.userId, "user-not-found");
+    return null;
+  }
+  const nextRefreshToken = randomBytes(48).toString("base64url");
+  const nextExpiry = new Date(now.getTime() + REFRESH_SECONDS * 1000);
+  const updated = await UserLoginInfo.findOneAndUpdate(
+    { _id: record._id, status: "active", refreshTokenHash: hash, expiresAt: { $gt: now } },
+    { $set: { refreshTokenHash: hashToken(nextRefreshToken), tokenGeneratedAt: now, lastActiveAt: now, expiresAt: nextExpiry } },
+    { new: true }
+  ).select("+refreshTokenHash");
+  if (!updated) return null;
+  const client = requireRedis();
+  await cacheActiveSession(client, updated);
+  return { token: signAccessToken(updated.userId, updated.sessionId), refreshToken: nextRefreshToken, sessionId: updated.sessionId, deviceId: updated.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: updated.expiresAt };
+}
+
+export async function revokeLoginSession(sessionId, userId, reason = "logout") {
+  const client = requireRedis();
+  const session = await UserLoginInfo.findOne({ sessionId, userId, status: "active" });
+  if (!session) return false;
+  await revokeSession(client, session, reason);
+  return true;
+}
+
+export async function revokeLoginSessionByRefreshToken(refreshToken, reason = "logout") {
+  if (!refreshToken) return false;
+  const client = requireRedis();
+  const session = await UserLoginInfo.findOne({ refreshTokenHash: hashToken(refreshToken), status: "active" });
+  if (!session) return false;
+  await revokeSession(client, session, reason);
+  return true;
+}
+
+export async function revokeAllUserSessions(userId, reason = "account-security-change") {
+  const client = requireRedis();
+  const activeSessions = await UserLoginInfo.find({ userId, status: "active" });
+  for (const session of activeSessions) await revokeSession(client, session, reason);
+  return activeSessions.length;
+}
+
+export async function touchLoginSession(sessionId) {
+  try {
+    const client = requireRedis();
+    const key = `auth:session-touch:${sessionId}`;
+    if (await client.set(key, "1", "EX", 300, "NX")) {
+      await UserLoginInfo.updateOne({ sessionId, status: "active" }, { $set: { lastActiveAt: new Date() } });
+    }
+  } catch { /* last-active timestamp is best effort */ }
+}
+
+export const isNativeAuthRequest = (req, body = {}) => req.headers.get("x-client-type") === "native" || body.clientType === "native";
+
+export function getRefreshCookieName() { return COOKIE_NAME; }
+
+async function updateUserLoginMetrics(userId, now) {
+  const user = await User.findById(userId).select("lastLoginAt streaks highestStreak");
+  if (!user) return;
+  const days = user.lastLoginAt ? Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(new Date(user.lastLoginAt).getFullYear(), new Date(user.lastLoginAt).getMonth(), new Date(user.lastLoginAt).getDate())) / 86400000) : null;
+  let streak = Number(user.streaks) || 0;
+  if (days === null || days > 1) streak = 1;
+  else if (days === 1) streak += 1;
+  else if (days === 0 && streak === 0) streak = 1;
+  user.lastLoginAt = now;
+  user.streaks = streak;
+  user.highestStreak = Math.max(Number(user.highestStreak) || 0, streak);
+  await user.save();
+}
+
+export function loginResponseBody(session, fields, native = false) {
+  return { ...fields, token: session.token, accessToken: session.token, expiresIn: session.expiresIn, ...(native ? { refreshToken: session.refreshToken, deviceId: session.deviceId } : {}) };
+}
+
+export async function authenticateRequestToken(token) {
+  const payload = verifyAccessToken(token);
+  if (!payload || !(await isActiveAuthSession(payload.sessionId, payload.userId))) return null;
+  return payload;
+}

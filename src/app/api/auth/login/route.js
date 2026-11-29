@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
+import { attachRefreshCookie, createLoginSession, isNativeAuthRequest, loginResponseBody } from "@/lib/authSessions";
 
 export async function POST(req) {
   try {
     await connectDB();
-    const { usn, password } = await req.json();
+    const body = await req.json();
+    const { usn, password } = body;
 
     if (!usn || !password) {
       return NextResponse.json({ error: "USN and password are required" }, { status: 400 });
@@ -37,7 +39,9 @@ export async function POST(req) {
     }
     await user.save();
 
-    return NextResponse.json({ message: "Logged in successfully", user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt } });
+    const session = await createLoginSession(user._id, req, body);
+    const response = NextResponse.json(loginResponseBody(session, { message: "Logged in successfully", user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt } }, isNativeAuthRequest(req, body)));
+    return attachRefreshCookie(response, session.refreshToken);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });

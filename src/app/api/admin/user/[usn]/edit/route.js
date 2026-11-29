@@ -3,10 +3,8 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import jwt from "jsonwebtoken";
+import { authenticateRequestToken } from "@/lib/authSessions";
 import { v2 as cloudinary } from "cloudinary";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -19,7 +17,8 @@ async function getCallerFromBearer(req) {
   if (!auth.startsWith("Bearer ")) return null;
   const token = auth.slice(7);
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
+    if (!decoded) return null;
     return await User.findById(decoded.userId).lean();
   } catch { return null; }
 }

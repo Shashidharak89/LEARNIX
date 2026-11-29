@@ -1,18 +1,13 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import nodemailer from "nodemailer";
 import crypto from "crypto";
 import { getFirebaseAdminApp } from "@/lib/firebaseAdmin";
 import { sendEvent, closeConnection } from "@/lib/sseManager";
 
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
-
-const generateToken = (userId) => {
-    return jwt.sign({ userId }, SECRET_KEY, { expiresIn: "30d" });
-};
+import { createLoginSession, loginResponseBody } from "@/lib/authSessions";
 
 const generateRandomPassword = (length = 10) => {
     return crypto.randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length);
@@ -27,7 +22,7 @@ export async function POST(req) {
         let body;
         try {
             body = await req.json();
-        } catch (e) {
+        } catch {
             body = {};
         }
 
@@ -97,21 +92,18 @@ export async function POST(req) {
         if (existingUser) {
             if (requestId) sendEvent(requestId, { step: 2, message: "Existing account found" });
 
-            const token = generateToken(existingUser._id.toString());
-            existingUser.token = token;
-            existingUser.tokenCreatedAt = new Date();
             await existingUser.save();
+            const session = await createLoginSession(existingUser._id, req, { clientType: "native" });
 
             if (requestId) sendEvent(requestId, { step: 3, message: "JWT generated" });
             if (requestId) sendEvent(requestId, { step: 4, message: "Login completed" });
             if (requestId) closeConnection(requestId);
 
             return NextResponse.json(
-                {
+                loginResponseBody(session, {
                     success: true,
                     message: "Login successful",
                     isNewUser: false,
-                    token: token,
                     user: {
                         _id: existingUser._id.toString(),
                         name: existingUser.name,
@@ -123,7 +115,7 @@ export async function POST(req) {
                         balance: existingUser.balance || 0,
                         createdAt: existingUser.createdAt
                     }
-                },
+                }, true),
                 { status: 200 }
             );
         }
@@ -195,21 +187,17 @@ export async function POST(req) {
         if (requestId) sendEvent(requestId, { step: 6, message: "JWT generated" });
 
         // 7. Generate JWT
-        const token = generateToken(newUser._id.toString());
-        newUser.token = token;
-        newUser.tokenCreatedAt = new Date();
-        await newUser.save();
+        const session = await createLoginSession(newUser._id, req, { clientType: "native" });
 
         if (requestId) sendEvent(requestId, { step: 7, message: "Registration completed" });
         if (requestId) closeConnection(requestId);
 
         // 8. Return success response
         return NextResponse.json(
-            {
+            loginResponseBody(session, {
                 success: true,
                 message: "Account created successfully",
                 isNewUser: true,
-                token: token,
                 user: {
                     _id: newUser._id.toString(),
                     name: newUser.name,
@@ -221,7 +209,7 @@ export async function POST(req) {
                     balance: newUser.balance || 0,
                     createdAt: newUser.createdAt
                 },
-            },
+            }, true),
             { status: 201 }
         );
 

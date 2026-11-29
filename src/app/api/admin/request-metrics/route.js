@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import RequestMetric from "@/models/RequestMetric";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
 async function getCallerFromBearer(req) {
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return null;
   const token = auth.slice(7);
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
     return await User.findById(decoded.userId).lean();
   } catch {
     return null;

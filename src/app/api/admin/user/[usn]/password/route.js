@@ -3,17 +3,17 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import jwt from "jsonwebtoken";
+import { authenticateRequestToken } from "@/lib/authSessions";
 import bcrypt from "bcryptjs";
-
-const SECRET_KEY = process.env.SECRET_KEY || "mysecretkey";
+import { revokeAllUserSessions } from "@/lib/authSessions";
 
 async function getCallerFromBearer(req) {
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return null;
   const token = auth.slice(7);
   try {
-    const decoded = jwt.verify(token, SECRET_KEY);
+    const decoded = await authenticateRequestToken(token);
+    if (!decoded) return null;
     return await User.findById(decoded.userId).lean();
   } catch { return null; }
 }
@@ -40,6 +40,7 @@ export const PATCH = async (req, { params }) => {
     const target = await User.findOne({ usn: usn.toUpperCase() });
     if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
+    await revokeAllUserSessions(target._id, "password-changed");
     const hashed = await bcrypt.hash(newPassword, 12);
     target.password = hashed;
     await target.save();
