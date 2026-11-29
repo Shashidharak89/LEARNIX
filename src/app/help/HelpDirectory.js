@@ -15,6 +15,7 @@ import {
 } from "@animateicons/react/lucide";
 import CategoryPicker from "./CategoryPicker";
 import MarkdownRenderer from "../components/MarkdownRenderer";
+import { authFetch } from "@/lib/clientAuth";
 import "./directory.css";
 const Editor = dynamic(() => import("./HelpEditor"));
 
@@ -190,7 +191,7 @@ export default function HelpDirectory({ management = false }) {
     setDeleteBusy(true);
     setDeleteError("");
     try {
-      const response = await fetch("/api/admin/help", {
+      const response = await authFetch("/api/admin/help", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: "category", id: deleteCategory.id }),
