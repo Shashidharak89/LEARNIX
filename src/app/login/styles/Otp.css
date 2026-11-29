@@ -5,45 +5,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f8fafc;
+  background: #ffffff;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   padding: 2.5rem 1.5rem;
   position: relative;
   overflow: hidden;
-}
-
-/* Ambient Apple Backdrop Blobs */
-.otp-ambient-bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-.otp-ambient-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.35;
-  animation: otp-floatBlob 12s ease-in-out infinite alternate;
-}
-
-.otp-ambient-blob--blue {
-  width: 420px;
-  height: 420px;
-  background: radial-gradient(circle, #38bdf8 0%, rgba(14, 165, 233, 0) 70%);
-  top: -60px;
-  left: -60px;
-}
-
-.otp-ambient-blob--amber {
-  width: 380px;
-  height: 380px;
-  background: radial-gradient(circle, #fde047 0%, rgba(245, 158, 11, 0) 70%);
-  bottom: -60px;
-  right: -60px;
-  animation-delay: -6s;
 }
 
 /* Apple Card Widget */
@@ -347,11 +313,6 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-@keyframes otp-floatBlob {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(30px, 40px) scale(1.1); }
 }
 
 @media (max-width: 500px) {

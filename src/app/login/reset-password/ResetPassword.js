@@ -91,11 +91,6 @@ export default function ResetPassword() {
 
   return (
     <div className="rst-root">
-      <div className="rst-ambient-bg" aria-hidden="true">
-        <div className="rst-ambient-blob rst-ambient-blob--blue" />
-        <div className="rst-ambient-blob rst-ambient-blob--amber" />
-      </div>
-
       <div className="rst-card">
         <div className="rst-header">
           <span className="rst-apple-badge">

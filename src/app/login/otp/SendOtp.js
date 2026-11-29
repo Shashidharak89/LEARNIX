@@ -40,11 +40,6 @@ export default function SendOtp() {
 
   return (
     <div className="otp-root">
-      <div className="otp-ambient-bg" aria-hidden="true">
-        <div className="otp-ambient-blob otp-ambient-blob--blue" />
-        <div className="otp-ambient-blob otp-ambient-blob--amber" />
-      </div>
-
       <div className="otp-card">
         <div className="otp-header">
           <span className="otp-apple-badge">
