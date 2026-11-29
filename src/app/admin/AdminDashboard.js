@@ -107,6 +107,12 @@ const ADMIN_NAV_ITEMS = [
     colorTheme: "amber",
   },
   {
+    href: "/admin/help",
+    title: "Help Management",
+    icon: <FiSearch size={20} />,
+    colorTheme: "sky",
+  },
+  {
     href: "/admin/page-visits",
     title: "Page Visits",
     icon: <FiActivity size={20} />,

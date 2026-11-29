@@ -1,0 +1,73 @@
+import { randomUUID } from "node:crypto";
+import { ScanCommand, GetCommand, DeleteCommand, UpdateCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { docClient } from "./dynamodb";
+
+const categories = process.env.DYNAMODB_HELP_CATEGORIES_TABLE || "LearnixHelpCategories";
+const records = process.env.DYNAMODB_HELP_TABLE || "LearnixHelp";
+async function scan(TableName) {
+  let cursor;
+  const items = [];
+  do {
+    const page = await docClient.send(new ScanCommand({TableName, ExclusiveStartKey:cursor}));
+    items.push(...page.Items);
+    cursor = page.LastEvaluatedKey;
+  } while (cursor);
+  return items;
+}
+
+export async function directory(params) {
+  const [groups, entries] = await Promise.all([scan(categories),scan(records)]);
+  const search = (params.get("search") || "").trim().toLowerCase();
+  const category = params.get("category");
+  const matches = groups.filter(g => [g.name,g.route,...g.keywords].join(" ").toLowerCase().includes(search));
+  const filtered = entries.filter(e => (!category || e.categoryId === category) && (!search || matches.some(g => g.id === e.categoryId) || [e.title,...e.keywords,...e.steps.map(s=>s.description)].join(" ").toLowerCase().includes(search))).sort((a,b)=>b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+  const size = Math.min(100,Math.max(1,parseInt(params.get("size")) || 20));
+  const page = Math.max(1,parseInt(params.get("page")) || 1);
+  return {categories:groups.sort((a,b)=>a.name.localeCompare(b.name)), records:filtered.slice((page-1)*size,page*size), total:filtered.length,page,size};
+}
+function invalid(message) { throw Object.assign(new Error(message),{status:400}); }
+export async function saveHelp(method, body) {
+  const isCategory = body.kind === "category";
+  if (!isCategory && body.kind !== "record") invalid("Choose a category or help record.");
+  const TableName = isCategory ? categories : records;
+  const id = method === "POST" ? randomUUID() : body.id;
+  if (!id) invalid("Missing ID.");
+  const old = method === "POST" ? null : (await docClient.send(new GetCommand({TableName,Key:{id},ConsistentRead:true}))).Item;
+  if (method !== "POST" && !old) throw Object.assign(new Error("Item no longer exists."),{status:404});
+  const now = new Date().toISOString();
+  const keywords = [...new Set((body.keywords || []).map(k=>String(k).trim()).filter(Boolean))];
+  if (isCategory) {
+    if (method === "DELETE") await docClient.send(new DeleteCommand({TableName,Key:{id},ConditionExpression:"recordCount = :zero",ExpressionAttributeValues:{":zero":0}}));
+    else {
+      const name = String(body.name || "").trim(), route = String(body.route || "").trim();
+      if (!name || !/^\/(?!\/)[^\s]*$/.test(route)) invalid("Enter a name and an app route beginning with /.");
+      await docClient.send(new UpdateCommand({TableName,Key:{id},ConditionExpression:method==="POST"?"attribute_not_exists(id)":"attribute_exists(id)",UpdateExpression:"SET #n=:n,#r=:r,keywords=:k,updatedAt=:t,createdAt=if_not_exists(createdAt,:t),recordCount=if_not_exists(recordCount,:z)",ExpressionAttributeNames:{"#n":"name","#r":"route"},ExpressionAttributeValues:{":n":name,":r":route,":k":keywords,":t":now,":z":0}}));
+    }
+    return;
+  }
+  let item;
+  if (method !== "DELETE") {
+    const title = String(body.title || "").trim();
+    const steps = (body.steps || []).map(s => {
+      const step = {description:String(s.description || "").trim()};
+      for (const field of ["desktop","phone"]) if (s[field]) {
+        if (!/^https:\/\/res\.cloudinary\.com\//.test(s[field])) invalid("Upload a valid screenshot.");
+        step[field] = s[field];
+      }
+      return step;
+    });
+    if (!title || !body.categoryId || !steps.length || steps.some(s=>!s.description && !s.desktop && !s.phone)) invalid("Choose a category, enter a title and add text or an image to each step.");
+    item = {id,title,categoryId:body.categoryId,keywords,steps,createdAt:old?.createdAt || now,updatedAt:now};
+    if (Buffer.byteLength(JSON.stringify(item)) > 350000) invalid("This guide exceeds the storage limit. Split it into smaller guides.");
+  }
+  const guard = old ? {ConditionExpression:"updatedAt = :version",ExpressionAttributeValues:{":version":body.updatedAt || old.updatedAt}} : {ConditionExpression:"attribute_not_exists(id)"};
+  const writes = [item ? {Put:{TableName,Item:item,...guard}} : {Delete:{TableName,Key:{id},...guard}}];
+  function count(categoryId,delta) {
+    writes.push({Update:{TableName:categories,Key:{id:categoryId},ConditionExpression:"attribute_exists(id)",UpdateExpression:"ADD recordCount :delta",ExpressionAttributeValues:{":delta":delta}}});
+  }
+  if (old?.categoryId !== item?.categoryId) {
+    if (old) count(old.categoryId,-1);
+    if (item) count(item.categoryId,1);
+  }
+  await docClient.send(new TransactWriteCommand({TransactItems:writes}));
+}
