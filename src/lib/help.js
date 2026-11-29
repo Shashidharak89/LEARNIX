@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ScanCommand, GetCommand, DeleteCommand, UpdateCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { docClient } from "./dynamodb";
+import { destroyCloudinaryFile } from "./cloudinaryDelete";
 
 const categories = process.env.DYNAMODB_HELP_CATEGORIES_TABLE || "LearnixHelpCategories";
 const records = process.env.DYNAMODB_HELP_TABLE || "LearnixHelp";
@@ -59,10 +60,15 @@ export async function saveHelp(method, body) {
       for (const field of ["desktop","phone"]) if (s[field]) {
         if (!/^https:\/\/res\.cloudinary\.com\//.test(s[field])) invalid("Upload a valid screenshot.");
         step[field] = s[field];
+        const publicId = String(s[`${field}PublicId`] || "").trim();
+        if (publicId) {
+          if (!publicId.startsWith("learnix/help/")) invalid("Upload a valid help screenshot.");
+          step[`${field}PublicId`] = publicId;
+        }
       }
       return step;
-    });
-    if (!title || !body.categoryId || (!description && !steps.length) || steps.some(s=>!s.description && !s.desktop && !s.phone)) invalid("Add a title, category, and a general description or at least one step.");
+    }).filter(step => step.description || step.desktop || step.phone);
+    if (!title || !body.categoryId || (!description && !steps.length)) invalid("Add a title, category, and a general description or at least one completed step.");
     item = {id,title,categoryId:body.categoryId,keywords,description,steps,createdAt:old?.createdAt || now,updatedAt:now};
     if (Buffer.byteLength(JSON.stringify(item)) > 350000) invalid("This guide exceeds the storage limit. Split it into smaller guides.");
   }
@@ -76,4 +82,9 @@ export async function saveHelp(method, body) {
     if (item) count(item.categoryId,1);
   }
   await docClient.send(new TransactWriteCommand({TransactItems:writes}));
+  if (old) {
+    const retainedImages = new Set((item?.steps || []).flatMap(step => [step.desktopPublicId, step.phonePublicId].filter(Boolean)));
+    const removedImages = (old.steps || []).flatMap(step => [step.desktopPublicId, step.phonePublicId].filter(Boolean)).filter(publicId => !retainedImages.has(publicId));
+    await Promise.all(removedImages.map(publicId => destroyCloudinaryFile(publicId, "image")));
+  }
 }
