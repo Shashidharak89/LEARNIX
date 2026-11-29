@@ -374,6 +374,10 @@
   color: var(--help-blue);
 }
 .help-filter-label { display: inline; }
+.help-controls-row { overflow: hidden; }
+.help-category-chips { flex-wrap: nowrap; }
+.help-chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.help-chip:nth-child(n+6) { display: none; }
 
 /* ── Guide cards ── */
 .help-guides-list {
@@ -871,6 +875,8 @@
   .help-category-chips { gap: 6px; }
   .help-chip:nth-child(n+3) { display: none; }
   .help-filter-label { display: none; }
+  .help-filter-trigger > span { display: none; }
+  .help-chip:nth-child(n+3) { display: none; }
   .help-filter-trigger { width: 36px; min-width: 36px; padding: 0; border-radius: 50%; justify-content: center; }
   .help-toggle { padding: 15px 16px; font-size: 0.9rem; }
   .help-body { padding: 4px 16px 16px; }

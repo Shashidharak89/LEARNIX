@@ -17,13 +17,18 @@ async function scan(TableName) {
 
 export async function directory(params) {
   const [groups, entries] = await Promise.all([scan(categories),scan(records)]);
+  const categorySample = [...groups];
+  for (let i = categorySample.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [categorySample[i], categorySample[j]] = [categorySample[j], categorySample[i]];
+  }
   const search = (params.get("search") || "").trim().toLowerCase();
   const selected = (params.get("categories") || "").split(",").filter(Boolean);
   const matches = groups.filter(g => [g.name,g.route,...g.keywords].join(" ").toLowerCase().includes(search));
   const filtered = entries.filter(e => (!selected.length || selected.includes(e.categoryId)) && (!search || matches.some(g => g.id === e.categoryId) || [e.title,...e.keywords,...e.steps.map(s=>s.description)].join(" ").toLowerCase().includes(search))).sort((a,b)=>b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
   const size = Math.min(100,Math.max(1,parseInt(params.get("size")) || 20));
   const page = Math.max(1,parseInt(params.get("page")) || 1);
-  return {categories:groups.sort((a,b)=>a.name.localeCompare(b.name)), records:filtered.slice((page-1)*size,page*size), total:filtered.length,page,size};
+  return {categories:categorySample.slice(0,10), records:filtered.slice((page-1)*size,page*size), total:filtered.length,page,size};
 }
 function invalid(message) { throw Object.assign(new Error(message),{status:400}); }
 export async function saveHelp(method, body) {
