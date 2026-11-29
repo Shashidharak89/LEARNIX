@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { BookOpenIcon, ChevronDownIcon, SearchIcon, RocketIcon, UserRoundIcon, BookOpenCheckIcon, FilesIcon } from "@animateicons/react/lucide";
+import { BookOpenIcon, ChevronDownIcon, SearchIcon, RocketIcon, BookOpenCheckIcon, FilesIcon, RefreshCwIcon } from "@animateicons/react/lucide";
 import CategoryPicker from "./CategoryPicker";
 import "./directory.css";
 const Editor = dynamic(()=>import("./HelpEditor"));
@@ -44,15 +44,16 @@ export default function HelpDirectory({management=false}) {
     return ()=>{clearTimeout(timer);controller.abort();};
   },[category,page,search,revision]);
   function start(kind,item={}) {edit({kind,...item});}
-  const shortcuts=data.categories.slice(0,4), shortcutIcons=[RocketIcon,UserRoundIcon,BookOpenCheckIcon,FilesIcon];
+  const featured=[{name:"Getting Started",icon:RocketIcon,match:["getting started","/"]},{name:"Study materials",icon:BookOpenCheckIcon,match:["study materials","materials"]},{name:"Question papers",icon:FilesIcon,match:["question papers","/qp"]},{name:"Updates",icon:RefreshCwIcon,match:["updates","/updates"]}];
+  const categoryFor=(feature)=>data.categories.find(c=>feature.match.some(key=>c.name.toLowerCase()===key||c.route.toLowerCase()===key));
   return <main className="help-shell"><header className="help-widget help-header"><h1>{management?"Help management":"How can we help you?"}</h1>
     {!management && <p className="help-subtitle">Find guides, answers and everything you need to know about Learnix.</p>}
     <form className="help-search" role="search" onSubmit={e=>{e.preventDefault();setSearch(input.trim());setPage(1);}}>
       <SearchIcon size={20}/><input aria-label="Search help" type="search" value={input} onChange={e=>setInput(e.target.value)} placeholder="Search help articles..."/>
       <button aria-label="Search guides" onMouseEnter={()=>{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches) searchIcon.current?.startAnimation?.();}} onMouseLeave={()=>searchIcon.current?.stopAnimation?.()}><SearchIcon ref={searchIcon} size={18}/><span>Search</span></button>
     </form></header>
-    {!management && <><h2 className="help-browse-title">Browse by category</h2><nav className="help-shortcuts" aria-label="Popular categories">{shortcuts.map((c,i)=>{const Icon=shortcutIcons[i];return <button key={c.id} className="help-shortcut" onClick={()=>{setCategory([c.id]);setPage(1);}}><Icon size={22}/><strong>{c.name}</strong><span>{["New to Learnix?","Login and profile","Find and download notes","Prepare for exams"][i]}</span></button>;})}</nav></>}
-    <div className="help-controls"><CategoryPicker categories={data.categories} value={category} onChange={ids=>{setCategory(ids);setPage(1);}}/>
+    {!management && <><h2 className="help-browse-title">Browse by category</h2><nav className="help-shortcuts" aria-label="Popular categories">{featured.map(({name,icon:Icon,match})=>{const selectedId=categoryFor({match})?.id;return <button key={name} aria-pressed={Boolean(selectedId&&category.includes(selectedId))} className="help-shortcut" onClick={()=>{if(selectedId)setCategory(category.includes(selectedId)?category.filter(id=>id!==selectedId):[...category,selectedId]);setPage(1);}}><Icon size={22}/><strong>{name}</strong><span>{name==="Getting Started"?"New to Learnix?":name==="Study materials"?"Find and download notes":name==="Question papers"?"Prepare for exams":"Campus announcements"}</span></button>;})}</nav></>}
+    <div className="help-controls help-category-row"><div className="help-category-chips">{data.categories.filter(c=>!featured.some(f=>categoryFor(f)?.id===c.id)).slice(0,5).map(c=><button key={c.id} aria-pressed={category.includes(c.id)} className="help-category-chip" onClick={()=>{setCategory(category.includes(c.id)?category.filter(id=>id!==c.id):[...category,c.id]);setPage(1);}}>{c.name}</button>)}</div><CategoryPicker categories={data.categories} value={category} onChange={ids=>{setCategory(ids);setPage(1);}}/>
     {management && <><button onClick={()=>start("record")}>Add guide</button><button onClick={()=>start("category")}>Add category</button>{category && <button onClick={()=>start("category",data.categories.find(c=>c.id===category))}>Manage category</button>}</>}</div>
     {management && draft && <Editor key={draft.kind+(draft.id || "new")} draft={draft} categories={data.categories} category={category} close={()=>edit(null)} done={()=>{edit(null);setCategory("");refresh(v=>v+1);}}/>}
     {busy ? <div className="help-skeleton" role="status" aria-label="Loading guides">{[0,1,2,3].map(i=><div key={i}><span/></div>)}</div> : error ? <p role="alert">{error} <button onClick={()=>refresh(v=>v+1)}>Retry</button></p> : !data.total ? <section className="help-widget help-empty"><BookOpenIcon size={32}/><h2>{search || category.length?"No guides found":"No guides yet"}</h2><p>{search || category.length?"Try another keyword or browse all categories.":"Published Help guides will appear here."}</p>{(search || category.length) && <button onClick={()=>{setInput("");setSearch("");setCategory([]);setPage(1);}}>Show all guides</button>}</section> : data.records.map(g=><div key={g.id}><Guide guide={g}/>{management && <button onClick={()=>start("record",g)}>Manage guide</button>}</div>)}

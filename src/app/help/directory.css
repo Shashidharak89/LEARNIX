@@ -34,6 +34,11 @@
 .help-shortcut strong {font-size:16px;}
 .help-shortcut span {font-size:13px;color:#475569;}
 .help-filter-trigger {margin-left:auto;background:#fff!important;color:#075985!important;}
+.help-category-row {width:100%;flex-wrap:nowrap;}
+.help-category-chips {min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden;}
+.help-category-chip {min-height:38px!important;padding:7px 12px!important;border-radius:999px!important;background:#fff!important;white-space:nowrap;}
+.help-shortcut[aria-pressed=true] {border-color:#0284c7!important;background:#e0f2fe!important;box-shadow:0 0 0 2px #bae6fd;}
+@media(max-width:640px){.help-category-chip:nth-child(n+3){display:none;}.help-filter-trigger{padding:8px!important;}.help-filter-trigger span{display:none;}}
 .help-picker footer {position:sticky;bottom:0;display:flex;justify-content:space-between;gap:12px;padding:12px;background:white;border-top:1px solid #e2e8f0;}
 .help-picker footer .help-filter-apply {background:#0369a1;color:white;}
 @media(max-width:780px){.help-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));}}
