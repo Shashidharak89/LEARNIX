@@ -268,6 +268,60 @@
   justify-content: center;
 }
 
+.otp-secondary-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.otp-resend-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid #bae6fd;
+  border-radius: 14px;
+  background: #f0f9ff;
+  color: #0369a1;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.otp-resend-btn:hover:not(:disabled) {
+  border-color: #7dd3fc;
+  background: #e0f2fe;
+  transform: translateY(-1px);
+}
+
+.otp-resend-btn:disabled { opacity: 0.58; cursor: not-allowed; }
+.otp-resend-btn:focus-visible,.otp-change-email-link:focus-visible { outline: 3px solid rgba(2,132,199,.28); outline-offset: 3px; }
+.otp-resend-spin { animation: otp-spin 800ms linear infinite; }
+
+.otp-change-email-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  color: #475569;
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.otp-change-email-link:hover { color: #0369a1; text-decoration: underline; }
+
+@keyframes otp-spin { to { transform: rotate(360deg); } }
+
 .otp-back-link {
   display: inline-flex;
   align-items: center;
@@ -315,4 +369,9 @@
   }
 
   .otp-delivery-notice { margin-top: -0.85rem; font-size: 0.78rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-resend-spin { animation: none; }
+  .otp-resend-btn { transition: none; }
 }

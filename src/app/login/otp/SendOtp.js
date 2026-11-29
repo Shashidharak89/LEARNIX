@@ -53,7 +53,7 @@ export default function SendOtp() {
           </span>
           <h1 className="otp-title">Login with OTP</h1>
           <p className="otp-subtitle">
-            Enter your registered email to receive a 6-digit one-time passcode.
+            Enter your registered email to receive a 6-digit one-time password (OTP).
           </p>
         </div>
 
@@ -86,7 +86,7 @@ export default function SendOtp() {
             onMouseEnter={() => submitArrowRef.current?.startAnimation?.()}
             onMouseLeave={() => submitArrowRef.current?.stopAnimation?.()}
           >
-            <span>{isLoading ? "Sending passcode…" : "Send OTP"}</span>
+            <span>{isLoading ? "Sending OTP…" : "Send OTP"}</span>
             <ArrowRightIcon ref={submitArrowRef} size={17} className="otp-btn-arrow" />
           </button>
         </form>
