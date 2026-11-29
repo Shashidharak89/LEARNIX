@@ -45,7 +45,7 @@ export async function saveHelp(method, body) {
     if (method === "DELETE") await docClient.send(new DeleteCommand({TableName,Key:{id},ConditionExpression:"recordCount = :zero",ExpressionAttributeValues:{":zero":0}}));
     else {
       const name = String(body.name || "").trim(), route = String(body.route || "").trim();
-      if (!name || !/^\/(?!\/)[^\s]*$/.test(route)) invalid("Enter a name and an app route beginning with /.");
+      if (!name || (route && !/^\/(?!\/)[^\s]*$/.test(route))) invalid("Enter a page name and, if provided, a valid app route beginning with /.");
       await docClient.send(new UpdateCommand({TableName,Key:{id},ConditionExpression:method==="POST"?"attribute_not_exists(id)":"attribute_exists(id)",UpdateExpression:"SET #n=:n,#r=:r,keywords=:k,updatedAt=:t,createdAt=if_not_exists(createdAt,:t),recordCount=if_not_exists(recordCount,:z)",ExpressionAttributeNames:{"#n":"name","#r":"route"},ExpressionAttributeValues:{":n":name,":r":route,":k":keywords,":t":now,":z":0}}));
     }
     return;

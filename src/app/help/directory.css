@@ -506,6 +506,47 @@
 }
 .help-manage-btn:hover { border-color: var(--help-blue); color: var(--help-blue); background: var(--help-blue-light); }
 
+.help-mgmt-btn {
+  min-height: 40px;
+  padding: 0 17px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .2s var(--help-ease), box-shadow .2s var(--help-ease), background .2s ease;
+}
+.help-mgmt-btn:hover { transform: translateY(-2px); box-shadow: var(--help-shadow-md); }
+.help-mgmt-guide { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
+.help-mgmt-guide:hover { background: #bfdbfe; }
+.help-mgmt-category { background: #ede9fe; color: #6d28d9; border-color: #ddd6fe; }
+.help-mgmt-category:hover { background: #ddd6fe; }
+.help-category-management { display: grid; gap: 12px; padding: 18px; border: 1px solid #ddd6fe; border-radius: 20px; background: linear-gradient(145deg,#faf5ff,#fff); }
+.help-category-management h2 { margin: 0; font-size: .9rem; color: #6d28d9; }
+.help-category-management-list { display: flex; flex-wrap: wrap; gap: 9px; }
+.help-category-management-list button { display: inline-flex; align-items: center; gap: 12px; padding: 10px 13px; border: 1px solid #e9d5ff; border-radius: 15px; background: #fff; color: #5b21b6; text-align: left; cursor: pointer; transition: .2s var(--help-ease); }
+.help-category-management-list button:hover { transform: translateY(-2px); border-color: #c4b5fd; box-shadow: var(--help-shadow); }
+.help-category-management-list button span:first-child { display: grid; gap: 2px; }
+.help-category-management-list small { color: #8b7aa9; }
+.help-editor { display: grid; gap: 16px; padding: clamp(20px,4vw,30px); border: 1px solid #dbe4ef; border-radius: 24px; background: rgba(255,255,255,.94); box-shadow: 0 16px 44px rgba(15,23,42,.10); animation: helpPickerPop .24s var(--help-ease) both; }
+.help-editor > fieldset { display: grid; gap: 16px; min-width: 0; padding: 0; border: 0; }
+.help-editor legend { margin-bottom: 4px; color: #0f172a; font-size: 1.15rem; font-weight: 750; }
+.help-editor label { display: grid; gap: 7px; color: #334155; font-size: .82rem; font-weight: 650; }
+.help-editor input:not([type=file]), .help-editor textarea, .help-editor select { width: 100%; min-height: 44px; padding: 11px 14px; border: 1px solid #dbe3ed; border-radius: 14px; background: #f8fafc; color: #0f172a; font: inherit; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+.help-editor textarea { min-height: 96px; resize: vertical; }
+.help-editor input:focus, .help-editor textarea:focus, .help-editor select:focus { outline: 0; border-color: #60a5fa; background: #fff; box-shadow: 0 0 0 4px rgba(59,130,246,.13); }
+.help-editor fieldset fieldset { display: grid; gap: 13px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 18px; background: #f8fafc; }
+.help-editor fieldset img { max-width: 220px; border-radius: 12px; }
+.help-field-optional { color: #94a3b8; font-size: .75rem; font-weight: 500; }
+.help-form-hint { margin: -10px 0 0; color: #64748b; font-size: .78rem; }
+.help-controls { display: flex; flex-wrap: wrap; gap: 9px; }
+.help-controls button, .help-editor button[type=button] { min-height: 38px; padding: 0 14px; border: 1px solid #dbe3ed; border-radius: 13px; background: #fff; color: #334155; font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer; transition: .18s var(--help-ease); }
+.help-controls button:first-child { border-color: #bfdbfe; background: #dbeafe; color: #1d4ed8; }
+.help-controls button:hover, .help-editor button[type=button]:hover { transform: translateY(-1px); box-shadow: var(--help-shadow); }
+.help-controls button:last-child { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .help-mgmt-btn, .help-category-management-list button, .help-editor, .help-editor input, .help-editor textarea { animation: none; transition: none; } }
+
 /* ── Empty / Error ── */
 .help-empty {
   display: grid;

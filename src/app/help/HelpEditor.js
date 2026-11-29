@@ -35,7 +35,7 @@ export default function HelpEditor({draft,categories,category,close,done}) {
   }
   return <form className="help-widget help-body help-editor" onSubmit={e=>{e.preventDefault();save(draft.id?"PATCH":"POST");}}>
     <fieldset disabled={busy}><legend>{draft.id?"Edit":"Add"} {group?"category":"guide"}</legend>
-    {group ? <><label>Page name<input required value={form.name} onChange={e=>field("name",e.target.value)}/></label><label>Page route<input required value={form.route} onChange={e=>field("route",e.target.value)}/></label></> : <>
+    {group ? <><label>Page name<input required value={form.name} onChange={e=>field("name",e.target.value)}/></label><label>Page route <span className="help-field-optional">Optional</span><input value={form.route} onChange={e=>field("route",e.target.value)} placeholder="/help/example"/></label><p className="help-form-hint">Use a route only when this category should match a page in Learnix.</p></> : <>
     <label>Title<input required value={form.title} onChange={e=>field("title",e.target.value)}/></label>
     <label>General description<textarea value={form.description || ""} onChange={e=>field("description",e.target.value)} placeholder="Optional guide overview (Markdown supported)"/></label>
     <label>Category<select required value={form.categoryId} onChange={e=>field("categoryId",e.target.value)}>{categories.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label></>}

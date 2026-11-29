@@ -12,6 +12,7 @@ import {
   FilesIcon,
   RefreshCwIcon,
   XIcon,
+  PencilIcon,
 } from "@animateicons/react/lucide";
 import CategoryPicker from "./CategoryPicker";
 import MarkdownRenderer from "../components/MarkdownRenderer";
@@ -80,7 +81,7 @@ function Guide({ guide, onEdit, management }) {
           {management && (
             <div className="help-manage-row">
               <button className="help-manage-btn" onClick={() => onEdit(guide)}>
-                Manage guide
+                Edit guide
               </button>
             </div>
           )}
@@ -176,6 +177,10 @@ export default function HelpDirectory({ management = false }) {
 
   function start(kind, item = {}) {
     edit({ kind, ...item });
+  }
+
+  function editCategory(categoryItem) {
+    start("category", { ...categoryItem, route: categoryItem.route || "" });
   }
 
   function categoryFor(feature) {
@@ -348,15 +353,30 @@ export default function HelpDirectory({ management = false }) {
         )}
         {management && (
           <>
-            <button className="help-mgmt-btn" onClick={() => start("record")}>
+            <button type="button" className="help-mgmt-btn help-mgmt-guide" onClick={() => start("record")}>
               Add guide
             </button>
-            <button className="help-mgmt-btn" onClick={() => start("category")}>
+            <button type="button" className="help-mgmt-btn help-mgmt-category" onClick={() => start("category")}>
               Add category
             </button>
           </>
         )}
       </div>
+
+      {management && data.categories.length > 0 && (
+        <section className="help-category-management" aria-label="Manage help categories">
+          <h2>Categories</h2>
+          <div className="help-category-management-list">
+            {data.categories.map((categoryItem) => (
+              <button type="button" key={categoryItem.id} onClick={() => editCategory(categoryItem)}>
+                <span><strong>{categoryItem.name}</strong><small>{categoryItem.route || "No route set"}</small></span>
+                <PencilIcon size={16} aria-hidden="true" />
+                <span className="sr-only">Edit category {categoryItem.name}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── Editor (management only) ── */}
       {management && draft && (
