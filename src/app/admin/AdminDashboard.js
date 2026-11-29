@@ -14,6 +14,7 @@ import {
   FiSearch,
   FiCreditCard,
   FiActivity,
+  FiSmartphone,
   FiArrowUpRight,
 } from "react-icons/fi";
 import { MdAdminPanelSettings, MdOutlineSupervisorAccount } from "react-icons/md";
@@ -116,6 +117,12 @@ const ADMIN_NAV_ITEMS = [
     title: "Payments",
     icon: <FiCreditCard size={20} />,
     colorTheme: "emerald",
+  },
+  {
+    href: "/admin/phone-otp",
+    title: "Phone OTP",
+    icon: <FiSmartphone size={20} />,
+    colorTheme: "sky",
   },
 ];
 

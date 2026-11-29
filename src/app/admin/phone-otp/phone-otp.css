@@ -1,0 +1,105 @@
+.phone-otp-page {
+  width: min(100% - 32px, 920px);
+  margin: 0 auto;
+  padding: 34px 0 64px;
+  color: #0f172a;
+  animation: phone-otp-enter 240ms ease-out both;
+}
+
+.phone-otp-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.phone-otp-heading-icon,
+.phone-otp-limit-icon,
+.phone-otp-card-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  border-radius: 16px;
+}
+
+.phone-otp-heading-icon { width: 52px; height: 52px; font-size: 23px; }
+.phone-otp-eyebrow { margin: 0 0 3px; color: #0369a1; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.phone-otp-heading h1 { margin: 0; font-size: clamp(25px, 4vw, 30px); line-height: 1.2; font-weight: 700; letter-spacing: -.035em; }
+.phone-otp-description { margin: 6px 0 0; color: #475569; font-size: 14px; }
+
+.phone-otp-limit-card,
+.phone-otp-send-card {
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .045);
+}
+
+.phone-otp-limit-card { margin-bottom: 16px; background: #fff; }
+.phone-otp-history-card { margin-bottom: 16px; padding: 20px 22px; border: 1px solid #e2e8f0; border-radius: 20px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .035); }
+.phone-otp-history-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.phone-otp-history-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.phone-otp-history-controls input { max-width: 152px; min-height: 36px; padding: 6px 9px; color: #334155; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; font: inherit; font-size: 12px; }
+.phone-otp-history-heading h2 { margin: 0; color: #0f172a; font-size: 16px; font-weight: 650; }
+.phone-otp-history-heading p { margin: 5px 0 0; color: #64748b; font-size: 12px; }
+.phone-otp-history-count { flex: 0 0 auto; padding: 6px 10px; color: #0369a1; border: 1px solid #bae6fd; border-radius: 999px; background: #f0f9ff; font-size: 11px; font-weight: 650; }
+.phone-otp-history-list { display: grid; gap: 0; margin: 15px 0 0; padding: 0; list-style: none; }
+.phone-otp-history-item { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 0; border-top: 1px solid #f1f5f9; }
+.phone-otp-history-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.phone-otp-history-main strong { color: #0f172a; font-size: 14px; font-weight: 650; }
+.phone-otp-history-status { padding: 4px 8px; color: #166534; border-radius: 999px; background: #f0fdf4; font-size: 10px; font-weight: 650; white-space: nowrap; }
+.phone-otp-history-details { display: grid; gap: 3px; color: #64748b; font-size: 11px; text-align: right; }
+.phone-otp-history-id { color: #94a3b8; font-size: 10px; }
+.phone-otp-history-empty { margin: 15px 0 0; padding: 16px; color: #64748b; border-radius: 12px; background: #f8fafc; font-size: 13px; text-align: center; }
+.phone-otp-limit-top { display: flex; align-items: center; gap: 14px; }
+.phone-otp-limit-icon,.phone-otp-card-icon { width: 42px; height: 42px; border-radius: 14px; font-size: 19px; }
+.phone-otp-limit-copy { flex: 1; min-width: 0; }
+.phone-otp-limit-copy h2,.phone-otp-card-heading h2 { margin: 0; color: #0f172a; font-size: 16px; font-weight: 650; }
+.phone-otp-limit-copy p,.phone-otp-card-heading p { margin: 5px 0 0; color: #475569; font-size: 13px; line-height: 1.5; }
+.phone-otp-counter { color: #0369a1; font-size: 23px; font-weight: 750; white-space: nowrap; text-align: right; }
+.phone-otp-counter span { display: block; margin-top: 1px; color: #64748b; font-size: 11px; font-weight: 600; }
+.phone-otp-counter.is-full { color: #b45309; }
+.phone-otp-progress { height: 8px; margin-top: 20px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.phone-otp-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #38bdf8, #0284c7); transition: width 180ms ease; }
+.phone-otp-limit-meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 11px; color: #475569; font-size: 12px; }
+.phone-otp-limit-meta { flex-wrap: wrap; }
+.phone-otp-limit-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.phone-otp-limit-meta svg { color: #0284c7; }
+.phone-otp-reserved-note,.phone-otp-load-error,.phone-otp-limit-reached { margin: 12px 0 0; color: #9a3412; font-size: 13px; line-height: 1.45; }
+.phone-otp-load-error { padding: 10px 12px; border: 1px solid #fed7aa; border-radius: 12px; background: #fff7ed; }
+.phone-otp-card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.phone-otp-send-card .phone-otp-container { width: 100%; }
+.phone-otp-send-card input:focus-visible,.phone-otp-send-card button:focus-visible { outline: 3px solid rgba(2, 132, 199, .28); outline-offset: 2px; }
+.phone-otp-send-card button { border-radius: 12px !important; }
+.phone-otp-send-card [style*="border: 1px solid"] { border-radius: 12px !important; }
+
+@keyframes phone-otp-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 560px) {
+  .phone-otp-page { width: min(100% - 24px, 920px); padding-top: 22px; }
+  .phone-otp-heading { gap: 12px; margin-bottom: 18px; }
+  .phone-otp-heading-icon { width: 44px; height: 44px; border-radius: 14px; }
+  .phone-otp-description { font-size: 13px; }
+  .phone-otp-limit-card,.phone-otp-send-card,.phone-otp-history-card { padding: 16px; border-radius: 17px; }
+  .phone-otp-limit-top { align-items: flex-start; gap: 10px; }
+  .phone-otp-limit-icon { width: 36px; height: 36px; border-radius: 12px; }
+  .phone-otp-limit-copy p { font-size: 12px; }
+  .phone-otp-counter { font-size: 19px; }
+  .phone-otp-limit-meta { font-size: 11px; }
+  .phone-otp-history-heading { align-items: flex-start; flex-direction: column; }
+  .phone-otp-history-controls { justify-content: flex-start; }
+  .phone-otp-history-item { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .phone-otp-history-details { text-align: left; }
+  .phone-otp-send-card .phone-otp-row { flex-wrap: wrap !important; }
+  .phone-otp-send-card .phone-otp-row > button { min-height: 44px; }
+  .phone-otp-send-card .phone-otp-phone-wrapper { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-otp-page { animation: none; }
+  .phone-otp-progress span { transition: none; }
+}

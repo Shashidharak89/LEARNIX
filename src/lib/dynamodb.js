@@ -32,4 +32,5 @@ export const LEARN_LATER_TABLE = process.env.DYNAMODB_LEARN_LATER_TABLE || "Lear
 export const SEARCHES_TABLE = process.env.DYNAMODB_SEARCHES_TABLE || "LearnixSearches";
 export const KEEP_TABLE = process.env.DYNAMODB_KEEP_TABLE || "LearnixKeep";
 export const PAGE_VISITS_TABLE = process.env.DYNAMODB_PAGE_VISITS_TABLE || "LearnixPageVisits";
+export const PHONE_OTP_DAILY_TABLE = process.env.DYNAMODB_PHONE_OTP_DAILY_TABLE || "LearnixPhoneOtpDaily";
 
