@@ -21,7 +21,7 @@ const Editor = dynamic(() => import("./HelpEditor"));
 function Guide({ guide, onEdit, management }) {
   const [open, setOpen] = useState(false);
   const [limit, setLimit] = useState(1);
-  const sections = guide.steps.flatMap((step, index) => {
+  const sections = (guide.steps || []).flatMap((step, index) => {
     const parts =
       step.description.match(/[\s\S]{1,850}(?:\s|$)|[\s\S]{1,850}/g) || [""];
     return parts.map((text, i) => ({ text, index, first: i === 0, step }));
@@ -48,6 +48,7 @@ function Guide({ guide, onEdit, management }) {
       </button>
       {open && (
         <div className="help-body">
+          {guide.description && <MarkdownRenderer content={guide.description} className="help-markdown help-general-description" />}
           {sections.slice(0, limit).map(({ text, index, first, step }, i) => (
             <div key={i} className="help-step">
               {first && (

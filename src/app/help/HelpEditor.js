@@ -37,9 +37,10 @@ export default function HelpEditor({draft,categories,category,close,done}) {
     <fieldset disabled={busy}><legend>{draft.id?"Edit":"Add"} {group?"category":"guide"}</legend>
     {group ? <><label>Page name<input required value={form.name} onChange={e=>field("name",e.target.value)}/></label><label>Page route<input required value={form.route} onChange={e=>field("route",e.target.value)}/></label></> : <>
     <label>Title<input required value={form.title} onChange={e=>field("title",e.target.value)}/></label>
+    <label>General description<textarea value={form.description || ""} onChange={e=>field("description",e.target.value)} placeholder="Optional guide overview (Markdown supported)"/></label>
     <label>Category<select required value={form.categoryId} onChange={e=>field("categoryId",e.target.value)}>{categories.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label></>}
     <label>Keywords, separated by commas<input value={keywords} onChange={e=>setKeywords(e.target.value)}/></label>
-    {!group && <>{form.steps.map((s,i)=><fieldset key={i}><legend>Step {i+1}</legend>
+    {!group && <>{(form.steps || []).map((s,i)=><fieldset key={i}><legend>Step {i+1}</legend>
     <label>Description<textarea value={s.description} onChange={e=>step(i,"description",e.target.value)}/></label>
     {["desktop","phone"].map(key=><div key={key}><label>{key==="desktop"?"Desktop":"Phone"} screenshot<input type="file" accept="image/*" onChange={e=>{upload(e.target.files[0],i,key);e.target.value="";}}/></label>{s[key] && <><img src={s[key]} alt={key+" screenshot"}/><button type="button" onClick={()=>step(i,key,"")}>Remove screenshot</button></>}</div>)}
     {form.steps.length>1 && <button type="button" onClick={()=>field("steps",form.steps.filter((_,j)=>j!==i))}>Remove step</button>}</fieldset>)}
