@@ -392,7 +392,45 @@ export default function SMDirectoryNode({
                 {!loading && !loadError && children.length === 0 && (
                     <div style={{ padding: "8px", color: "#94a3b8", fontSize: "13px" }}>No items found.</div>
                 )}
-                {children.map(child => (
+                {type === "subject" ? (
+                    <>
+                        {children.some(child => child.type === "external") && (
+                            <div className="sm-tree-ext-group" style={{ marginTop: "10px", marginBottom: "10px" }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setExternalExpanded((expanded) => !expanded)}
+                                    className="sm-tree-ext-btn"
+                                    aria-expanded={externalExpanded}
+                                    style={{
+                                        display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px",
+                                        width: "100%", border: "1.5px solid #fbbf24", background: "#fffbeb",
+                                        borderRadius: "14px", padding: "14px 18px", minHeight: "52px", cursor: "pointer",
+                                        color: "#92400e", fontWeight: "600", fontSize: "14px",
+                                    }}
+                                >
+                                    <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
+                                        {externalExpanded ? <FolderOpenIcon size={18} /> : <FolderIcon size={18} />}
+                                        <span>External Resources</span>
+                                        <span style={{ background: "#fbbf24", color: "#78350f", fontSize: "11px", padding: "4px 10px", borderRadius: "9999px" }}>
+                                            {children.filter(child => child.type === "external").length} files
+                                        </span>
+                                    </span>
+                                    {externalExpanded ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
+                                </button>
+                                {externalExpanded && (
+                                    <div className="sm-tree-ext-children" style={{ marginLeft: "12px", marginTop: "6px" }}>
+                                        {children.filter(child => child.type === "external").map(child => (
+                                            <SMDirectoryNode key={child._id} level={1} type="file" data={child} parentParams={nextParams} searchActive={searchActive} highlightKeyword={highlightKeyword} />
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {children.filter(child => child.type !== "external").map(child => (
+                            <SMDirectoryNode key={child._id} level={1} type="file" data={child} parentParams={nextParams} searchActive={searchActive} highlightKeyword={highlightKeyword} />
+                        ))}
+                    </>
+                ) : children.map(child => (
                     <SMDirectoryNode
                         key={child._id}
                         level={0}
