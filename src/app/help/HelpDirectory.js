@@ -193,7 +193,7 @@ export default function HelpDirectory({ management = false }) {
     inputRef.current?.focus();
   }
 
-  const extraCategories = data.categories.filter(
+  const extraCategories = (data.suggestions || []).filter(
     (c) => !FEATURED.some((f) => categoryFor(f)?.id === c.id)
   );
 

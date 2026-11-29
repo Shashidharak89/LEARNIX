@@ -28,7 +28,7 @@ export async function directory(params) {
   const filtered = entries.filter(e => (!selected.length || selected.includes(e.categoryId)) && (!search || matches.some(g => g.id === e.categoryId) || [e.title,...e.keywords,...e.steps.map(s=>s.description)].join(" ").toLowerCase().includes(search))).sort((a,b)=>b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
   const size = Math.min(100,Math.max(1,parseInt(params.get("size")) || 20));
   const page = Math.max(1,parseInt(params.get("page")) || 1);
-  return {categories:categorySample.slice(0,10), records:filtered.slice((page-1)*size,page*size), total:filtered.length,page,size};
+  return {categories:groups.sort((a,b)=>a.name.localeCompare(b.name)), suggestions:categorySample.slice(0,10), records:filtered.slice((page-1)*size,page*size), total:filtered.length,page,size};
 }
 function invalid(message) { throw Object.assign(new Error(message),{status:400}); }
 export async function saveHelp(method, body) {
