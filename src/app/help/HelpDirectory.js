@@ -291,7 +291,7 @@ export default function HelpDirectory({ management = false }) {
       {/* ── Controls row: chips + filter ── */}
       <div className="help-controls-row">
         <div className="help-category-chips">
-          {extraCategories.slice(0, 10).map((c) => (
+          {extraCategories.map((c) => (
             <button
               key={c.id}
               aria-pressed={category.includes(c.id)}
