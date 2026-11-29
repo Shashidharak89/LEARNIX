@@ -2,9 +2,9 @@
   min-height: calc(100vh - 72px);
   padding: 28px 20px 64px;
   color: #0f172a;
-  background: #f8fafc;
+  background: #fff;
 }
-.lx-settings-wrap { width: min(1080px, 100%); margin: 0 auto; }
+.lx-settings-wrap { width: min(1200px, 100%); margin: 0 auto; }
 .lx-settings-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; color: #0369a1; font-size: 14px; font-weight: 650; text-decoration: none; }
 .lx-settings-back:hover { color: #0284c7; }
 .lx-settings-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
@@ -93,3 +93,9 @@
 @media (prefers-reduced-motion: reduce) {
   .lx-settings-page *, .lx-settings-page *::before, .lx-settings-page *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.lx-settings-heading { padding: clamp(16px, 3vw, 28px); background: white; border: 1px solid #e2e8f0; border-radius: 20px; }
+.lx-settings-heading-icon { flex-shrink: 0; background: #fef9c3; border-color: #fde68a; }
+.lx-settings-group { margin-bottom: 24px; }
+.lx-settings-group h2 { margin: 0 0 12px; font-size: 18px; }
+.lx-settings-group .lx-settings-security-link { margin-top: 8px; padding: 12px 16px; }

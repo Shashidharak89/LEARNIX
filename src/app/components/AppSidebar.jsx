@@ -3,7 +3,7 @@
 import React, { useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { FiChevronDown } from "react-icons/fi";
+import { FiChevronDown, FiSettings } from "react-icons/fi";
 import { LayersIcon } from "./icons/LayersIcon";
 import { WrenchIcon } from "./icons/WrenchIcon";
 import { GraduationCapIcon } from "./icons/GraduationCapIcon";
@@ -16,7 +16,6 @@ import {
   BookOpenIcon,
   ClipboardIcon,
   BookmarkIcon,
-  UserIcon,
   LogOutIcon,
   XIcon,
 } from "@animateicons/react/lucide";
@@ -282,13 +281,13 @@ export default function AppSidebar({
             />
           )}
 
-          {/* Profile - only shown when logged in */}
+          {/* Settings - only shown when logged in */}
           {hasUSN && (
             <SidebarLink
-              href="/profile"
+              href="/settings"
               onClick={onClose}
-              icon={UserIcon}
-              text="Profile"
+              icon={FiSettings}
+              text="Settings"
               tabIndex={isOpen ? 0 : -1}
             />
           )}

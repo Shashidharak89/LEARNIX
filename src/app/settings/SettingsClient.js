@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   FiAlertCircle,
   FiArrowLeft,
+  FiImage, FiUser, FiLock,
   FiClock,
   FiGlobe,
   FiLogOut,
@@ -24,6 +25,15 @@ import "../profile/styles/UserProfile.css";
 import "./styles/Settings.css";
 
 const DEFAULT_AVATAR = "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp";
+
+const sections = [
+  ["Profile and security", [
+    ["profile-picture", "Update profile picture", FiImage],
+    ["display-name", "Update display name", FiUser],
+    ["password", "Update password", FiLock],
+  ]],
+  ["Login info", [["login-info", "Devices with an active Learnix session", FiMonitor]]],
+];
 
 function formatDate(value) {
   if (!value) return "—";
@@ -117,44 +127,38 @@ export default function SettingsClient({ mode = "account" }) {
   return (
     <main className="lx-settings-page">
       <div className="lx-settings-wrap">
-        <Link href="/profile" className="lx-settings-back"><FiArrowLeft aria-hidden="true" /> Back to profile</Link>
+        <Link href={mode === "account" ? "/profile" : "/settings"} className="lx-settings-back"><FiArrowLeft aria-hidden="true" /> Back to {mode === "account" ? "profile" : "settings"}</Link>
         <header className="lx-settings-heading">
           <div className="lx-settings-heading-icon"><FiSettings aria-hidden="true" /></div>
           <div>
-            <p className="lx-settings-eyebrow">Account</p>
-            <h1>Settings</h1>
-            <p className="lx-settings-description">Manage your profile and protect your Learnix account.</p>
+            <h1>{mode === "account" ? "Settings" : mode === "login-info" ? "Login info" : sections[0][1].find(([id]) => id === mode)?.[1]}</h1>
           </div>
         </header>
-
-        <nav className="lx-settings-tabs" aria-label="Settings sections">
-          <Link href="/settings" className={mode === "account" ? "is-active" : ""} aria-current={mode === "account" ? "page" : undefined}>Account settings</Link>
-          <Link href="/settings/login-info" className={mode === "login-info" ? "is-active" : ""} aria-current={mode === "login-info" ? "page" : undefined}>Login info</Link>
-        </nav>
 
         {checkingAuth ? (
           <div className="lx-settings-skeleton" aria-label="Loading settings"><span /><span /><span /></div>
         ) : mode === "account" ? (
-          <>
-            <div className="lx-settings-section-heading">
-              <h2>Profile and security</h2>
-              <p>{user?.name || user?.usn ? `${user.name || ""}${user.usn ? ` · ${user.usn}` : ""}` : "Update your account details."}</p>
-            </div>
-            <div className="up-settings-grid lx-settings-account-grid">
-              <ProfileImageEditor profileImage={profileImage} setProfileImage={setProfileImage} usn={user?.usn} />
-              <ChangeName usn={user?.usn} />
-              <ChangePassword usn={user?.usn} />
-            </div>
-            <Link href="/settings/login-info" className="lx-settings-security-link">
-              <span className="lx-settings-security-icon"><FiShield aria-hidden="true" /></span>
-              <span><strong>Review signed-in devices</strong><small>See recent login details and log out devices you no longer use.</small></span>
-              <FiArrowLeft className="lx-settings-forward" aria-hidden="true" />
-            </Link>
-          </>
+          sections.map(([heading, options]) => (
+            <section className="lx-settings-group" key={heading}>
+              <h2>{heading}</h2>
+              {options.map(([id, label, Icon]) => (
+                <Link key={id} href={`/settings/${id}`} className="lx-settings-security-link">
+                  <span className="lx-settings-security-icon"><Icon aria-hidden="true" /></span>
+                  <strong>{label}</strong><FiArrowLeft className="lx-settings-forward" aria-hidden="true" />
+                </Link>
+              ))}
+            </section>
+          ))
+        ) : mode === "profile-picture" ? (
+          <ProfileImageEditor profileImage={profileImage} setProfileImage={setProfileImage} usn={user.usn} />
+        ) : mode === "display-name" ? (
+          <ChangeName usn={user.usn} />
+        ) : mode === "password" ? (
+          <ChangePassword usn={user.usn} />
         ) : (
           <section className="lx-login-info-section">
             <div className="lx-settings-section-heading lx-login-info-title-row">
-              <div><h2>Login info</h2><p>Devices with an active Learnix session.</p></div>
+              <div><h2>Signed-in devices</h2><p>Devices with an active Learnix session.</p></div>
               <div className="lx-session-count">{sessions.length} of {maxSessions} devices</div>
             </div>
 
