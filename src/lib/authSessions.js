@@ -103,6 +103,8 @@ export async function createLoginSession(userId, req, metadata = {}) {
   requireRedis();
   const now = new Date();
   const info = deviceInfo(req, metadata);
+  const sessionId = randomUUID();
+  const accessToken = signAccessToken(userId, sessionId);
   const refreshToken = randomBytes(48).toString("base64url");
   const session = await withUserLock(userId, async (lockedClient) => {
     await UserLoginInfo.updateMany({ userId, status: "active", expiresAt: { $lte: now } }, { $set: { status: "expired" } });
@@ -111,7 +113,7 @@ export async function createLoginSession(userId, req, metadata = {}) {
     const remaining = active.filter((item) => item.deviceId !== info.deviceId);
     while (remaining.length >= MAX_ACTIVE_SESSIONS) await revokeSession(remaining.shift(), "device-session-limit");
     const created = await UserLoginInfo.create({
-      userId, sessionId: randomUUID(), refreshTokenHash: hashToken(refreshToken), ...info,
+      userId, sessionId, accessTokenHash: hashToken(accessToken), refreshTokenHash: hashToken(refreshToken), ...info,
       loginAt: now, tokenGeneratedAt: now, expiresAt: new Date(now.getTime() + REFRESH_SECONDS * 1000), lastActiveAt: now, status: "active",
     });
     await cacheActiveSession(lockedClient, created);
@@ -119,7 +121,7 @@ export async function createLoginSession(userId, req, metadata = {}) {
   });
   try { await updateUserLoginMetrics(userId, now); }
   catch (error) { console.warn("Could not update login metrics:", error.message); }
-  return { token: signAccessToken(userId, session.sessionId), refreshToken, sessionId: session.sessionId, deviceId: session.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: session.expiresAt };
+  return { token: accessToken, refreshToken, sessionId: session.sessionId, deviceId: session.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: session.expiresAt };
 }
 
 export function attachRefreshCookie(response, refreshToken, maxAge = REFRESH_SECONDS) {
@@ -148,15 +150,16 @@ export async function refreshLoginSession(req, body = {}) {
       return null;
     }
     const nextRefreshToken = randomBytes(48).toString("base64url");
+    const nextAccessToken = signAccessToken(record.userId, record.sessionId);
     const nextExpiry = new Date(now.getTime() + REFRESH_SECONDS * 1000);
     const updated = await UserLoginInfo.findOneAndUpdate(
       { _id: record._id, status: "active", refreshTokenHash: hash, expiresAt: { $gt: now } },
-      { $set: { refreshTokenHash: hashToken(nextRefreshToken), tokenGeneratedAt: now, lastActiveAt: now, expiresAt: nextExpiry } },
+      { $set: { accessTokenHash: hashToken(nextAccessToken), refreshTokenHash: hashToken(nextRefreshToken), tokenGeneratedAt: now, lastActiveAt: now, expiresAt: nextExpiry } },
       { new: true }
     ).select("+refreshTokenHash");
     if (!updated) return null;
     await cacheActiveSession(client, updated);
-    return { token: signAccessToken(updated.userId, updated.sessionId), refreshToken: nextRefreshToken, sessionId: updated.sessionId, deviceId: updated.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: updated.expiresAt };
+    return { token: nextAccessToken, refreshToken: nextRefreshToken, sessionId: updated.sessionId, deviceId: updated.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: updated.expiresAt };
   });
 }
 
@@ -187,29 +190,21 @@ export async function revokeAllUserSessions(userId, reason = "account-security-c
   return activeSessions.length;
 }
 
-export async function touchLoginSession(sessionId) {
-  try {
-    const client = requireRedis();
-    const key = `auth:session-touch:${sessionId}`;
-    if (await client.set(key, "1", "EX", 300, "NX")) {
-      await UserLoginInfo.updateOne({ sessionId, status: "active" }, { $set: { lastActiveAt: new Date() } });
-    }
-  } catch { /* last-active timestamp is best effort */ }
-}
-
 export const isNativeAuthRequest = (req, body = {}) => req.headers.get("x-client-type") === "native" || body.clientType === "native";
 
 export function getRefreshCookieName() { return COOKIE_NAME; }
 
 async function updateUserLoginMetrics(userId, now) {
-  const user = await User.findById(userId).select("lastLoginAt streaks highestStreak");
+  const user = await User.findById(userId).select("lastLoginAt lastStreakAt streaks highestStreak");
   if (!user) return;
-  const days = user.lastLoginAt ? Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(new Date(user.lastLoginAt).getFullYear(), new Date(user.lastLoginAt).getMonth(), new Date(user.lastLoginAt).getDate())) / 86400000) : null;
+  const streakBaseline = user.lastStreakAt || user.lastLoginAt;
+  const days = streakBaseline ? Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(new Date(streakBaseline).getFullYear(), new Date(streakBaseline).getMonth(), new Date(streakBaseline).getDate())) / 86400000) : null;
   let streak = Number(user.streaks) || 0;
   if (days === null || days > 1) streak = 1;
   else if (days === 1) streak += 1;
   else if (days === 0 && streak === 0) streak = 1;
   user.lastLoginAt = now;
+  user.lastStreakAt = now;
   user.streaks = streak;
   user.highestStreak = Math.max(Number(user.highestStreak) || 0, streak);
   await user.save();
@@ -221,14 +216,55 @@ export function loginResponseBody(session, fields, native = false) {
 
 export async function authenticateRequestToken(token) {
   const payload = verifyAccessToken(token);
-  if (!payload || !(await isActiveAuthSession(payload.sessionId, payload.userId))) return null;
-  const activeRecord = await UserLoginInfo.exists({
+  if (!payload) return null;
+
+  const now = new Date();
+  const tokenHash = hashToken(token);
+  let activeRecord = await UserLoginInfo.findOne({
     sessionId: payload.sessionId,
     userId: payload.userId,
     status: "active",
-    expiresAt: { $gt: new Date() },
-  });
+    expiresAt: { $gt: now },
+  }).select("+accessTokenHash");
   if (!activeRecord) return null;
+
+  if (activeRecord.accessTokenHash && activeRecord.accessTokenHash !== tokenHash) return null;
+  if (!activeRecord.accessTokenHash) {
+    activeRecord = await UserLoginInfo.findOneAndUpdate(
+      {
+        _id: activeRecord._id,
+        status: "active",
+        expiresAt: { $gt: now },
+        $or: [{ accessTokenHash: { $exists: false } }, { accessTokenHash: null }],
+      },
+      { $set: { accessTokenHash: tokenHash } },
+      { new: true }
+    ).select("+accessTokenHash");
+    if (!activeRecord || activeRecord.accessTokenHash !== tokenHash) return null;
+  }
+
+  if (!(await isActiveAuthSession(payload.sessionId, payload.userId))) return null;
+
+  const touchedSession = await UserLoginInfo.findOneAndUpdate(
+    {
+      _id: activeRecord._id,
+      sessionId: payload.sessionId,
+      userId: payload.userId,
+      accessTokenHash: tokenHash,
+      status: "active",
+      expiresAt: { $gt: now },
+    },
+    { $set: { lastActiveAt: now } },
+    { new: true }
+  );
+  if (!touchedSession || !(await isActiveAuthSession(payload.sessionId, payload.userId))) return null;
+
+  const userActivity = await User.updateOne(
+    { _id: payload.userId },
+    [{ $set: { lastStreakAt: { $ifNull: ["$lastStreakAt", "$lastLoginAt"] }, lastLoginAt: now } }]
+  );
+  if (!userActivity.matchedCount) return null;
+
   return payload;
 }
 

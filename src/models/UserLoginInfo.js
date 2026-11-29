@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 const UserLoginInfoSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   sessionId: { type: String, required: true, unique: true },
+  accessTokenHash: { type: String, select: false },
   refreshTokenHash: { type: String, required: true, unique: true, select: false },
   deviceId: { type: String, required: true },
   deviceType: { type: String, default: "web" },

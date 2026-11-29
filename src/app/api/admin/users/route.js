@@ -1,6 +1,7 @@
 // GET /api/admin/users?page=1&limit=10
 // Bearer token required — caller must be admin or superadmin
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import { authenticateRequestToken } from "@/lib/authSessions";
@@ -11,6 +12,7 @@ async function getCallerFromBearer(req) {
   const token = auth.slice(7);
   try {
     const decoded = await authenticateRequestToken(token);
+    if (!decoded) return null;
     const caller = await User.findById(decoded.userId).lean();
     return caller;
   } catch {
@@ -28,6 +30,25 @@ export const GET = async (req) => {
     }
 
     const { searchParams } = new URL(req.url);
+    const activityIds = searchParams.get("activityIds");
+    if (activityIds !== null) {
+      const ids = activityIds.split(",").slice(0, 100)
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => new mongoose.Types.ObjectId(id));
+      const activeCutoff = new Date(Date.now() - 5 * 60 * 1000);
+      const [activityUsers, activeNow] = await Promise.all([
+        ids.length
+          ? User.find({ _id: { $in: ids } }).select("_id lastLoginAt").lean()
+          : Promise.resolve([]),
+        User.countDocuments({ lastLoginAt: { $gte: activeCutoff } }),
+      ]);
+      return NextResponse.json({
+        activity: activityUsers.map((user) => ({ id: String(user._id), lastLoginAt: user.lastLoginAt })),
+        activeNow,
+        serverNow: new Date().toISOString(),
+      });
+    }
+
     const page  = Math.max(1, parseInt(searchParams.get("page")  || "1",  10));
     const limit = Math.max(1, parseInt(searchParams.get("limit") || "12", 10));
     const sort  = searchParams.get("sort") || "createdAt";
@@ -62,6 +83,9 @@ export const GET = async (req) => {
     const activeUsers24h = await User.countDocuments({
       lastLoginAt: { $gte: past24Hours },
     });
+    const activeNow = await User.countDocuments({
+      lastLoginAt: { $gte: new Date(Date.now() - 5 * 60 * 1000) },
+    });
 
     const sortObj = isActivitySort
       ? { lastLoginAt: -1, createdAt: -1 }
@@ -84,6 +108,7 @@ export const GET = async (req) => {
       users: normalized,
       total,
       activeUsers24h,
+      activeNow,
       page,
       limit,
       sort,

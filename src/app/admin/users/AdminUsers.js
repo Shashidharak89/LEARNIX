@@ -111,6 +111,7 @@ export default function AdminUsers() {
   const [users, setUsers]             = useState([]);
   const [total, setTotal]             = useState(0);
   const [activeUsers24h, setActiveUsers24h] = useState(0);
+  const [activeNow, setActiveNow] = useState(0);
   const [page, setPage]               = useState(1);
   const [totalPages, setTotalPages]   = useState(1);
   const [loading, setLoading]         = useState(false);
@@ -199,6 +200,7 @@ export default function AdminUsers() {
       if (typeof data.activeUsers24h === "number") {
         setActiveUsers24h(data.activeUsers24h);
       }
+      if (typeof data.activeNow === "number") setActiveNow(data.activeNow);
       setPage(1);
       setTotalPages(data.totalPages || 1);
       syncUrlState(1, sortVal, searchVal);
@@ -245,6 +247,7 @@ export default function AdminUsers() {
       if (typeof data.activeUsers24h === "number") {
         setActiveUsers24h(data.activeUsers24h);
       }
+      if (typeof data.activeNow === "number") setActiveNow(data.activeNow);
       setPage(data.page || nextPage);
       setTotalPages(data.totalPages || maxPages);
       syncUrlState(data.page || nextPage, sortMode, searchQuery);
@@ -255,6 +258,43 @@ export default function AdminUsers() {
       setLoadingMore(false);
     }
   }, [loading, token, searchQuery, sortMode, syncUrlState]);
+
+  // Refresh the visible users' activity without reloading the list. Activity is
+  // written by the server on every validated request and refreshed every 20s.
+  const visibleUserIds = users.map((user) => user._id).filter(Boolean).join(",");
+  useEffect(() => {
+    if (!isLoaded || !token || !visibleUserIds || !["admin", "superadmin"].includes(myRole)) return;
+
+    let cancelled = false;
+    const refreshActivity = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const response = await fetch(`/api/admin/users?activityIds=${encodeURIComponent(visibleUserIds)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        const data = await response.json();
+        if (!response.ok || cancelled) return;
+
+        if (typeof data.activeNow === "number") setActiveNow(data.activeNow);
+        const lastLoginById = new Map((data.activity || []).map((item) => [item.id, item.lastLoginAt]));
+        setUsers((current) => current.map((user) => (
+          lastLoginById.has(String(user._id))
+            ? { ...user, lastLoginAt: lastLoginById.get(String(user._id)) }
+            : user
+        )));
+      } catch {
+        // Keep the last known status when a background refresh temporarily fails.
+      }
+    };
+
+    refreshActivity();
+    const timer = window.setInterval(refreshActivity, 20000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [isLoaded, token, myRole, visibleUserIds]);
 
   // ── IntersectionObserver for lazy loading on scroll ──
   useEffect(() => {
@@ -459,6 +499,16 @@ export default function AdminUsers() {
             <div className="au-widget-content">
               <div className="au-widget-value">{activeUsers24h}</div>
               <div className="au-widget-label">Active Users (24h)</div>
+            </div>
+          </div>
+
+          <div className="au-summary-widget au-widget-live">
+            <div className="au-widget-icon">
+              <span className="au-live-indicator" aria-hidden="true" />
+            </div>
+            <div className="au-widget-content">
+              <div className="au-widget-value">{activeNow}</div>
+              <div className="au-widget-label">Active now · live</div>
             </div>
           </div>
         </section>

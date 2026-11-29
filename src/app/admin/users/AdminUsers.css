@@ -261,6 +261,38 @@
   flex-shrink: 0;
 }
 
+.au-widget-live .au-widget-icon {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.au-live-indicator {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.14);
+}
+
+.au-live-indicator::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  border-radius: inherit;
+  animation: au-live-pulse 1.8s ease-out infinite;
+}
+
+@keyframes au-live-pulse {
+  0% { transform: scale(0.75); opacity: 0.8; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-live-indicator::after { animation: none; }
+}
+
 .au-widget-content {
   display: flex;
   flex-direction: column;
@@ -775,7 +807,7 @@
 /* ── Responsive ── */
 @media (max-width: 900px) {
   .au-summary-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

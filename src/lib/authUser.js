@@ -1,5 +1,5 @@
 import User from "@/models/User";
-import { authenticateRequestToken, touchLoginSession, verifyAccessToken } from "@/lib/authSessions";
+import { authenticateRequestToken } from "@/lib/authSessions";
 
 function normalizeStreakValue(value, fallback = 0) {
   const parsed = Number(value);
@@ -84,11 +84,10 @@ export async function resolveAuthenticatedUser(req, options = {}) {
   }
 
   try {
-    const signedPayload = verifyAccessToken(token);
-    const decoded = signedPayload ? await authenticateRequestToken(token) : null;
+    const decoded = await authenticateRequestToken(token);
     if (!decoded) {
       return withMeta
-        ? { user: null, tokenProvided: true, tokenInvalid: true, reason: decoded ? "session-revoked" : "legacy-or-invalid-token" }
+        ? { user: null, tokenProvided: true, tokenInvalid: true, reason: "invalid-or-revoked-session" }
         : null;
     }
     const userDoc = await User.findById(decoded.userId);
@@ -97,8 +96,6 @@ export async function resolveAuthenticatedUser(req, options = {}) {
         ? { user: null, tokenProvided: true, tokenInvalid: true, reason: "user-not-found" }
         : null;
     }
-
-    await touchLoginSession(decoded.sessionId);
 
     const safeUser = userDoc.toObject();
 
