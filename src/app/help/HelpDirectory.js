@@ -12,7 +12,6 @@ import {
   FilesIcon,
   RefreshCwIcon,
   XIcon,
-  PencilIcon,
 } from "@animateicons/react/lucide";
 import CategoryPicker from "./CategoryPicker";
 import MarkdownRenderer from "../components/MarkdownRenderer";
@@ -132,7 +131,6 @@ export default function HelpDirectory({ management = false }) {
   const [error, setError] = useState("");
   const [revision, refresh] = useState(0);
   const [draft, edit] = useState(null);
-  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const searchBtnRef = useRef(null);
   const inputRef = useRef(null);
   const totalPages = Math.ceil(data.total / 20);
@@ -336,6 +334,8 @@ export default function HelpDirectory({ management = false }) {
         <CategoryPicker
           categories={data.categories}
           value={category}
+          management={management}
+          onEditCategory={editCategory}
           onChange={(ids) => {
             setCategory(ids);
             setPage(1);
@@ -364,28 +364,9 @@ export default function HelpDirectory({ management = false }) {
         )}
       </div>
 
-      {management && data.categories.length > 0 && (
-        <section className="help-category-management" aria-label="Manage help categories">
-          <button type="button" className="help-category-management-toggle" aria-expanded={categoriesExpanded} onClick={() => setCategoriesExpanded((expanded) => !expanded)}>
-            <span><strong>Categories</strong><small>{data.categories.length} categories</small></span>
-            <ChevronDownIcon size={18} className={categoriesExpanded ? "rotated" : ""} />
-          </button>
-          {categoriesExpanded && (
-            <div className="help-category-management-list">
-              {data.categories.map((categoryItem) => (
-                <button type="button" key={categoryItem.id} onClick={() => editCategory(categoryItem)}>
-                  <span><strong>{categoryItem.name}</strong><small>{categoryItem.route || "No route set"}</small></span>
-                  <PencilIcon size={16} aria-hidden="true" />
-                  <span className="sr-only">Edit category {categoryItem.name}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
       {/* ── Editor (management only) ── */}
       {management && draft && (
+        <div className="help-editor-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) edit(null); }}>
         <Editor
           key={draft.kind + (draft.id || "new")}
           draft={draft}
@@ -398,6 +379,7 @@ export default function HelpDirectory({ management = false }) {
             refresh((v) => v + 1);
           }}
         />
+        </div>
       )}
 
       {/* ── Guide list ── */}

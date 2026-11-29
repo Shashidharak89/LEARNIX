@@ -5,9 +5,10 @@ import {
   SlidersHorizontalIcon,
   XIcon,
   SearchIcon,
+  PencilIcon,
 } from "@animateicons/react/lucide";
 
-export default function CategoryPicker({ categories, value, onChange }) {
+export default function CategoryPicker({ categories, value, onChange, management = false, onEditCategory }) {
   const [open, setOpen] = useState(false);
   const [filterSearch, setFilterSearch] = useState("");
   // Internal draft — only committed to parent on "Show results"
@@ -89,20 +90,22 @@ export default function CategoryPicker({ categories, value, onChange }) {
               <p className="help-picker-empty">No categories match.</p>
             ) : (
               filtered.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  aria-pressed={draft.has(c.id)}
-                  className={`help-choice-btn${draft.has(c.id) ? " is-selected" : ""}`}
-                  onClick={() => toggleDraft(c.id)}
-                >
-                  <span className="help-choice-name">{c.name}</span>
-                  {draft.has(c.id) && (
-                    <span className="help-choice-check">
-                      <CheckIcon size={14} />
-                    </span>
+                <div className="help-choice-row" key={c.id}>
+                  <button
+                    type="button"
+                    aria-pressed={draft.has(c.id)}
+                    className={`help-choice-btn${draft.has(c.id) ? " is-selected" : ""}`}
+                    onClick={() => toggleDraft(c.id)}
+                  >
+                    <span className="help-choice-name">{c.name}</span>
+                    {draft.has(c.id) && <span className="help-choice-check"><CheckIcon size={14} /></span>}
+                  </button>
+                  {management && (
+                    <button type="button" className="help-choice-edit" aria-label={`Edit ${c.name}`} title={`Edit ${c.name}`} onClick={(event) => { event.stopPropagation(); setOpen(false); onEditCategory(c); }}>
+                      <PencilIcon size={15} />
+                    </button>
                   )}
-                </button>
+                </div>
               ))
             )}
           </div>
