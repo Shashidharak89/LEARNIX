@@ -878,3 +878,10 @@
 @media (max-width: 1024px) {
   .help-shell { width: 94%; }
 }
+
+/* Match the Updates page content width and breakpoint spacing. */
+@media (min-width: 1200px) { .help-shell { width: 90%; max-width: 1200px; margin: 0 auto 56px; padding: 24px 0 0; } }
+@media (min-width: 1025px) and (max-width: 1199px) { .help-shell { width: 90%; max-width: 1200px; margin: 0 auto 56px; padding: 24px 0 0; } }
+@media (min-width: 769px) and (max-width: 1024px) { .help-shell { width: 92%; max-width: 1200px; margin: 0 auto 56px; padding: 24px 0 0; } }
+@media (min-width: 641px) and (max-width: 768px) { .help-shell { width: 96%; max-width: 1200px; margin: 0 auto 56px; padding: 20px 8px 0; } }
+@media (max-width: 640px) { .help-shell { width: 98%; max-width: 1200px; margin: 0 auto 56px; padding: 16px 4px 0; } }
