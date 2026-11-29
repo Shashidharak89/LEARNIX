@@ -18,9 +18,9 @@ async function scan(TableName) {
 export async function directory(params) {
   const [groups, entries] = await Promise.all([scan(categories),scan(records)]);
   const search = (params.get("search") || "").trim().toLowerCase();
-  const category = params.get("category");
+  const selected = (params.get("categories") || "").split(",").filter(Boolean);
   const matches = groups.filter(g => [g.name,g.route,...g.keywords].join(" ").toLowerCase().includes(search));
-  const filtered = entries.filter(e => (!category || e.categoryId === category) && (!search || matches.some(g => g.id === e.categoryId) || [e.title,...e.keywords,...e.steps.map(s=>s.description)].join(" ").toLowerCase().includes(search))).sort((a,b)=>b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+  const filtered = entries.filter(e => (!selected.length || selected.includes(e.categoryId)) && (!search || matches.some(g => g.id === e.categoryId) || [e.title,...e.keywords,...e.steps.map(s=>s.description)].join(" ").toLowerCase().includes(search))).sort((a,b)=>b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
   const size = Math.min(100,Math.max(1,parseInt(params.get("size")) || 20));
   const page = Math.max(1,parseInt(params.get("page")) || 1);
   return {categories:groups.sort((a,b)=>a.name.localeCompare(b.name)), records:filtered.slice((page-1)*size,page*size), total:filtered.length,page,size};

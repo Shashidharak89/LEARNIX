@@ -22,6 +22,22 @@
 .help-editor label {display:grid;gap:5px;}
 .help-editor img {max-height:140px;}
 .help-shell :focus-visible {outline:3px solid #0284c7;outline-offset:2px;}
+.help-header {display:block;text-align:center;padding:22px 20px 18px;}
+.help-header h1 {font-size:30px;color:#0f172a;}
+.help-subtitle {margin:8px 0 16px;color:#475569;font-size:15px;}
+.help-search {max-width:100%;min-height:54px;padding:0 12px 0 16px;border:1px solid #cbd5e1;border-radius:15px;background:#fff;}
+.help-search input {border:0;outline:0;box-shadow:none!important;background:transparent;}
+.help-browse-title {margin:0;font-size:15px;color:#334155;}
+.help-shortcuts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.help-shortcut {min-height:120px!important;display:grid!important;justify-items:start!important;align-content:center;gap:7px!important;padding:16px!important;background:white!important;color:#0f172a!important;border-color:#cbd5e1!important;text-align:left;}
+.help-shortcut svg {color:#0284c7;}
+.help-shortcut strong {font-size:16px;}
+.help-shortcut span {font-size:13px;color:#475569;}
+.help-filter-trigger {margin-left:auto;background:#fff!important;color:#075985!important;}
+.help-picker footer {position:sticky;bottom:0;display:flex;justify-content:space-between;gap:12px;padding:12px;background:white;border-top:1px solid #e2e8f0;}
+.help-picker footer .help-filter-apply {background:#0369a1;color:white;}
+@media(max-width:780px){.help-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:520px){.help-header h1{font-size:24px}.help-shortcuts{grid-template-columns:1fr 1fr}.help-shortcut{min-height:104px!important;padding:12px!important;}}
 .help-shell {width:90%;max-width:1200px;margin:0 auto 56px;padding:24px 0 0;align-content:start;min-height:75vh;}
 .help-shell button {display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;transition:background .16s,border-color .16s;}
 .help-shell button:hover {border-color:#80bde3;background:#e0f2fe;}
