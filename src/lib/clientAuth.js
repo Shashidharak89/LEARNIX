@@ -10,6 +10,7 @@ function clearAuthStorage() {
   localStorage.removeItem("name");
   localStorage.removeItem("role");
   localStorage.removeItem("plan");
+  localStorage.removeItem("profileimg");
 }
 
 let refreshInFlight = null;
@@ -53,6 +54,7 @@ function syncAuthStorageFromUser(user, token = "") {
   localStorage.setItem("name", String(user.name || ""));
   localStorage.setItem("role", String(user.role || "user"));
   localStorage.setItem("plan", String(user.plan || "basic"));
+  localStorage.setItem("profileimg", String(user.profileimg || ""));
 
   window.dispatchEvent(
     new window.CustomEvent("learnix:auth-synced", {

@@ -51,7 +51,7 @@ const NavbarContent = ({ searchParams }) => {
       setAccount(signedIn ? {
         name: localStorage.getItem("name") || "",
         usn: storedUsn,
-        profileimg: "",
+        profileimg: localStorage.getItem("profileimg") || "",
       } : { name: "", usn: "", profileimg: "" });
     };
 
@@ -88,6 +88,7 @@ const NavbarContent = ({ searchParams }) => {
         setUserRole(e.newValue || "");
       }
       if (e.key === "name") setAccount((current) => ({ ...current, name: e.newValue || "" }));
+      if (e.key === "profileimg") setAccount((current) => ({ ...current, profileimg: e.newValue || "" }));
     };
 
     const onAuthSynced = (e) => {
