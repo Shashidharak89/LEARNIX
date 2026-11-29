@@ -263,6 +263,7 @@ export default function SMDirectoryNode({
             }
             setPage(pageNum);
             setTotalPages(json.pagination.totalPages);
+            setExternalExpanded(false);
         } catch (err) {
             setLoadError("Could not load this folder.");
         }
@@ -475,7 +476,7 @@ export default function SMDirectoryNode({
                             {type === "subject" ? (
                                 <>
                                     {/* ── Unofficial Resources (External Files Group) ── */}
-                                    {children.some(c => c.type === "external") && (
+                            {children.some(c => c.type === "external") && (
                                         <div className="sm-tree-ext-group" style={{ marginTop: "10px", marginBottom: "10px" }}>
                                             <button
                                                 onClick={() => setExternalExpanded(!externalExpanded)}
@@ -490,9 +491,8 @@ export default function SMDirectoryNode({
                                                 }}
                                             >
                                                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                                    <span style={{ fontSize: "12px", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                                                        External Resources
-                                                    </span>
+                                                    <FolderIcon size={17} />
+                                                    <span style={{ fontSize: "12px", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.5px" }}>External Resources</span>
                                                     <span style={{
                                                         background: "#fbbf24", color: "#78350f", fontSize: "11px", fontWeight: "700",
                                                         padding: "4px 10px", borderRadius: "9999px"
