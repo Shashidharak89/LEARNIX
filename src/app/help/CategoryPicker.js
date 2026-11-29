@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   CheckIcon,
   SlidersHorizontalIcon,
@@ -8,7 +8,7 @@ import {
 } from "@animateicons/react/lucide";
 
 export default function CategoryPicker({ categories, value, onChange }) {
-  const dialog = useRef(null);
+  const [open, setOpen] = useState(false);
   const [filterSearch, setFilterSearch] = useState("");
   // Internal draft — only committed to parent on "Show results"
   const [draft, setDraft] = useState(new Set(value));
@@ -17,7 +17,7 @@ export default function CategoryPicker({ categories, value, onChange }) {
     // Sync draft from current applied value every time the picker opens
     setDraft(new Set(value));
     setFilterSearch("");
-    dialog.current.showModal();
+    setOpen(true);
   }
 
   function toggleDraft(id) {
@@ -30,7 +30,7 @@ export default function CategoryPicker({ categories, value, onChange }) {
 
   function applyAndClose() {
     onChange([...draft]);
-    dialog.current.close();
+    setOpen(false);
   }
 
   function clearAll() {
@@ -54,14 +54,7 @@ export default function CategoryPicker({ categories, value, onChange }) {
         </span>
       </button>
 
-      <dialog
-        className="help-picker"
-        ref={dialog}
-        aria-labelledby="help-filter-heading"
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
-        }}
-      >
+      {open && <div className="help-picker-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
         <div className="help-picker-inner">
           {/* Header */}
           <header className="help-picker-header">
@@ -71,7 +64,7 @@ export default function CategoryPicker({ categories, value, onChange }) {
             <button
               className="help-picker-close"
               aria-label="Close filter"
-              onClick={() => dialog.current.close()}
+              onClick={() => setOpen(false)}
             >
               <XIcon size={16} />
             </button>
@@ -132,7 +125,7 @@ export default function CategoryPicker({ categories, value, onChange }) {
             </button>
           </footer>
         </div>
-      </dialog>
+      </div>}
     </>
   );
 }
