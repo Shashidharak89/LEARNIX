@@ -8,8 +8,8 @@ export async function POST(req) {
     const body = await req.clone().json().catch(() => ({}));
     const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     const payload = verifyAccessToken(token);
-    if (payload?.sessionId) await revokeLoginSession(payload.sessionId, payload.userId, "logout");
-    else await revokeLoginSessionByRefreshToken(body.refreshToken || req.cookies?.get(getRefreshCookieName())?.value, "logout");
+    if (payload?.sessionId) await revokeLoginSession(payload.sessionId, payload.userId);
+    else await revokeLoginSessionByRefreshToken(body.refreshToken || req.cookies?.get(getRefreshCookieName())?.value);
     const response = NextResponse.json({ success: true });
     clearRefreshCookie(response);
     return response;

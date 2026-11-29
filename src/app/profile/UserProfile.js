@@ -31,9 +31,6 @@ import {
   FiGlobe
 } from "react-icons/fi";
 import { HiAcademicCap } from "react-icons/hi";
-import ChangeName from './ChangeName';
-import ChangePassword from './ChangePassword';
-import ProfileImageEditor from './ProfileImageEditor';
 import UserProfileSkeleton from './UserProfileSkeleton';
 import CodingProfileStats from './CodingProfileStats';
 import machineLearningSvg from './icons/Mapping for machine learning.svg';
@@ -45,7 +42,6 @@ export default function UserProfile({ googleClientId = "" }) {
   const [message, setMessage] = useState("");
   const [hasError, setHasError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [showSettings, setShowSettings] = useState(false);
   const [profileImage, setProfileImage] = useState("https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp");
   const [quote, setQuote] = useState("");
   const [showResources, setShowResources] = useState(false);
@@ -84,18 +80,6 @@ export default function UserProfile({ googleClientId = "" }) {
     fetchUserProfile();
     fetchQuote();
   }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setShowSettings(false);
-      }
-    };
-    if (showSettings) {
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showSettings]);
 
   useEffect(() => {
     let intervalId = null;
@@ -429,61 +413,14 @@ export default function UserProfile({ googleClientId = "" }) {
               <div className="up-card-dots-left" />
 
               {/* Settings Gear Button */}
-              <button
-                onClick={() => setShowSettings(!showSettings)}
+              <Link
+                href="/settings"
                 className="up-settings-gear-btn"
                 title="Account Settings"
+                aria-label="Account settings"
               >
                 <FiSettings />
-              </button>
-
-              {/* Settings Modal Window */}
-              {showSettings && (
-                <div
-                  className="up-settings-modal-backdrop"
-                  onClick={() => setShowSettings(false)}
-                  role="dialog"
-                  aria-modal="true"
-                >
-                  <div
-                    className="up-settings-modal-container"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="up-settings-header">
-                      <div className="up-settings-title-group">
-                        <div className="up-settings-header-icon-wrap">
-                          <FiSettings className="up-settings-header-icon" />
-                        </div>
-                        <div>
-                          <h2 className="up-settings-main-title">Account Settings</h2>
-                          <p className="up-settings-subtitle">
-                            Update your photo, display name, and security password
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowSettings(false)}
-                        className="up-settings-close-btn"
-                        title="Close settings"
-                        aria-label="Close settings"
-                      >
-                        <FiX />
-                      </button>
-                    </div>
-
-                    <div className="up-settings-grid">
-                      <ProfileImageEditor
-                        profileImage={profileImage}
-                        setProfileImage={setProfileImage}
-                        usn={localStorage.getItem("usn")}
-                      />
-                      <ChangeName usn={localStorage.getItem("usn")} />
-                      <ChangePassword usn={localStorage.getItem("usn")} />
-                    </div>
-                  </div>
-                </div>
-              )}
+              </Link>
 
               {/* Main Profile Body */}
               <div className="up-main-card-body">
@@ -495,13 +432,14 @@ export default function UserProfile({ googleClientId = "" }) {
                       alt={user.name} 
                       className="up-avatar-img"
                     />
-                    <button
-                      onClick={() => setShowSettings(true)}
+                    <Link
+                      href="/settings"
                       className="up-avatar-edit-badge"
                       title="Edit Profile Image"
+                      aria-label="Edit profile image in settings"
                     >
                       <FiCamera />
-                    </button>
+                    </Link>
                   </div>
 
                   <div className="up-user-details">

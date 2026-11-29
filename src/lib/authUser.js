@@ -1,5 +1,5 @@
 import User from "@/models/User";
-import { isActiveAuthSession, touchLoginSession, verifyAccessToken } from "@/lib/authSessions";
+import { authenticateRequestToken, touchLoginSession, verifyAccessToken } from "@/lib/authSessions";
 
 function normalizeStreakValue(value, fallback = 0) {
   const parsed = Number(value);
@@ -84,8 +84,9 @@ export async function resolveAuthenticatedUser(req, options = {}) {
   }
 
   try {
-    const decoded = verifyAccessToken(token);
-    if (!decoded || !(await isActiveAuthSession(decoded.sessionId, decoded.userId))) {
+    const signedPayload = verifyAccessToken(token);
+    const decoded = signedPayload ? await authenticateRequestToken(token) : null;
+    if (!decoded) {
       return withMeta
         ? { user: null, tokenProvided: true, tokenInvalid: true, reason: decoded ? "session-revoked" : "legacy-or-invalid-token" }
         : null;

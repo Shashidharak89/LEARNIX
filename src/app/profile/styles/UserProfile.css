@@ -115,6 +115,7 @@
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   transition: all 0.2s ease;
+  text-decoration: none;
 }
 
 .up-settings-gear-btn:hover {
@@ -177,6 +178,7 @@
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   transition: all 0.2s ease;
+  text-decoration: none;
 }
 
 .up-avatar-edit-badge:hover {
