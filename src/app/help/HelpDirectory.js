@@ -132,6 +132,7 @@ export default function HelpDirectory({ management = false }) {
   const [error, setError] = useState("");
   const [revision, refresh] = useState(0);
   const [draft, edit] = useState(null);
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const searchBtnRef = useRef(null);
   const inputRef = useRef(null);
   const totalPages = Math.ceil(data.total / 20);
@@ -215,7 +216,7 @@ export default function HelpDirectory({ management = false }) {
     inputRef.current?.focus();
   }
 
-  const extraCategories = (data.suggestions || []).filter(
+  const extraCategories = management ? [] : (data.suggestions || []).filter(
     (c) => !FEATURED.some((f) => categoryFor(f)?.id === c.id)
   );
 
@@ -365,16 +366,21 @@ export default function HelpDirectory({ management = false }) {
 
       {management && data.categories.length > 0 && (
         <section className="help-category-management" aria-label="Manage help categories">
-          <h2>Categories</h2>
-          <div className="help-category-management-list">
-            {data.categories.map((categoryItem) => (
-              <button type="button" key={categoryItem.id} onClick={() => editCategory(categoryItem)}>
-                <span><strong>{categoryItem.name}</strong><small>{categoryItem.route || "No route set"}</small></span>
-                <PencilIcon size={16} aria-hidden="true" />
-                <span className="sr-only">Edit category {categoryItem.name}</span>
-              </button>
-            ))}
-          </div>
+          <button type="button" className="help-category-management-toggle" aria-expanded={categoriesExpanded} onClick={() => setCategoriesExpanded((expanded) => !expanded)}>
+            <span><strong>Categories</strong><small>{data.categories.length} categories</small></span>
+            <ChevronDownIcon size={18} className={categoriesExpanded ? "rotated" : ""} />
+          </button>
+          {categoriesExpanded && (
+            <div className="help-category-management-list">
+              {data.categories.map((categoryItem) => (
+                <button type="button" key={categoryItem.id} onClick={() => editCategory(categoryItem)}>
+                  <span><strong>{categoryItem.name}</strong><small>{categoryItem.route || "No route set"}</small></span>
+                  <PencilIcon size={16} aria-hidden="true" />
+                  <span className="sr-only">Edit category {categoryItem.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )}
 

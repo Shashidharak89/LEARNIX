@@ -518,16 +518,22 @@
   transition: transform .2s var(--help-ease), box-shadow .2s var(--help-ease), background .2s ease;
 }
 .help-mgmt-btn:hover { transform: translateY(-2px); box-shadow: var(--help-shadow-md); }
-.help-mgmt-guide { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
-.help-mgmt-guide:hover { background: #bfdbfe; }
-.help-mgmt-category { background: #ede9fe; color: #6d28d9; border-color: #ddd6fe; }
-.help-mgmt-category:hover { background: #ddd6fe; }
+.help-mgmt-guide { background: #007aff; color: #fff; border-color: #007aff; box-shadow: 0 4px 12px rgba(0,122,255,.2); }
+.help-mgmt-guide:hover { background: #0062cc; }
+.help-mgmt-category { background: #fff; color: #6d28d9; border-color: #c4b5fd; box-shadow: 0 3px 10px rgba(124,58,237,.1); }
+.help-mgmt-category:hover { background: #f5f3ff; }
 .help-category-management { display: grid; gap: 12px; padding: 18px; border: 1px solid #ddd6fe; border-radius: 20px; background: linear-gradient(145deg,#faf5ff,#fff); }
-.help-category-management h2 { margin: 0; font-size: .9rem; color: #6d28d9; }
-.help-category-management-list { display: flex; flex-wrap: wrap; gap: 9px; }
+.help-category-management-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 3px 2px; border: 0; background: transparent; color: #6d28d9; text-align: left; cursor: pointer; }
+.help-category-management-toggle > span { display: grid; gap: 3px; }
+.help-category-management-toggle strong { font-size: .9rem; }
+.help-category-management-toggle small { color: #8b7aa9; font-size: .75rem; }
+.help-category-management-toggle svg { transition: transform .22s var(--help-ease); }
+.help-category-management-toggle svg.rotated { transform: rotate(180deg); }
+.help-category-management-list { display: grid; gap: 9px; animation: helpPickerPop .2s var(--help-ease) both; }
 .help-category-management-list button { display: inline-flex; align-items: center; gap: 12px; padding: 10px 13px; border: 1px solid #e9d5ff; border-radius: 15px; background: #fff; color: #5b21b6; text-align: left; cursor: pointer; transition: .2s var(--help-ease); }
 .help-category-management-list button:hover { transform: translateY(-2px); border-color: #c4b5fd; box-shadow: var(--help-shadow); }
-.help-category-management-list button span:first-child { display: grid; gap: 2px; }
+.help-category-management-list button { width: 100%; justify-content: space-between; min-height: 54px; }
+.help-category-management-list button span:first-child { display: grid; gap: 3px; }
 .help-category-management-list small { color: #8b7aa9; }
 .help-editor { display: grid; gap: 16px; padding: clamp(20px,4vw,30px); border: 1px solid #dbe4ef; border-radius: 24px; background: rgba(255,255,255,.94); box-shadow: 0 16px 44px rgba(15,23,42,.10); animation: helpPickerPop .24s var(--help-ease) both; }
 .help-editor > fieldset { display: grid; gap: 16px; min-width: 0; padding: 0; border: 0; }
