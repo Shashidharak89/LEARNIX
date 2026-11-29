@@ -6,9 +6,10 @@ import {
   XIcon,
   SearchIcon,
   PencilIcon,
+  Trash2Icon,
 } from "@animateicons/react/lucide";
 
-export default function CategoryPicker({ categories, value, onChange, management = false, onEditCategory }) {
+export default function CategoryPicker({ categories, value, onChange, management = false, onEditCategory, onDeleteCategory }) {
   const [open, setOpen] = useState(false);
   const [filterSearch, setFilterSearch] = useState("");
   // Internal draft — only committed to parent on "Show results"
@@ -101,9 +102,14 @@ export default function CategoryPicker({ categories, value, onChange, management
                     {draft.has(c.id) && <span className="help-choice-check"><CheckIcon size={14} /></span>}
                   </button>
                   {management && (
-                    <button type="button" className="help-choice-edit" aria-label={`Edit ${c.name}`} title={`Edit ${c.name}`} onClick={(event) => { event.stopPropagation(); setOpen(false); onEditCategory(c); }}>
-                      <PencilIcon size={15} />
-                    </button>
+                    <>
+                      <button type="button" className="help-choice-edit" aria-label={`Edit ${c.name}`} title={`Edit ${c.name}`} onClick={(event) => { event.stopPropagation(); onEditCategory(c); }}>
+                        <PencilIcon size={15} />
+                      </button>
+                      <button type="button" className="help-choice-delete" aria-label={`Delete ${c.name}`} title={`Delete ${c.name}`} onClick={(event) => { event.stopPropagation(); onDeleteCategory(c); }}>
+                        <Trash2Icon size={15} />
+                      </button>
+                    </>
                   )}
                 </div>
               ))

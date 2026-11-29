@@ -8,7 +8,7 @@ export default function HelpEditor({draft,categories,category,close,done}) {
   const group=draft.kind==="category";
   const [form,setForm]=useState({categoryId:category || categories[0]?.id || "",name:"",route:"",title:"",steps:[{description:""}],...draft});
   const [keywords,setKeywords]=useState((draft.keywords || []).join(", "));
-  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[confirm,setConfirm]=useState(false);
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
   function field(key,value){setForm(f=>({...f,[key]:value}));}
   function step(index,key,value){setForm(f=>({...f,steps:f.steps.map((s,i)=>i===index?{...s,[key]:value}:s)}));}
   const [progress,setProgress]=useState(null);
@@ -45,8 +45,7 @@ export default function HelpEditor({draft,categories,category,close,done}) {
     {["desktop","phone"].map(key=><div key={key}><label>{key==="desktop"?"Desktop":"Phone"} screenshot<input type="file" accept="image/*" onChange={e=>{upload(e.target.files[0],i,key);e.target.value="";}}/></label>{s[key] && <><img src={s[key]} alt={key+" screenshot"}/><button type="button" onClick={()=>step(i,key,"")}>Remove screenshot</button></>}</div>)}
     {form.steps.length>1 && <button type="button" onClick={()=>field("steps",form.steps.filter((_,j)=>j!==i))}>Remove step</button>}</fieldset>)}
     <button type="button" onClick={()=>field("steps",[...form.steps,{description:""}])}>Add step</button></>}
-    <div className="help-controls"><button type="submit">Save</button><button type="button" onClick={close}>Cancel</button>
-    {draft.id && <button type="button" onClick={()=>confirm?save("DELETE"):setConfirm(true)}>{confirm?"Confirm deletion":"Delete"}</button>}</div></fieldset>
+    <div className="help-controls"><button type="submit">Save</button><button type="button" onClick={close}>Cancel</button></div></fieldset>
     {progress !== null && <progress aria-label="Screenshot upload" max="100" value={progress}/>}
     {busy && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form>;
 }

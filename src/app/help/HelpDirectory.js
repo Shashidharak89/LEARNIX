@@ -131,6 +131,9 @@ export default function HelpDirectory({ management = false }) {
   const [error, setError] = useState("");
   const [revision, refresh] = useState(0);
   const [draft, edit] = useState(null);
+  const [deleteCategory, setDeleteCategory] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const searchBtnRef = useRef(null);
   const inputRef = useRef(null);
   const totalPages = Math.ceil(data.total / 20);
@@ -180,6 +183,26 @@ export default function HelpDirectory({ management = false }) {
 
   function editCategory(categoryItem) {
     start("category", { ...categoryItem, route: categoryItem.route || "" });
+  }
+
+  async function confirmDeleteCategory() {
+    if (!deleteCategory) return;
+    setDeleteBusy(true);
+    setDeleteError("");
+    try {
+      const response = await fetch("/api/admin/help", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "category", id: deleteCategory.id }),
+      });
+      if (!response.ok) throw new Error((await response.json()).error || "Could not delete category.");
+      setDeleteCategory(null);
+      refresh((value) => value + 1);
+    } catch (error) {
+      setDeleteError(error.message);
+    } finally {
+      setDeleteBusy(false);
+    }
   }
 
   function categoryFor(feature) {
@@ -336,6 +359,7 @@ export default function HelpDirectory({ management = false }) {
           value={category}
           management={management}
           onEditCategory={editCategory}
+          onDeleteCategory={(item) => { setDeleteError(""); setDeleteCategory(item); }}
           onChange={(ids) => {
             setCategory(ids);
             setPage(1);
@@ -379,6 +403,20 @@ export default function HelpDirectory({ management = false }) {
             refresh((v) => v + 1);
           }}
         />
+        </div>
+      )}
+
+      {management && deleteCategory && (
+        <div className="help-editor-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleteBusy) setDeleteCategory(null); }}>
+          <section className="help-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="help-delete-title">
+            <h2 id="help-delete-title">Delete “{deleteCategory.name}”?</h2>
+            <p>This category can only be deleted when it has no guides.</p>
+            {deleteError && <p role="alert" className="help-delete-error">{deleteError}</p>}
+            <div className="help-controls">
+              <button type="button" disabled={deleteBusy} onClick={() => setDeleteCategory(null)}>Cancel</button>
+              <button type="button" className="help-delete-confirm" disabled={deleteBusy} onClick={confirmDeleteCategory}>{deleteBusy ? "Deleting…" : "Delete category"}</button>
+            </div>
+          </section>
         </div>
       )}
 
