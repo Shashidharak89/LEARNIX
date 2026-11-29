@@ -410,12 +410,11 @@ export default function HelpDirectory({ management = false }) {
       {management && deleteCategory && (
         <div className="help-editor-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleteBusy) setDeleteCategory(null); }}>
           <section className="help-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="help-delete-title">
-            <h2 id="help-delete-title">Delete “{deleteCategory.name}”?</h2>
+            <header className="help-picker-header"><h2 id="help-delete-title" className="help-picker-title">Delete “{deleteCategory.name}”?</h2><button type="button" className="help-picker-close" aria-label="Close confirmation" disabled={deleteBusy} onClick={() => setDeleteCategory(null)}><XIcon size={16}/></button></header>
             <p>This category can only be deleted when it has no guides.</p>
             {deleteError && <p role="alert" className="help-delete-error">{deleteError}</p>}
             <div className="help-controls">
-              <button type="button" disabled={deleteBusy} onClick={() => setDeleteCategory(null)}>Cancel</button>
-              <button type="button" className="help-delete-confirm" disabled={deleteBusy} onClick={confirmDeleteCategory}>{deleteBusy ? "Deleting…" : "Delete category"}</button>
+              <button type="button" className="help-delete-confirm" disabled={deleteBusy} onClick={confirmDeleteCategory}>{deleteBusy ? "Deleting..." : "Delete category"}</button>
             </div>
           </section>
         </div>

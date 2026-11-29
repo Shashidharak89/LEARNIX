@@ -43,6 +43,8 @@ export default function CategoryPicker({ categories, value, onChange, management
     c.name.toLowerCase().includes(filterSearch.toLowerCase())
   );
 
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   return (
     <>
       <button
@@ -106,7 +108,7 @@ export default function CategoryPicker({ categories, value, onChange, management
                       <button type="button" className="help-choice-edit" aria-label={`Edit ${c.name}`} title={`Edit ${c.name}`} onClick={(event) => { event.stopPropagation(); onEditCategory(c); }}>
                         <PencilIcon size={15} />
                       </button>
-                      <button type="button" className="help-choice-delete" aria-label={`Delete ${c.name}`} title={`Delete ${c.name}`} onClick={(event) => { event.stopPropagation(); onDeleteCategory(c); }}>
+                      <button type="button" className="help-choice-delete" aria-label={`Delete ${c.name}`} title={`Delete ${c.name}`} onClick={(event) => { event.stopPropagation(); setDeleteTarget(c); }}>
                         <Trash2Icon size={15} />
                       </button>
                     </>
@@ -135,6 +137,15 @@ export default function CategoryPicker({ categories, value, onChange, management
           </footer>
         </div>
       </div>}
+      {deleteTarget && (
+        <div className="help-picker-overlay help-confirm-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteTarget(null); }}>
+          <section className="help-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="help-delete-title">
+            <header className="help-picker-header"><h2 id="help-delete-title" className="help-picker-title">Delete “{deleteTarget.name}”?</h2><button type="button" className="help-picker-close" aria-label="Close confirmation" onClick={() => setDeleteTarget(null)}><XIcon size={16}/></button></header>
+            <p>This category can only be deleted when it has no guides.</p>
+            <footer className="help-picker-footer"><button type="button" className="help-picker-clear" onClick={() => setDeleteTarget(null)}>Cancel</button><button type="button" className="help-picker-apply help-picker-delete" onClick={() => { onDeleteCategory(deleteTarget); setDeleteTarget(null); }}>Continue to delete</button></footer>
+          </section>
+        </div>
+      )}
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { XIcon } from "@animateicons/react/lucide";
 import { uploadFileViaWebSocket } from "@/lib/websocketUploader";
 import imageCompression from "browser-image-compression";
 import { authFetch } from "@/lib/clientAuth";
@@ -34,7 +35,7 @@ export default function HelpEditor({draft,categories,category,close,done}) {
     }catch(e){setError(e.message);}finally{setBusy(false);}
   }
   return <form className="help-widget help-body help-editor" onSubmit={e=>{e.preventDefault();save(draft.id?"PATCH":"POST");}}>
-    <fieldset disabled={busy}><legend>{draft.id?"Edit":"Add"} {group?"category":"guide"}</legend>
+    <fieldset disabled={busy}><div className="help-editor-heading"><legend>{draft.id?"Edit":"Add"} {group?"category":"guide"}</legend><button type="button" className="help-picker-close" aria-label="Close editor" onClick={close}><XIcon size={16}/></button></div>
     {group ? <><label>Page name<input required value={form.name} onChange={e=>field("name",e.target.value)}/></label><label>Page route <span className="help-field-optional">Optional</span><input value={form.route} onChange={e=>field("route",e.target.value)} placeholder="/help/example"/></label><p className="help-form-hint">Use a route only when this category should match a page in Learnix.</p></> : <>
     <label>Title<input required value={form.title} onChange={e=>field("title",e.target.value)}/></label>
     <label>General description<textarea value={form.description || ""} onChange={e=>field("description",e.target.value)} placeholder="Optional guide overview (Markdown supported)"/></label>
@@ -45,7 +46,7 @@ export default function HelpEditor({draft,categories,category,close,done}) {
     {["desktop","phone"].map(key=><div key={key}><label>{key==="desktop"?"Desktop":"Phone"} screenshot<input type="file" accept="image/*" onChange={e=>{upload(e.target.files[0],i,key);e.target.value="";}}/></label>{s[key] && <><img src={s[key]} alt={key+" screenshot"}/><button type="button" onClick={()=>step(i,key,"")}>Remove screenshot</button></>}</div>)}
     {form.steps.length>1 && <button type="button" onClick={()=>field("steps",form.steps.filter((_,j)=>j!==i))}>Remove step</button>}</fieldset>)}
     <button type="button" onClick={()=>field("steps",[...form.steps,{description:""}])}>Add step</button></>}
-    <div className="help-controls"><button type="submit">Save</button><button type="button" onClick={close}>Cancel</button></div></fieldset>
+    <div className="help-controls"><button type="button" onClick={close}>Cancel</button><button type="submit">Save</button></div></fieldset>
     {progress !== null && <progress aria-label="Screenshot upload" max="100" value={progress}/>}
     {busy && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form>;
 }
