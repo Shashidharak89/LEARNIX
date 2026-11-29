@@ -15,7 +15,6 @@ import SMDirectoryNode from "@/app/admin/study-materials/SMDirectoryNode";
 import SMAdminSearchResults from "@/app/admin/study-materials/SMAdminSearchResults";
 import SMPreferenceCard from "./SMPreferenceCard";
 import SMFeedbackModal from "./SMFeedbackModal";
-import SignInNotice from "@/app/components/SignInNotice";
 import "@/app/updates/styles/Updates.css";
 import "./SMViewer.css";
 
@@ -268,14 +267,6 @@ export default function SMViewer() {
                     </div>
                 </div>
             </div>
-
-            {authReady && !isLoggedIn && (
-                <SignInNotice
-                    className="learnix-signin-notice--normal-spacing"
-                    message="Sign in to view and download study materials."
-                    redirectTo={signInRedirect}
-                />
-            )}
 
             {/* Preference Card (hidden when user searches) */}
             {!activeQuery.trim() && <SMPreferenceCard />}

@@ -13,6 +13,7 @@ export function useMaterialsAuthGuard() {
 
   useEffect(() => {
     let mounted = true;
+    setIsLoggedIn(Boolean(window.localStorage.getItem("token")));
     const checkAuth = async () => {
       try {
         const user = await verifyTokenAndSyncAuth();

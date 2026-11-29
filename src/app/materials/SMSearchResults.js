@@ -140,6 +140,7 @@ function SMSearchDirectoryNode({
     const [loading, setLoading] = useState(false);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const { requireAuth } = useMaterialsAuthGuard();
     const [externalExpanded, setExternalExpanded] = useState(false);
 
     const fetchChildren = async (pageNum, append = false) => {
@@ -247,7 +248,6 @@ function SMSearchDirectoryNode({
         const encodedUrl = encodeURIComponent(data.fileurl);
         const viewUrl = `https://docs.google.com/gview?embedded=true&url=${encodedUrl}`;
         const isHighlighted = highlightedFileKey === data._id;
-        const { requireAuth } = useMaterialsAuthGuard();
 
         return (
             <div className={`sm-file-card ${isHighlighted ? "sm-file-card-highlighted" : ""}`} style={{ marginLeft: "20px", marginTop: "4px", marginBottom: "4px" }}>
