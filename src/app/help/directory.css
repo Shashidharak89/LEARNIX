@@ -112,9 +112,9 @@
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 .help-search-wrap:focus-within {
-  border-color: rgba(255,255,255,0.45);
-  background: rgba(255,255,255,0.14);
-  box-shadow: 0 0 0 3px rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.1);
+  box-shadow: none;
 }
 
 .help-search-icon {
@@ -143,6 +143,9 @@
   -webkit-appearance: none;
   appearance: none;
 }
+.help-search-wrap:focus-within .help-search-input { color: #ffffff; }
+.help-search-wrap:focus-within .help-search-icon { color: rgba(255,255,255,0.65); }
+.help-search-input:focus-visible { outline: none; box-shadow: none; }
 .help-search-input::placeholder { color: rgba(255,255,255,0.45); font-weight: 400; }
 .help-search-input::-webkit-search-cancel-button { display: none; }
 
