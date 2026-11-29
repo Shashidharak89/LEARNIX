@@ -187,8 +187,18 @@ export default function HelpDirectory({ management = false }) {
 
   function handleSearchSubmit(e) {
     e.preventDefault();
-    setSearch(input.trim());
+    const nextSearch = input.trim();
+    if (nextSearch === search) return;
+    setSearch(nextSearch);
     setPage(1);
+  }
+
+  function handleSearchInputChange(value) {
+    setInput(value);
+    if (!value && search) {
+      setSearch("");
+      setPage(1);
+    }
   }
 
   function clearSearch() {
@@ -233,7 +243,7 @@ export default function HelpDirectory({ management = false }) {
               aria-label="Search help articles"
               placeholder="Search help articles..."
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => handleSearchInputChange(e.target.value)}
             />
             {input && (
               <button
@@ -249,6 +259,7 @@ export default function HelpDirectory({ management = false }) {
           <button
             type="submit"
             className="help-search-btn"
+            disabled={!input.trim()}
             onMouseEnter={() => searchBtnRef.current?.startAnimation?.()}
             onMouseLeave={() => searchBtnRef.current?.stopAnimation?.()}
           >
@@ -259,7 +270,7 @@ export default function HelpDirectory({ management = false }) {
       </header>
 
       {/* ── Featured shortcuts ── */}
-      {!management && (
+      {!management && !search && (
         <>
           <h2 className="help-browse-title">Browse by category</h2>
           <nav className="help-shortcuts" aria-label="Popular categories">

@@ -194,6 +194,7 @@
   transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(0,122,255,0.42);
 }
+.help-search-btn:disabled { opacity:.48; cursor:not-allowed; box-shadow:none; }
 .help-search-btn:active { transform: scale(0.97); }
 .help-search-btn-icon { flex-shrink: 0; }
 .help-search-btn-text { display: inline; }
