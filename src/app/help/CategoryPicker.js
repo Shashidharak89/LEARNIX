@@ -10,12 +10,31 @@ import {
 export default function CategoryPicker({ categories, value, onChange }) {
   const dialog = useRef(null);
   const [filterSearch, setFilterSearch] = useState("");
-  const selected = new Set(value);
+  // Internal draft — only committed to parent on "Show results"
+  const [draft, setDraft] = useState(new Set(value));
 
-  function toggle(id) {
-    const next = new Set(selected);
-    next.has(id) ? next.delete(id) : next.add(id);
-    onChange([...next]);
+  function openPicker() {
+    // Sync draft from current applied value every time the picker opens
+    setDraft(new Set(value));
+    setFilterSearch("");
+    dialog.current.showModal();
+  }
+
+  function toggleDraft(id) {
+    setDraft((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
+  function applyAndClose() {
+    onChange([...draft]);
+    dialog.current.close();
+  }
+
+  function clearAll() {
+    setDraft(new Set());
   }
 
   const filtered = categories.filter((c) =>
@@ -27,7 +46,7 @@ export default function CategoryPicker({ categories, value, onChange }) {
       <button
         className={`help-filter-trigger${value.length ? " has-active" : ""}`}
         aria-haspopup="dialog"
-        onClick={() => dialog.current.showModal()}
+        onClick={openPicker}
       >
         <SlidersHorizontalIcon size={16} />
         <span className="help-filter-label">
@@ -71,7 +90,7 @@ export default function CategoryPicker({ categories, value, onChange }) {
             />
           </div>
 
-          {/* Category list */}
+          {/* Category list — toggles draft only, no API call */}
           <div className="help-choices">
             {filtered.length === 0 ? (
               <p className="help-picker-empty">No categories match.</p>
@@ -80,12 +99,12 @@ export default function CategoryPicker({ categories, value, onChange }) {
                 <button
                   type="button"
                   key={c.id}
-                  aria-pressed={selected.has(c.id)}
-                  className={`help-choice-btn${selected.has(c.id) ? " is-selected" : ""}`}
-                  onClick={() => toggle(c.id)}
+                  aria-pressed={draft.has(c.id)}
+                  className={`help-choice-btn${draft.has(c.id) ? " is-selected" : ""}`}
+                  onClick={() => toggleDraft(c.id)}
                 >
                   <span className="help-choice-name">{c.name}</span>
-                  {selected.has(c.id) && (
+                  {draft.has(c.id) && (
                     <span className="help-choice-check">
                       <CheckIcon size={14} />
                     </span>
@@ -95,21 +114,21 @@ export default function CategoryPicker({ categories, value, onChange }) {
             )}
           </div>
 
-          {/* Footer */}
+          {/* Footer — only "Show results" triggers onChange */}
           <footer className="help-picker-footer">
             <button
               type="button"
               className="help-picker-clear"
-              onClick={() => onChange([])}
+              onClick={clearAll}
             >
               Clear all
             </button>
             <button
               type="button"
               className="help-picker-apply"
-              onClick={() => dialog.current.close()}
+              onClick={applyAndClose}
             >
-              Show results{value.length ? ` (${value.length})` : ""}
+              Show results{draft.size ? ` (${draft.size})` : ""}
             </button>
           </footer>
         </div>

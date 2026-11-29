@@ -646,6 +646,9 @@
     0 4px 16px rgba(15,23,42,0.08),
     0 20px 60px rgba(15,23,42,0.18);
   overflow: hidden;
+}
+/* Only show as flex when the dialog is actually open */
+.help-picker[open] {
   display: flex;
   flex-direction: column;
   animation: helpPickerPop 0.28s var(--help-ease) both;
