@@ -147,6 +147,14 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
             return;
           }
 
+          const helpUpload = msg.scope === "help" || requestedFolder === "learnix/help";
+          if (helpUpload) {
+            const admin = ws.isAuthenticated && await User.exists({ _id: ws.userId, role: { $in: ["admin", "superadmin"] } }).catch(() => false);
+            if (!admin || !/\.jpg$/i.test(filename) || !(fileSize > 0 && fileSize <= 1048576)) {
+              ws.send(JSON.stringify({type:"error", uploadId, message:"An admin account and a compressed JPEG are required."}));
+              return;
+            }
+          }
           const timestamp = Math.floor(Date.now() / 1000);
           const isKeepUpload = scope === "keep";
           if (isKeepUpload && (!ws.isAuthenticated || !ws.userId || (userId && String(userId) !== String(ws.userId)))) {
@@ -158,13 +166,13 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
             return;
           }
           const targetUserId = isKeepUpload ? String(ws.userId) : (userId || ws.userId);
-          const folder = isKeepUpload
+          const folder = helpUpload ? "learnix/help" : isKeepUpload
             ? keepFileFolder(targetUserId)
             : (requestedFolder || (targetUserId ? `updates/${targetUserId}` : "updates"));
           const sanitizedName = (filename || `upload-${Date.now()}`).slice(-180).replace(/[^a-zA-Z0-9._-]/g, "_");
           const publicId = isKeepUpload ? `${randomUUID()}_${sanitizedName}` : `${Date.now()}_${sanitizedName}`;
           const uploadType = isKeepUpload ? "authenticated" : "upload";
-          const resourceType = isKeepUpload ? "raw" : "auto";
+          const resourceType = helpUpload ? "image" : isKeepUpload ? "raw" : "auto";
 
           const paramsToSign = {
             folder,

@@ -184,9 +184,17 @@ wss.on("connection", async (ws, req) => {
           return;
         }
 
-        const timestamp = Math.floor(Date.now() / 1000);
+        const helpUpload = msg.scope === "help" || requestedFolder === "learnix/help";
+          if (helpUpload) {
+            const admin = ws.isAuthenticated && await UserModel.exists({ _id: ws.userId, role: { $in: ["admin", "superadmin"] } }).catch(() => false);
+            if (!admin || !/\.jpg$/i.test(filename) || !(fileSize > 0 && fileSize <= 1048576)) {
+              ws.send(JSON.stringify({type:"error", uploadId, message:"An admin account and a compressed JPEG are required."}));
+              return;
+            }
+          }
+          const timestamp = Math.floor(Date.now() / 1000);
         const targetUserId = userId || ws.userId;
-        const folder = requestedFolder || (targetUserId ? `updates/${targetUserId}` : "updates");
+        const folder = helpUpload ? "learnix/help" : requestedFolder || (targetUserId ? `updates/${targetUserId}` : "updates");
         const sanitizedName = (filename || `upload-${Date.now()}`).replace(/[^a-zA-Z0-9._-]/g, "_");
         const publicId = `${Date.now()}_${sanitizedName}`;
 
@@ -219,7 +227,7 @@ wss.on("connection", async (ws, req) => {
             signature,
             folder,
             publicId,
-            uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`
+            uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/${helpUpload ? "image" : "auto"}/upload`
           }
         }));
         break;

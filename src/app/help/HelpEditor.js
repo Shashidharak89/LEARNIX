@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { uploadFileViaWebSocket } from "@/lib/websocketUploader";
 import imageCompression from "browser-image-compression";
 import { authFetch } from "@/lib/clientAuth";
 
@@ -10,16 +11,19 @@ export default function HelpEditor({draft,categories,category,close,done}) {
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[confirm,setConfirm]=useState(false);
   function field(key,value){setForm(f=>({...f,[key]:value}));}
   function step(index,key,value){setForm(f=>({...f,steps:f.steps.map((s,i)=>i===index?{...s,[key]:value}:s)}));}
+  const [progress,setProgress]=useState(null);
   async function upload(file,index,key){
     if(!file)return;
     setBusy(true);setError("");
     try {
       const image=await imageCompression(file,{maxSizeMB:0.29,maxWidthOrHeight:1600,useWebWorker:true,initialQuality:0.82,fileType:"image/jpeg"});
-      const body=new FormData();body.append("image",image,"screenshot.jpg");
-      const res=await authFetch("/api/admin/help/image",{method:"POST",body});
-      const data=await res.json();if(!res.ok)throw Error(data.error);
-      step(index,key,data.url);
-    }catch(e){setError(e.message);}finally{setBusy(false);}
+      setProgress(0);
+      const result = await uploadFileViaWebSocket(new window.File([image],"screenshot.jpg",{type:"image/jpeg"}), {
+        scope:"help", folder:"learnix/help", signatureUrl:"/api/admin/help/image",
+        onProgress:({percent})=>setProgress(percent)
+      });
+      step(index,key,result.file.url);
+    }catch(e){setError(e.message);}finally{setBusy(false);setProgress(null);}
   }
   async function save(method){
     setBusy(true);setError("");
@@ -42,5 +46,6 @@ export default function HelpEditor({draft,categories,category,close,done}) {
     <button type="button" onClick={()=>field("steps",[...form.steps,{description:""}])}>Add step</button></>}
     <div className="help-controls"><button type="submit">Save</button><button type="button" onClick={close}>Cancel</button>
     {draft.id && <button type="button" onClick={()=>confirm?save("DELETE"):setConfirm(true)}>{confirm?"Confirm deletion":"Delete"}</button>}</div></fieldset>
+    {progress !== null && <progress aria-label="Screenshot upload" max="100" value={progress}/>}
     {busy && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form>;
 }

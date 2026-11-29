@@ -78,8 +78,13 @@ export async function uploadFileViaWebSocket(file, options = {}) {
         reject(new Error("Connection timed out"));
       }, 7000);
 
-      socket.onopen = () => {
+      // The server installs its upload handler after session verification.
+      socket.onmessage = (event) => {
+        let message;
+        try { message = JSON.parse(event.data); } catch { return; }
+        if (message.type !== "authenticated") return;
         clearTimeout(connectionTimeout);
+        socket.onmessage = null;
         resolve(socket);
       };
 
@@ -93,15 +98,18 @@ export async function uploadFileViaWebSocket(file, options = {}) {
 
     // 3. Request signed Cloudinary credentials over WebSocket
     const credentials = await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error("Upload authorization timed out")), 10000);
       const handleMessage = (event) => {
         let msg;
         try { msg = JSON.parse(event.data); } catch { return; }
 
         if (msg.type === "error" && (!msg.uploadId || msg.uploadId === uploadId)) {
+          clearTimeout(timeout);
           return reject(new Error(msg.message || "Upload authorization error"));
         }
 
         if (msg.type === "ready" && msg.uploadId === uploadId) {
+          clearTimeout(timeout);
           ws.removeEventListener("message", handleMessage);
           resolve(msg.credentials);
         }

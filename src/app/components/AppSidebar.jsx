@@ -281,6 +281,8 @@ export default function AppSidebar({
             />
           )}
 
+          <SidebarLink href="/help" onClick={onClose} icon={BookOpenIcon} text="Help" tabIndex={isOpen ? 0 : -1} />
+
           {/* Settings - only shown when logged in */}
           {hasUSN && (
             <SidebarLink

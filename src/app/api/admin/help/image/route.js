@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { connectDB } from "@/lib/db";
 import { verifyAdminOrSuperAdmin } from "@/lib/adminAuth";
 import cloudinary from "@/lib/cloudinary";
@@ -5,11 +6,12 @@ export async function POST(req) {
   await connectDB();
   const auth = await verifyAdminOrSuperAdmin(req);
   if (!auth.authorized) return auth.response;
-  const image = (await req.formData()).get("image");
-  if (image?.type !== "image/jpeg" || image.size > 1024*1024) return Response.json({error:"Choose a compressed JPEG under 1 MB."},{status:400});
-  try {
-    const data = Buffer.from(await image.arrayBuffer()).toString("base64");
-    const result = await cloudinary.uploader.upload("data:image/jpeg;base64,"+data,{folder:"learnix/help",resource_type:"image"});
-    return Response.json({url:result.secure_url});
-  } catch { return Response.json({error:"Screenshot upload failed."},{status:502}); }
+  const { filename, fileSize } = await req.json();
+  if (!/\.jpg$/i.test(filename) || !(fileSize > 0 && fileSize <= 1048576)) return Response.json({error:"Choose a compressed JPEG under 1 MB."},{status:400});
+  const { cloud_name:cloudName, api_key:apiKey, api_secret:secret } = cloudinary.config();
+  const timestamp = Math.floor(Date.now()/1000);
+  const folder = "learnix/help";
+  const publicId = randomUUID();
+  const signature = cloudinary.utils.api_sign_request({folder,public_id:publicId,timestamp},secret);
+  return Response.json({credentials:{folder,publicId,timestamp,signature,apiKey,uploadUrl:`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`}});
 }
