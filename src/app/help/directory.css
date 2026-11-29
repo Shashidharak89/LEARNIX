@@ -463,6 +463,10 @@
 }
 .help-step-title { font-weight: 700; color: var(--help-text); }
 .help-body p { margin: 0 0 10px; color: var(--help-text-2); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.help-markdown {color:inherit;line-height:1.65;overflow-wrap:anywhere;}
+.help-markdown .markdown-link {color:#0369a1;text-decoration:underline;text-underline-offset:2px;}
+.help-markdown .markdown-table-wrapper {max-width:100%;overflow-x:auto;}
+.help-markdown pre {max-width:100%;overflow:auto;}
 .help-body img { display: block; max-width: 100%; height: auto; border-radius: 14px; margin: 12px 0; border: 1px solid var(--help-border); }
 
 .help-read-more {

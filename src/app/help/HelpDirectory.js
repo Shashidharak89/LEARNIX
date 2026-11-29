@@ -14,6 +14,7 @@ import {
   XIcon,
 } from "@animateicons/react/lucide";
 import CategoryPicker from "./CategoryPicker";
+import MarkdownRenderer from "../components/MarkdownRenderer";
 import "./directory.css";
 const Editor = dynamic(() => import("./HelpEditor"));
 
@@ -55,7 +56,7 @@ function Guide({ guide, onEdit, management }) {
                   <strong className="help-step-title">{step.title || `Step ${index + 1}`}</strong>
                 </div>
               )}
-              {text && <p>{text}</p>}
+              {text && <MarkdownRenderer content={text} className="help-markdown" />}
               {first && (step.phone || step.desktop) && (
                 <picture>
                   {step.phone && (
