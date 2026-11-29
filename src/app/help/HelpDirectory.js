@@ -152,7 +152,12 @@ export default function HelpDirectory({ management = false }) {
         if (!res.ok) throw Error("Help could not be loaded.");
         const next = await res.json();
         if (!controller.signal.aborted) {
-          setData(next);
+          setData((current) => ({
+            ...next,
+            suggestions: current.suggestions?.length
+              ? current.suggestions
+              : (next.suggestions || []),
+          }));
           setPage(Math.min(page, Math.max(1, Math.ceil(next.total / 20))));
         }
       } catch (e) {
