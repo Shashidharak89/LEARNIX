@@ -441,7 +441,9 @@
   border-top: 1px solid var(--help-border-muted);
   animation: helpBodyIn 0.22s var(--help-ease) both;
 }
-.help-step { margin-bottom: 16px; }
+.help-general-description { margin-bottom: 24px; }
+.help-step { margin-bottom: 24px; }
+.help-step:last-of-type { margin-bottom: 0; }
 .help-step-label {
   display: flex;
   align-items: center;
@@ -467,7 +469,7 @@
 .help-markdown .markdown-link {color:#0369a1;text-decoration:underline;text-underline-offset:2px;}
 .help-markdown .markdown-table-wrapper {max-width:100%;overflow-x:auto;}
 .help-markdown pre {max-width:100%;overflow:auto;}
-.help-body img { display: block; max-width: 100%; height: auto; border-radius: 14px; margin: 12px 0; border: 1px solid var(--help-border); }
+.help-body img { display: block; width: auto; max-width: min(100%, 500px); height: auto; border-radius: 14px; margin: 16px 0; border: 1px solid var(--help-border); }
 
 .help-read-more {
   margin-top: 4px;
