@@ -14,26 +14,40 @@ export default function HelpEditor({draft,categories,category,close,done}) {
   function step(index,key,value){setForm(f=>({...f,steps:f.steps.map((s,i)=>i===index?{...s,[key]:value}:s)}));}
   const [progress,setProgress]=useState(null);
   const [draggingImage,setDraggingImage]=useState("");
-  const originalImageIds = new Set((draft.steps || []).flatMap((item) => [item.desktopPublicId, item.phonePublicId].filter(Boolean)));
+  const originalImageIds = new Set([
+    draft.descriptionImagePublicId,
+    ...(draft.steps || []).flatMap((item) => [item.desktopPublicId, item.phonePublicId]),
+  ].filter(Boolean));
   async function deleteUploadedImage(publicId) {
     if (!publicId || originalImageIds.has(publicId)) return;
     await authFetch("/api/admin/help/image", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ publicId }) });
   }
   async function upload(file,index,key){
     if(!file)return;
-    setBusy(true);setError("");
+    const target = key === "descriptionImage" ? "description" : `${index}-${key}`;
+    setBusy(true);setError("");setProgress({target,percent:0});
     try {
       const image=await imageCompression(file,{maxSizeMB:0.29,maxWidthOrHeight:1600,useWebWorker:true,initialQuality:0.82,fileType:"image/jpeg"});
-      setProgress(0);
       const result = await uploadFileViaWebSocket(new window.File([image],"screenshot.jpg",{type:"image/jpeg"}), {
         scope:"help", folder:"learnix/help", signatureUrl:"/api/admin/help/image",
-        onProgress:({percent})=>setProgress(percent)
+        onProgress:({percent})=>setProgress({target,percent})
       });
-      const oldImage = form.steps[index]?.[`${key}PublicId`];
-      step(index,key,result.file.url);
-      step(index,`${key}PublicId`,result.file.publicId);
+      const oldImage = key === "descriptionImage" ? form.descriptionImagePublicId : form.steps[index]?.[`${key}PublicId`];
+      if (key === "descriptionImage") {
+        field("descriptionImage",result.file.url);
+        field("descriptionImagePublicId",result.file.publicId);
+      } else {
+        step(index,key,result.file.url);
+        step(index,`${key}PublicId`,result.file.publicId);
+      }
       if (oldImage) await deleteUploadedImage(oldImage);
     }catch(e){setError(e.message);}finally{setBusy(false);setProgress(null);}
+  }
+  async function removeDescriptionImage(){
+    const publicId=form.descriptionImagePublicId;
+    field("descriptionImage","");
+    field("descriptionImagePublicId","");
+    if(publicId) await deleteUploadedImage(publicId);
   }
   async function removeImage(index,key){
     const publicId=form.steps[index]?.[`${key}PublicId`];
@@ -54,14 +68,14 @@ export default function HelpEditor({draft,categories,category,close,done}) {
     {group ? <><label>Page name<input required value={form.name} onChange={e=>field("name",e.target.value)}/></label><label>Page route <span className="help-field-optional">Optional</span><input value={form.route} onChange={e=>field("route",e.target.value)} placeholder="/help/example"/></label><p className="help-form-hint">Use a route only when this category should match a page in Learnix.</p></> : <>
     <label>Title<input required value={form.title} onChange={e=>field("title",e.target.value)}/></label>
     <label>General description<textarea value={form.description || ""} onChange={e=>field("description",e.target.value)} placeholder="Optional guide overview (Markdown supported)"/></label>
+    <div className="help-image-field"><span className="help-image-label">General description image <span className="help-field-optional">Optional</span></span><label className={`help-image-picker${draggingImage==="description"?" is-dragging":""}`} onDragOver={event=>{event.preventDefault();setDraggingImage("description");}} onDragLeave={()=>setDraggingImage("")} onDrop={event=>{event.preventDefault();setDraggingImage("");upload(event.dataTransfer.files?.[0],-1,"descriptionImage");}}><input type="file" accept="image/*" onChange={e=>{upload(e.target.files[0],-1,"descriptionImage");e.target.value="";}}/><span className="help-image-picker-icon"><ImageIcon size={21}/></span><span className="help-image-picker-copy"><strong>{form.descriptionImage?"Replace description image":"Choose a description image"}</strong><small><UploadIcon size={13}/> Drop an image here or browse files</small><small>Compressed before upload · JPG, PNG, WebP</small></span></label>{progress?.target==="description" && <div className="help-upload-progress"><div className="help-upload-progress-top"><span>{progress.percent===0?"Preparing compressed image…":"Uploading image…"}</span><strong>{progress.percent}%</strong></div><div className="help-upload-progress-track"><span style={{width:`${progress.percent}%`}}/></div></div>}{form.descriptionImage && <div className="help-image-preview"><img src={form.descriptionImage} alt="General description image preview"/><a href={form.descriptionImage} target="_blank" rel="noreferrer">Preview full image</a><button type="button" onClick={removeDescriptionImage}>Remove image</button></div>}</div>
     <label>Category<select required value={form.categoryId} onChange={e=>field("categoryId",e.target.value)}>{categories.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label></>}
     <label>Keywords, separated by commas<input value={keywords} onChange={e=>setKeywords(e.target.value)}/></label>
     {!group && <>{(form.steps || []).map((s,i)=><fieldset key={i}><legend>Step {i+1}</legend>
     <label>Description <span className="help-field-optional">Optional</span><textarea value={s.description} onChange={e=>step(i,"description",e.target.value)}/></label>
-    {["desktop","phone"].map(key=><div className="help-image-field" key={key}><span className="help-image-label">{key==="desktop"?"Desktop screenshot":"Phone screenshot"} <span className="help-field-optional">Optional</span></span><label className={`help-image-picker${draggingImage===`${i}-${key}`?" is-dragging":""}`} onDragOver={event=>{event.preventDefault();setDraggingImage(`${i}-${key}`);}} onDragLeave={()=>setDraggingImage("")} onDrop={event=>{event.preventDefault();setDraggingImage("");upload(event.dataTransfer.files?.[0],i,key);}}><input type="file" accept="image/*" onChange={e=>{upload(e.target.files[0],i,key);e.target.value="";}}/><span className="help-image-picker-icon"><ImageIcon size={21}/></span><span className="help-image-picker-copy"><strong>{s[key]?"Replace screenshot":"Choose a screenshot"}</strong><small><UploadIcon size={13}/> Drop an image here or browse files</small><small>Compressed before upload · JPG, PNG, WebP</small></span></label>{s[key] && <div className="help-image-preview"><img src={s[key]} alt={`${key} screenshot preview`}/><a href={s[key]} target="_blank" rel="noreferrer">Preview full image</a><button type="button" onClick={()=>removeImage(i,key)}>Remove image</button></div>}</div>)}
+    {["desktop","phone"].map(key=><div className="help-image-field" key={key}><span className="help-image-label">{key==="desktop"?"Desktop screenshot":"Phone screenshot"} <span className="help-field-optional">Optional</span></span><label className={`help-image-picker${draggingImage===`${i}-${key}`?" is-dragging":""}`} onDragOver={event=>{event.preventDefault();setDraggingImage(`${i}-${key}`);}} onDragLeave={()=>setDraggingImage("")} onDrop={event=>{event.preventDefault();setDraggingImage("");upload(event.dataTransfer.files?.[0],i,key);}}><input type="file" accept="image/*" onChange={e=>{upload(e.target.files[0],i,key);e.target.value="";}}/><span className="help-image-picker-icon"><ImageIcon size={21}/></span><span className="help-image-picker-copy"><strong>{s[key]?"Replace screenshot":"Choose a screenshot"}</strong><small><UploadIcon size={13}/> Drop an image here or browse files</small><small>Compressed before upload · JPG, PNG, WebP</small></span></label>{progress?.target===`${i}-${key}` && <div className="help-upload-progress"><div className="help-upload-progress-top"><span>{progress.percent===0?"Preparing compressed image…":"Uploading image…"}</span><strong>{progress.percent}%</strong></div><div className="help-upload-progress-track"><span style={{width:`${progress.percent}%`}}/></div></div>}{s[key] && <div className="help-image-preview"><img src={s[key]} alt={`${key} screenshot preview`}/><a href={s[key]} target="_blank" rel="noreferrer">Preview full image</a><button type="button" onClick={()=>removeImage(i,key)}>Remove image</button></div>}</div>)}
     {form.steps.length>1 && <button type="button" onClick={()=>field("steps",form.steps.filter((_,j)=>j!==i))}>Remove step</button>}</fieldset>)}
     <button type="button" onClick={()=>field("steps",[...form.steps,{description:""}])}>Add step</button></>}
     <div className="help-controls"><button type="button" onClick={close}>Cancel</button><button type="submit">Save</button></div></fieldset>
-    {progress !== null && <progress aria-label="Screenshot upload" max="100" value={progress}/>}
-    {busy && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form>;
+    {busy && progress === null && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form>;
 }

@@ -49,7 +49,14 @@ function Guide({ guide, onEdit, management }) {
       </button>
       {open && (
         <div className="help-body">
-          {guide.description && <MarkdownRenderer content={guide.description} className="help-markdown help-general-description" />}
+          {(guide.description || guide.descriptionImage) && (
+            <div className="help-general-description">
+              {guide.description && <MarkdownRenderer content={guide.description} className="help-markdown" />}
+              {guide.descriptionImage && (
+                <img loading="lazy" src={guide.descriptionImage} alt={`${guide.title} overview`} />
+              )}
+            </div>
+          )}
           {sections.slice(0, limit).map(({ text, index, first, step }, i) => (
             <div key={i} className="help-step">
               {first && (
@@ -74,9 +81,11 @@ function Guide({ guide, onEdit, management }) {
             </div>
           ))}
           {limit < sections.length && (
-            <button className="help-read-more" onClick={() => setLimit(limit + 1)}>
-              Read more
-            </button>
+            <div className="help-read-more-wrap">
+              <button className="help-read-more" onClick={() => setLimit(limit + 1)}>
+                View more
+              </button>
+            </div>
           )}
           {management && (
             <div className="help-manage-row">

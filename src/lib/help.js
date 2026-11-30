@@ -69,7 +69,13 @@ export async function saveHelp(method, body) {
       return step;
     }).filter(step => step.description || step.desktop || step.phone);
     if (!title || !body.categoryId || (!description && !steps.length)) invalid("Add a title, category, and a general description or at least one completed step.");
+    const descriptionImage = String(body.descriptionImage || "").trim();
+    const descriptionImagePublicId = String(body.descriptionImagePublicId || "").trim();
+    if (descriptionImage && !/^https:\/\/res\.cloudinary\.com\//.test(descriptionImage)) invalid("Upload a valid description image.");
+    if (descriptionImagePublicId && !descriptionImagePublicId.startsWith("learnix/help/")) invalid("Upload a valid help description image.");
     item = {id,title,categoryId:body.categoryId,keywords,description,steps,createdAt:old?.createdAt || now,updatedAt:now};
+    if (descriptionImage) item.descriptionImage = descriptionImage;
+    if (descriptionImagePublicId) item.descriptionImagePublicId = descriptionImagePublicId;
     if (Buffer.byteLength(JSON.stringify(item)) > 350000) invalid("This guide exceeds the storage limit. Split it into smaller guides.");
   }
   const guard = old ? {ConditionExpression:"updatedAt = :version",ExpressionAttributeValues:{":version":body.updatedAt || old.updatedAt}} : {ConditionExpression:"attribute_not_exists(id)"};
@@ -83,8 +89,14 @@ export async function saveHelp(method, body) {
   }
   await docClient.send(new TransactWriteCommand({TransactItems:writes}));
   if (old) {
-    const retainedImages = new Set((item?.steps || []).flatMap(step => [step.desktopPublicId, step.phonePublicId].filter(Boolean)));
-    const removedImages = (old.steps || []).flatMap(step => [step.desktopPublicId, step.phonePublicId].filter(Boolean)).filter(publicId => !retainedImages.has(publicId));
+    const retainedImages = new Set([
+      item?.descriptionImagePublicId,
+      ...(item?.steps || []).flatMap(step => [step.desktopPublicId, step.phonePublicId]),
+    ].filter(Boolean));
+    const removedImages = [
+      old.descriptionImagePublicId,
+      ...(old.steps || []).flatMap(step => [step.desktopPublicId, step.phonePublicId]),
+    ].filter(publicId => publicId && !retainedImages.has(publicId));
     await Promise.all(removedImages.map(publicId => destroyCloudinaryFile(publicId, "image")));
   }
 }
