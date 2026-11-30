@@ -645,6 +645,8 @@
   animation: aupModalIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.aup-modal-wide { max-width: 760px; }
+
 @keyframes aupModalIn {
   from {
     opacity: 0;
@@ -695,6 +697,26 @@
   flex-direction: column;
   gap: 12px;
 }
+
+.aup-session-list { display: grid; gap: 12px; max-height: min(58vh, 560px); overflow-y: auto; padding: 2px; }
+.aup-session-card { padding: 15px; border: 1px solid #e2e8f0; border-radius: 18px; background: linear-gradient(145deg,#fff,#f8fbff); box-shadow: 0 5px 18px rgba(15,23,42,.045); }
+.aup-session-heading { display: flex; align-items: center; gap: 11px; }
+.aup-session-device-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 14px; color: #2563eb; background: #eff6ff; font-size: 18px; }
+.aup-session-device-copy { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.aup-session-device-copy strong { color: #0f172a; font-size: .9rem; }
+.aup-session-device-copy span { color: #64748b; font-size: .77rem; }
+.aup-session-logout { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #fecaca; border-radius: 999px; color: #b91c1c; background: #fff1f2; font: inherit; font-size: .77rem; font-weight: 700; cursor: pointer; transition: background .16s ease, transform .16s ease; }
+.aup-session-logout:hover:not(:disabled) { background: #ffe4e6; transform: translateY(-1px); }
+.aup-session-logout:disabled { opacity: .55; cursor: wait; }
+.aup-session-meta { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 14px; margin-top: 14px; padding-top: 13px; border-top: 1px solid #edf1f6; }
+.aup-session-meta > span { display: grid; grid-template-columns: 15px 1fr; column-gap: 7px; align-items: center; min-width: 0; color: #64748b; }
+.aup-session-meta svg { grid-row: span 2; font-size: 13px; color: #94a3b8; }
+.aup-session-meta small { font-size: .68rem; }
+.aup-session-meta strong { overflow-wrap: anywhere; color: #334155; font-size: .74rem; font-weight: 650; }
+.aup-session-state { display: flex; justify-content: center; align-items: center; gap: 9px; min-height: 100px; border: 1px dashed #cbd5e1; border-radius: 16px; color: #64748b; font-size: .86rem; }
+.aup-session-state svg { color: #3b82f6; }
+.aup-modal-body .is-spinning { animation: aupSpin 1s linear infinite; }
+@keyframes aupSpin { to { transform: rotate(360deg); } }
 
 .aup-field-label {
   font-size: 0.8rem;

@@ -27,7 +27,7 @@ import {
   PencilIcon,
   CompassIcon,
 } from "@animateicons/react/lucide";
-import { FiZap, FiTrendingUp } from "react-icons/fi";
+import { FiZap, FiTrendingUp, FiMonitor, FiSmartphone, FiLogOut, FiClock, FiMapPin, FiGlobe, FiRefreshCw } from "react-icons/fi";
 import "../../../styles/AdminDashboard.css";
 import "../../AdminUsers.css";
 import "./styles/AdminUserProfile.css";
@@ -74,6 +74,11 @@ function formatDateTime(d) {
   });
 }
 
+function getSessionDeviceLabel(session) {
+  const value = `${session.deviceType || ""} ${session.os || ""}`.toLowerCase();
+  return /mobile|android|ios|phone|tablet/.test(value) ? "Mobile device" : "Desktop device";
+}
+
 /* ─── Skeleton ─────────────────────────────────────────────── */
 function ProfileSkeleton() {
   return (
@@ -98,10 +103,10 @@ function ProfileSkeleton() {
 }
 
 /* ─── Modal Shell ──────────────────────────────────────────── */
-function Modal({ title, onClose, children }) {
+function Modal({ title, onClose, children, wide = false }) {
   const content = (
     <div className="aup-modal-overlay" onClick={onClose}>
-      <div className="aup-modal" onClick={(e) => e.stopPropagation()}>
+      <div className={`aup-modal${wide ? " aup-modal-wide" : ""}`} onClick={(e) => e.stopPropagation()}>
         <div className="aup-modal-header">
           <h3 className="aup-modal-title">{title}</h3>
           <button className="aup-modal-close" onClick={onClose} aria-label="Close modal">
@@ -156,6 +161,12 @@ export default function AdminUserProfile({ params }) {
   /* Delete State */
   const [delLoading, setDelLoading] = useState(false);
   const [delError, setDelError]     = useState("");
+
+  /* User device sessions */
+  const [sessions, setSessions] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsError, setSessionsError] = useState("");
+  const [revokingSession, setRevokingSession] = useState("");
 
   /* Toast Notification */
   const [toast, setToast] = useState(null);
@@ -221,6 +232,46 @@ export default function AdminUserProfile({ params }) {
   const openDelete = () => {
     setDelError("");
     setModal("delete");
+  };
+
+  const openSessions = async () => {
+    setSessions([]);
+    setSessionsError("");
+    setSessionsLoading(true);
+    setModal("sessions");
+    try {
+      const res = await fetch(`/api/admin/user/${encodeURIComponent(usn)}/sessions`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not load sessions.");
+      setSessions(data.sessions || []);
+    } catch (requestError) {
+      setSessionsError(requestError.message || "Could not load sessions.");
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  const logoutSession = async (session) => {
+    setRevokingSession(session.sessionId);
+    setSessionsError("");
+    try {
+      const res = await fetch(`/api/admin/user/${encodeURIComponent(usn)}/sessions`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ sessionId: session.sessionId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not log out this device.");
+      setSessions((current) => current.filter((item) => item.sessionId !== session.sessionId));
+      showToast("Device session logged out");
+    } catch (requestError) {
+      setSessionsError(requestError.message || "Could not log out this device.");
+    } finally {
+      setRevokingSession("");
+    }
   };
 
   const handleImgChange = (e) => {
@@ -422,6 +473,15 @@ export default function AdminUserProfile({ params }) {
                   {/* Quick Action Navigation Toolbar */}
                   {isAdminOrSuper && (
                     <div className="aup-actions-toolbar">
+                      <button
+                        type="button"
+                        className="aup-action-chip aup-chip-slate"
+                        onClick={openSessions}
+                        title="View and manage this user's signed-in devices"
+                      >
+                        <FiMonitor size={14} />
+                        <span>Check Sessions</span>
+                      </button>
                       <button
                         type="button"
                         className="aup-action-chip aup-chip-blue"
@@ -636,6 +696,53 @@ export default function AdminUserProfile({ params }) {
         )}
 
         {/* ══ MODALS ══════════════════════════════════════════ */}
+
+        {modal === "sessions" && (
+          <Modal title={`${profile?.name || "User"} · Signed-in Sessions`} wide onClose={() => !revokingSession && setModal(null)}>
+            <p className="aup-modal-hint">Review devices currently signed in to this account. Logging out a device revokes its session immediately.</p>
+            {sessionsError && <p className="aup-modal-error">{sessionsError}</p>}
+            {sessionsLoading ? (
+              <div className="aup-session-state"><FiRefreshCw className="is-spinning" /> Loading sessions…</div>
+            ) : sessions.length === 0 ? (
+              <div className="aup-session-state"><FiMonitor /><span>No active device sessions.</span></div>
+            ) : (
+              <div className="aup-session-list">
+                {sessions.map((session) => {
+                  const mobile = getSessionDeviceLabel(session) === "Mobile device";
+                  const DeviceIcon = mobile ? FiSmartphone : FiMonitor;
+                  return (
+                    <article className="aup-session-card" key={session.sessionId}>
+                      <div className="aup-session-heading">
+                        <span className="aup-session-device-icon"><DeviceIcon /></span>
+                        <div className="aup-session-device-copy">
+                          <strong>{getSessionDeviceLabel(session)}</strong>
+                          <span>{[session.browser, session.os].filter((value) => value && value !== "unknown").join(" · ") || "Device details unavailable"}</span>
+                        </div>
+                        <button type="button" className="aup-session-logout" disabled={!!revokingSession} onClick={() => {
+                          if (window.confirm(`Log out this ${getSessionDeviceLabel(session).toLowerCase()}?`)) logoutSession(session);
+                        }}>
+                          {revokingSession === session.sessionId ? <FiRefreshCw className="is-spinning" /> : <FiLogOut />}
+                          <span>{revokingSession === session.sessionId ? "Logging out…" : "Log out"}</span>
+                        </button>
+                      </div>
+                      <div className="aup-session-meta">
+                        <span><FiClock /> <small>Last login</small><strong>{formatDateTime(session.loginAt)}</strong></span>
+                        <span><FiRefreshCw /> <small>Last active</small><strong>{formatDateTime(session.lastActiveAt)}</strong></span>
+                        <span><FiGlobe /> <small>Browser / OS</small><strong>{[session.browser, session.os].filter((value) => value && value !== "unknown").join(" · ") || "Unknown"}</strong></span>
+                        <span><FiMapPin /> <small>IP address</small><strong>{session.ipAddress || "Unknown"}</strong></span>
+                        <span><FiRefreshCw /> <small>Token renewed</small><strong>{formatDateTime(session.tokenGeneratedAt)}</strong></span>
+                        <span><FiClock /> <small>Session expires</small><strong>{formatDateTime(session.expiresAt)}</strong></span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+            <div className="aup-modal-actions">
+              <button type="button" className="aup-modal-btn aup-btn-cancel" onClick={() => setModal(null)} disabled={!!revokingSession}>Close</button>
+            </div>
+          </Modal>
+        )}
 
         {/* Edit Profile */}
         {modal === "edit" && (
