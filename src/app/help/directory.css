@@ -469,7 +469,7 @@
 .help-markdown .markdown-link {color:#0369a1;text-decoration:underline;text-underline-offset:2px;}
 .help-markdown .markdown-table-wrapper {max-width:100%;overflow-x:auto;}
 .help-markdown pre {max-width:100%;overflow:auto;}
-.help-body img { display: block; width: auto; max-width: min(100%, 500px); height: auto; border-radius: 14px; margin: 16px 0; border: 1px solid var(--help-border); }
+.help-body img { display: block; width: auto; max-width: min(100%, 700px); height: auto; border-radius: 14px; margin: 16px auto; border: 1px solid var(--help-border); }
 
 .help-read-more-wrap { display: flex; justify-content: center; margin: 30px 0 18px; }
 .help-read-more {
