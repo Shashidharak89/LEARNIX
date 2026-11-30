@@ -15,6 +15,33 @@ const PAGES = [
   { name: "Give Feedback", href: "/feedback", icon: "FiMessageSquare", keywords: ["feedback", "contact", "support", "help", "report", "bug"] },
 ];
 
+const normalizeSearchText = (value) => String(value || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const getFileSearchName = (file) => {
+  if (file?.name) return file.name;
+  const url = String(file?.url || "");
+  try {
+    return decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
+  } catch {
+    return url.split("/").pop() || "";
+  }
+};
+const scoreSearchText = (query, tokens, fields) => {
+  const normalizedQuery = normalizeSearchText(query);
+  const normalizedFields = fields.map(normalizeSearchText).filter(Boolean);
+  const combinedText = normalizedFields.join(" ");
+  if (!combinedText) return 0;
+
+  let score = 0;
+  if (combinedText.includes(normalizedQuery)) score += 20;
+  for (const rawToken of tokens) {
+    const token = normalizeSearchText(rawToken);
+    if (!token) continue;
+    if (normalizedFields.some((field) => field.split(" ").includes(token))) score += 8;
+    else if (combinedText.includes(token)) score += 5;
+  }
+  return score;
+};
+
 export async function GET(req) {
   try {
     const { searchParams } = new URL(req.url);
@@ -57,6 +84,8 @@ export async function GET(req) {
       .split(/\s+/)
       .map((t) => t.trim())
       .filter(Boolean);
+    const normalizedQuery = normalizeSearchText(q);
+    const searchTokens = normalizedQuery.split(/\s+/).filter(Boolean);
 
     if (tokens.length === 0) {
       return NextResponse.json({
@@ -164,20 +193,17 @@ export async function GET(req) {
           if (!sem.subjects) continue;
           for (const sub of sem.subjects) {
             const subName = sub.name || sub.subject || "";
-            const fileNames = (sub.files || []).map((f) => f.name || "").join(" ");
-            const combinedText = `${subName} ${sem.semesterLabel || ""} ${fileNames}`.toLowerCase();
-
-            let score = 0;
-            for (const token of tokens) {
-              if (combinedText.includes(token.toLowerCase())) score += 1;
-            }
+            const files = [...(sub.files || []), ...(sub.externalfiles || [])];
+            const fileNames = files.map(getFileSearchName);
+            const semesterName = sem.semesterLabel || sem.semester || "";
+            const score = scoreSearchText(q, searchTokens, [subName, semesterName, ...fileNames]);
 
             if (score > 0) {
               matMatches.push({
                 item: {
                   subject: subName,
-                  semester: sem.semesterLabel || `Semester ${sem.semester || ""}`,
-                  fileCount: sub.files ? sub.files.length : 0,
+                  semester: semesterName,
+                  fileCount: files.length,
                 },
                 score,
               });
@@ -200,20 +226,21 @@ export async function GET(req) {
       const matchedSubjectsMap = new Map();
 
       // 4a. Search QPSubjects collection in MongoDB
-      const tokenOrs = tokens.map((token) => ({
-        name: { $regex: token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" },
-      }));
+      const tokenOrs = searchTokens.flatMap((token) => {
+        const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return [
+          { name: { $regex: escaped, $options: "i" } },
+          { keywords: { $regex: escaped, $options: "i" } },
+        ];
+      });
 
-      const rawDbSubjects = await QPSubjects.find({ $or: tokenOrs }).lean();
+      const rawDbSubjects = tokenOrs.length ? await QPSubjects.find({ $or: tokenOrs }).lean() : [];
 
       for (const sub of rawDbSubjects) {
         if (!sub.name) continue;
         const subName = sub.name.trim();
-        const normKey = subName.toLowerCase();
-        let score = 0;
-        for (const token of tokens) {
-          if (normKey.includes(token.toLowerCase())) score += 1;
-        }
+        const normKey = normalizeSearchText(subName);
+        const score = scoreSearchText(q, searchTokens, [subName, ...(sub.keywords || [])]);
         if (score > 0) {
           matchedSubjectsMap.set(normKey, {
             _id: String(sub._id),
@@ -232,12 +259,13 @@ export async function GET(req) {
           for (const subItem of paper.subjects) {
             const subName = String(subItem.subject || "").trim();
             if (!subName) continue;
-            const normKey = subName.toLowerCase();
-
-            let score = 0;
-            for (const token of tokens) {
-              if (normKey.includes(token.toLowerCase())) score += 1;
-            }
+            const normKey = normalizeSearchText(subName);
+            const score = scoreSearchText(q, searchTokens, [
+              subName,
+              paper.batch,
+              paper.examType,
+              paper.semesterLabel,
+            ]);
 
             if (score > 0) {
               if (!matchedSubjectsMap.has(normKey)) {
@@ -272,8 +300,8 @@ export async function GET(req) {
 
     // ── 5. Matching pages/shortcuts ─────────────────────────────────────────
     const matchingPages = PAGES.filter((p) => {
-      const pageText = `${p.name} ${p.keywords.join(" ")}`.toLowerCase();
-      return tokens.some((token) => pageText.includes(token.toLowerCase()));
+      const pageText = normalizeSearchText(`${p.name} ${p.keywords.join(" ")}`);
+      return searchTokens.some((token) => pageText.includes(token));
     }).map(({ name, href, icon }) => ({ name, href, icon }));
 
     return NextResponse.json({
