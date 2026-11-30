@@ -7,5 +7,4 @@ const SMUniversitySchema = new mongoose.Schema({
     keywords: { type: [String], default: [] }
 }, { timestamps: true });
 
-delete mongoose.models.SMUniversity;
-export default mongoose.model("SMUniversity", SMUniversitySchema);
+export default mongoose.models.SMUniversity || mongoose.model("SMUniversity", SMUniversitySchema);

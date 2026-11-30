@@ -5,5 +5,4 @@ const SMCourseSchema = new mongoose.Schema({
     keywords: { type: [String], default: [] }
 }, { timestamps: true });
 
-delete mongoose.models.SMCourse;
-export default mongoose.model("SMCourse", SMCourseSchema);
+export default mongoose.models.SMCourse || mongoose.model("SMCourse", SMCourseSchema);

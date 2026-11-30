@@ -16,5 +16,4 @@ const SMFilesSchema = new mongoose.Schema({
     keywords: { type: [String], default: [] }
 }, { timestamps: true, strictPopulate: false });
 
-delete mongoose.models.SMFiles;
-export default mongoose.model("SMFiles", SMFilesSchema);
+export default mongoose.models.SMFiles || mongoose.model("SMFiles", SMFilesSchema);

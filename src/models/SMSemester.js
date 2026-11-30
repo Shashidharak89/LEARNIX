@@ -5,5 +5,4 @@ const SMSemesterSchema = new mongoose.Schema({
     keywords: { type: [String], default: [] }
 }, { timestamps: true });
 
-delete mongoose.models.SMSemester;
-export default mongoose.model("SMSemester", SMSemesterSchema);
+export default mongoose.models.SMSemester || mongoose.model("SMSemester", SMSemesterSchema);

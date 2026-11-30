@@ -6,5 +6,4 @@ const SMBatchSchema = new mongoose.Schema({
     keywords: { type: [String], default: [] }
 }, { timestamps: true });
 
-delete mongoose.models.SMBatch;
-export default mongoose.model("SMBatch", SMBatchSchema);
+export default mongoose.models.SMBatch || mongoose.model("SMBatch", SMBatchSchema);

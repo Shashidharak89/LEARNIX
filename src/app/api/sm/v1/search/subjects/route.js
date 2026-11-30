@@ -3,6 +3,8 @@ import { connectDB } from "@/lib/db";
 import SMSubject from "@/models/SMSubject";
 import SMCourse from "@/models/SMCourse";
 import SMCollege from "@/models/SMCollege";
+import SMSemester from "@/models/SMSemester";
+import SMBatch from "@/models/SMBatch";
 import { recordSearchEvent } from "@/lib/searchTracker";
 
 export async function GET(req) {
@@ -61,8 +63,8 @@ export async function GET(req) {
         const allRecords = await SMSubject.find(query)
             .populate("college")
             .populate("course")
-            .populate("sem")
-            .populate("batch")
+            .populate({ path: "sem", model: SMSemester })
+            .populate({ path: "batch", model: SMBatch })
             .lean();
 
         const sanitizeRecord = (rec) => {

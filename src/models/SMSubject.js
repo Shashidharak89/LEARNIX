@@ -25,5 +25,4 @@ const SMSubjectSchema = new mongoose.Schema({
     keywords: { type: [String], default: [] }
 }, { timestamps: true, strictPopulate: false });
 
-delete mongoose.models.SMSubject;
-export default mongoose.model("SMSubject", SMSubjectSchema);
+export default mongoose.models.SMSubject || mongoose.model("SMSubject", SMSubjectSchema);
