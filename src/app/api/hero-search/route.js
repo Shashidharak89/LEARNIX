@@ -3,7 +3,11 @@ import { connectDB } from "@/lib/db";
 import Topic from "@/models/Topic";
 import Update from "@/models/Update";
 import QPSubjects from "@/models/QPSubjects";
-import materialsData from "@/app/materials/materialsData";
+import SMSubject from "@/models/SMSubject";
+import SMCourse from "@/models/SMCourse";
+import SMCollege from "@/models/SMCollege";
+import SMSemester from "@/models/SMSemester";
+import SMBatch from "@/models/SMBatch";
 import { listQuestionPapers } from "@/app/api/question-papers/store";
 import { recordSearchEvent } from "@/lib/searchTracker";
 
@@ -16,15 +20,6 @@ const PAGES = [
 ];
 
 const normalizeSearchText = (value) => String(value || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-const getFileSearchName = (file) => {
-  if (file?.name) return file.name;
-  const url = String(file?.url || "");
-  try {
-    return decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
-  } catch {
-    return url.split("/").pop() || "";
-  }
-};
 const scoreSearchText = (query, tokens, fields) => {
   const normalizedQuery = normalizeSearchText(query);
   const normalizedFields = fields.map(normalizeSearchText).filter(Boolean);
@@ -183,37 +178,76 @@ export async function GET(req) {
       console.error("HeroSearch Updates fetch error:", err);
     }
 
-    // ── 3. Materials (materialsData static list) ───────────────────────────
+    // ── 3. Study materials (same catalog and match rules as the SM search API) ──
     let materialsItems = [];
     let materialsCount = 0;
     try {
-      const matMatches = [];
-      if (Array.isArray(materialsData)) {
-        for (const sem of materialsData) {
-          if (!sem.subjects) continue;
-          for (const sub of sem.subjects) {
-            const subName = sub.name || sub.subject || "";
-            const files = [...(sub.files || []), ...(sub.externalfiles || [])];
-            const fileNames = files.map(getFileSearchName);
-            const semesterName = sem.semesterLabel || sem.semester || "";
-            const score = scoreSearchText(q, searchTokens, [subName, semesterName, ...fileNames]);
+      await connectDB();
+      const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const courseConditions = searchTokens.flatMap((token) => {
+        const escaped = escapeRegex(token);
+        return [{ name: { $regex: escaped, $options: "i" } }, { keywords: { $regex: escaped, $options: "i" } }];
+      });
+      const matchingCourses = courseConditions.length
+        ? await SMCourse.find({ $or: courseConditions }).select("_id").lean()
+        : [];
+      const courseIds = matchingCourses.map((course) => course._id);
 
-            if (score > 0) {
-              matMatches.push({
-                item: {
-                  subject: subName,
-                  semester: semesterName,
-                  fileCount: files.length,
-                },
-                score,
-              });
-            }
+      const collegeConditions = searchTokens.flatMap((token) => {
+        const escaped = escapeRegex(token);
+        return [
+          { name: { $regex: escaped, $options: "i" } },
+          { location: { $regex: escaped, $options: "i" } },
+          { keywords: { $regex: escaped, $options: "i" } },
+        ];
+      });
+      const matchingColleges = collegeConditions.length
+        ? await SMCollege.find({ $or: collegeConditions }).select("_id").lean()
+        : [];
+      const collegeIds = matchingColleges.map((college) => college._id);
+
+      const subjectConditions = searchTokens.flatMap((token) => {
+        const escaped = escapeRegex(token);
+        return [{ name: { $regex: escaped, $options: "i" } }, { keywords: { $regex: escaped, $options: "i" } }];
+      });
+      if (courseIds.length) subjectConditions.push({ course: { $in: courseIds } });
+      if (collegeIds.length) subjectConditions.push({ college: { $in: collegeIds } });
+
+      const matchedSubjects = subjectConditions.length
+        ? await SMSubject.find({ $or: subjectConditions })
+            .populate("college")
+            .populate("course")
+            .populate({ path: "sem", model: SMSemester })
+            .populate({ path: "batch", model: SMBatch })
+            .lean()
+        : [];
+      const scoredSubjects = matchedSubjects
+        .map((subject) => {
+          const subjectName = (subject.name || "").toLowerCase();
+          const courseName = (subject.course?.name || "").toLowerCase();
+          const collegeName = (subject.college?.name || "").toLowerCase();
+          const keywordText = Array.isArray(subject.keywords) ? subject.keywords.join(" ").toLowerCase() : "";
+          let score = 0;
+
+          if (subjectName.includes(q.toLowerCase())) score += 20;
+          if (subjectName.startsWith(q.toLowerCase())) score += 10;
+          if (keywordText.includes(q.toLowerCase())) score += 15;
+          for (const token of searchTokens) {
+            if (subjectName.includes(token)) score += 5;
+            else if (keywordText.includes(token)) score += 8;
+            else if (courseName.includes(token) || collegeName.includes(token)) score += 2;
           }
-        }
-      }
-      matMatches.sort((a, b) => b.score - a.score);
-      materialsCount = matMatches.length;
-      materialsItems = matMatches.slice(0, 3).map((m) => m.item);
+          return { subject, score };
+        })
+        .filter(({ score }) => score > 0)
+        .sort((a, b) => b.score - a.score || (a.subject.name || "").localeCompare(b.subject.name || ""));
+
+      materialsCount = scoredSubjects.length;
+      materialsItems = scoredSubjects.slice(0, 3).map(({ subject }) => ({
+        subject: subject.name || "Untitled Subject",
+        semester: subject.sem?.sem ? `Semester ${subject.sem.sem}` : "",
+        fileCount: 0,
+      }));
     } catch (err) {
       console.error("HeroSearch Materials error:", err);
     }
