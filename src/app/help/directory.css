@@ -733,9 +733,7 @@
   height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1.5px solid var(--help-border);
-  background: var(--help-card-bg);
-  color: var(--help-text-2);
+  border: 1.5px solid transparent;
   font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
@@ -745,9 +743,14 @@
   gap: 6px;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.15s;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
-.help-mgmt-btn:hover { border-color: var(--help-blue); color: var(--help-blue); background: var(--help-blue-light); }
+.help-mgmt-btn:hover { transform: none; box-shadow: none; }
+.help-mgmt-guide { border-color: #007aff; background: #007aff; color: #fff; }
+.help-mgmt-guide:hover { border-color: #0062cc; background: #0062cc; color: #fff; }
+.help-mgmt-category { border-color: #7c3aed; background: #7c3aed; color: #fff; }
+.help-mgmt-category:hover { border-color: #6d28d9; background: #6d28d9; color: #fff; }
 
 /* ── Filter picker dialog ── */
 .help-picker {
