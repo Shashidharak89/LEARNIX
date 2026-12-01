@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   FiSearch,
   FiX,
@@ -14,6 +15,9 @@ import {
   FiBookOpen,
   FiFileText,
   FiCheck,
+  FiMoreVertical,
+  FiShare2,
+  FiBookmark,
 } from "react-icons/fi";
 import { Bookmark } from "lucide-react";
 import { authFetch } from "@/lib/clientAuth";
@@ -22,6 +26,7 @@ import {
   syncLearnLaterToStorage,
   removeItemFromLearnLaterStorage,
   showLearnLaterToast,
+  toggleLearnLaterClient,
 } from "@/lib/clientLearnLater";
 import "./styles/LearnLater.css";
 
@@ -81,6 +86,7 @@ export default function LearnLaterClient() {
   const [activeQuery, setActiveQuery] = useState("");
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [toastMessage, setToastMessage] = useState("");
+  const [updateDetails, setUpdateDetails] = useState({});
 
   const showToast = useCallback((msg) => {
     setToastMessage(msg);
@@ -138,6 +144,20 @@ export default function LearnLaterClient() {
   useEffect(() => {
     fetchItems(activeQuery);
   }, [activeQuery, fetchItems]);
+
+  useEffect(() => {
+    const updates = items.filter((item) => normalizeItemType(item.type) === "update" && item.targetId);
+    updates.forEach(async (item) => {
+      const id = item.targetId;
+      if (updateDetails[id]) return;
+      try {
+        const response = await authFetch(`/api/updates/${encodeURIComponent(id)}`, { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data?.update) setUpdateDetails((current) => ({ ...current, [id]: data.update }));
+      } catch { /* Keep the saved item snapshot as a fallback. */ }
+    });
+  }, [items, updateDetails]);
 
   // Listen for cross-component sync
   useEffect(() => {
@@ -209,6 +229,26 @@ export default function LearnLaterClient() {
       });
     } catch {
       return "";
+    }
+  };
+
+  const shareUpdate = async (update) => {
+    const url = `${window.location.origin}/updates/${update._id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: update.title || "Update", url });
+      else { await navigator.clipboard.writeText(url); showToast("Update link copied"); }
+    } catch (error) {
+      if (error?.name !== "AbortError") showToast("Could not share this update");
+    }
+  };
+
+  const handleRemoveSavedUpdate = async (event, item) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const result = await toggleLearnLaterClient({ type: "update", targetId: item.targetId, title: item.title, subtitle: item.subtitle, description: item.description, url: item.url });
+    if (result?.success) {
+      setItems((current) => current.filter((saved) => (saved.itemId || saved.id) !== (item.itemId || item.id)));
+      showToast("Removed from Learn Later");
     }
   };
 
@@ -335,6 +375,10 @@ export default function LearnLaterClient() {
                 const isDeleting = isDeletingId === itemId;
                 const rawUrl = item.url || "/resources";
                 const targetUrl = rawUrl.startsWith("/works") ? rawUrl.replace("/works", "/resources") : rawUrl;
+                if (normType === "update") {
+                  const update = updateDetails[item.targetId] || null;
+                  return <LearnLaterUpdateCard key={itemId} item={item} update={update} isDeleting={isDeleting} onRemove={handleDeleteItem} onRemoveSavedUpdate={handleRemoveSavedUpdate} onShare={shareUpdate} formatDate={formatDate} />;
+                }
 
                 return (
                   <article
@@ -418,4 +462,34 @@ export default function LearnLaterClient() {
       </main>
     </div>
   );
+}
+
+function LearnLaterUpdateCard({ item, update, isDeleting, onRemove, onRemoveSavedUpdate, onShare, formatDate }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const close = (event) => { if (!menuRef.current?.contains(event.target)) setMenuOpen(false); };
+    const escape = (event) => { if (event.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
+  }, [menuOpen]);
+  const details = update || {};
+  const updateId = details._id || item.targetId;
+  const link = `/updates/${updateId}`;
+  const author = details.name || item.metadata?.userName || item.subtitle || "Learnix member";
+  const avatar = details.profileUrl || item.metadata?.profileUrl || "/default-profile.png";
+  const content = details.content || item.description || "";
+  return <article className={`ll-card ll-update-card${menuOpen ? " ll-update-menu-open" : ""}${isDeleting ? " is-removing" : ""}`}>
+    <div className="ll-update-topline" />
+    <header className="ll-update-header">
+      <Link href={`/users/${details.usn || item.metadata?.usn || ""}`} aria-label={`View ${author}'s profile`}><Image className="ll-update-avatar" src={avatar} alt="" width={42} height={42} unoptimized /></Link>
+      <div className="ll-update-author"><strong>{author}</strong><span>{details.usn || item.subtitle || "Learnix update"}</span></div>
+      <div className="ll-update-header-actions"><span className={`ll-update-visibility ${details.visibility === "private" ? "is-private" : ""}`}>{details.visibility === "private" ? "Private" : details.visibility === "unlisted" ? "Unlisted" : "Public"}</span><button type="button" className={`ll-update-more${menuOpen ? " is-active" : ""}`} aria-label="Update options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><FiMoreVertical size={18} /></button>{menuOpen && <div className="ll-update-menu" role="menu" ref={menuRef}><button type="button" role="menuitem" onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onRemoveSavedUpdate(e, item); }}><FiBookmark size={15} /><span>Saved in Learn Later</span></button><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onShare({ ...item, ...details, _id: updateId }); }}><FiShare2 size={15} /><span>Share update</span></button><a role="menuitem" href={link} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}><FiExternalLink size={15} /><span>Open in new tab</span></a></div>}</div>
+    </header>
+    <div className="ll-update-body"><Link href={link} className="ll-update-title">{details.title || item.title || "Update"}</Link>{content && <p>{content}</p>}</div>
+    <div className="ll-update-meta"><span><FiCalendar size={13} />{formatDate(details.createdAt || item.createdAt)}</span><span>{(details.files || []).length} {(details.files || []).length === 1 ? "file" : "files"}</span><span>{(details.links || []).length} {(details.links || []).length === 1 ? "link" : "links"}</span></div>
+    <footer className="ll-card-footer"><Link href={link} className="ll-action-visit" title="Open update resource"><span>Open resource</span><FiExternalLink size={13} /></Link><button type="button" className="ll-action-delete" onClick={(event) => onRemove(event, item)} disabled={isDeleting} title="Remove from Learn Later"><FiTrash2 size={14} /><span>Remove</span></button></footer>
+  </article>;
 }
