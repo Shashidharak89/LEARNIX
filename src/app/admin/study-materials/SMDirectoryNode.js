@@ -114,12 +114,10 @@ function SMNodeActions({ type, displayName, isPinned, onTogglePin, onOpen, onSha
                     <button type="button" role="menuitem" onClick={handleShare}>
                         <ShareIcon size={15} /> <span>Share</span>
                     </button>
-                    {type === "file" && (
-                        <button type="button" className="sm-tree-menu-learn-later" role="menuitem" onClick={(event) => { event.stopPropagation(); setMenuOpen(false); onToggleLearnLater(event); }} disabled={learnLaterLoading}>
-                            <BookmarkIcon size={15} fill={isSavedInLearnLater ? "#8b5cf6" : "none"} color={isSavedInLearnLater ? "#8b5cf6" : "currentColor"} />
-                            <span>{isSavedInLearnLater ? "Saved in Learn Later" : "Add to Learn Later"}</span>
-                        </button>
-                    )}
+                    <button type="button" className={`sm-tree-menu-learn-later ${isSavedInLearnLater ? "sm-tree-menu-learn-later-saved" : ""}`} role="menuitem" onClick={(event) => { event.stopPropagation(); setMenuOpen(false); onToggleLearnLater(event); }} disabled={learnLaterLoading}>
+                        <BookmarkIcon size={15} fill={isSavedInLearnLater ? "#8b5cf6" : "none"} color={isSavedInLearnLater ? "#8b5cf6" : "currentColor"} />
+                        <span>{isSavedInLearnLater ? "Saved in Learn Later" : "Add to Learn Later"}</span>
+                    </button>
                     {type === "file" && (
                         <button type="button" className="sm-tree-menu-download" role="menuitem" onClick={(event) => { event.stopPropagation(); setMenuOpen(false); onDownload(); }}>
                             <DownloadIcon size={15} /> <span>Download</span>
@@ -154,8 +152,10 @@ export default function SMDirectoryNode({
     const [loading, setLoading] = useState(false);
     const [loadError, setLoadError] = useState("");
     const { requireAuth } = useMaterialsAuthGuard();
-    const learnLaterTargetId = type === "file" ? String(data._id || "") : "";
-    const [isSavedInLearnLater, setIsSavedInLearnLater] = useState(() => isItemInLearnLaterStorage("study-material", learnLaterTargetId));
+    const learnLaterTargetId = String(data._id || "");
+    const learnLaterStatusType = "study-material";
+    const learnLaterStatusId = type === "file" ? learnLaterTargetId : `directory:${type}:${learnLaterTargetId}`;
+    const [isSavedInLearnLater, setIsSavedInLearnLater] = useState(() => isItemInLearnLaterStorage(learnLaterStatusType, learnLaterStatusId));
     const [learnLaterLoading, setLearnLaterLoading] = useState(false);
 
     const prefId = `${type}_${data._id}`;
@@ -186,18 +186,18 @@ export default function SMDirectoryNode({
     useEffect(() => {
         if (!learnLaterTargetId) return undefined;
         let mounted = true;
-        checkLearnLaterStatusClient([{ type: "study-material", targetId: learnLaterTargetId }]).then((result) => {
+        checkLearnLaterStatusClient([{ type: learnLaterStatusType, targetId: learnLaterStatusId }]).then((result) => {
             if (!mounted || !result) return;
-            const saved = result[`study-material#${learnLaterTargetId}`] ?? result[`study-material:${learnLaterTargetId}`] ?? result[learnLaterTargetId];
+            const saved = result[`${learnLaterStatusType}#${learnLaterStatusId}`] ?? result[`${learnLaterStatusType}:${learnLaterStatusId}`] ?? result[learnLaterStatusId];
             if (typeof saved === "boolean") setIsSavedInLearnLater(saved);
         }).catch(() => {});
         const onUpdate = (event) => {
             const eventTarget = event.detail?.item?.targetId || event.detail?.targetId;
-            if (eventTarget === learnLaterTargetId && typeof event.detail?.isSaved === "boolean") setIsSavedInLearnLater(event.detail.isSaved);
+            if (eventTarget === learnLaterStatusId && typeof event.detail?.isSaved === "boolean") setIsSavedInLearnLater(event.detail.isSaved);
         };
         window.addEventListener("learnix:learn-later-updated", onUpdate);
         return () => { mounted = false; window.removeEventListener("learnix:learn-later-updated", onUpdate); };
-    }, [learnLaterTargetId]);
+    }, [learnLaterTargetId, learnLaterStatusId]);
 
     const handleTogglePreference = (e) => {
         e?.stopPropagation?.();
@@ -386,14 +386,32 @@ export default function SMDirectoryNode({
         if (learnLaterLoading || !learnLaterTargetId) return;
         setLearnLaterLoading(true);
         try {
+            const shareParams = { ...parentParams };
+            const queryKey = {
+                university: "universityId",
+                college: "collegeId",
+                course: "courseId",
+                semester: "semesterId",
+                batch: "batchId",
+                subject: "subjectId",
+                file: "fileId",
+            }[type];
+            shareParams[queryKey] = data._id;
+            const params = new window.URLSearchParams();
+            ["universityId", "collegeId", "courseId", "semesterId", "batchId", "subjectId", "fileId"].forEach((key) => {
+                if (shareParams[key]) params.set(key.replace(/Id$/, ""), shareParams[key]);
+            });
+            const locationUrl = `/materials/share?${params.toString()}`;
             const result = await toggleLearnLaterClient({
-                type: "study-material",
-                targetId: learnLaterTargetId,
+                type: learnLaterStatusType,
+                targetId: learnLaterStatusId,
                 title: displayName,
-                subtitle: "Study Material",
-                description: `Format: ${data.format || "PDF"} | Type: ${data.type || "material"}`,
-                url: `/materials/share?file=${encodeURIComponent(learnLaterTargetId)}`,
-                metadata: { fileurl: data.fileurl, format: data.format, sourceType: data.type },
+                subtitle: type === "file" ? "Study Material" : `${type[0].toUpperCase()}${type.slice(1)} · Study Materials`,
+                description: type === "file" ? `Format: ${data.format || "PDF"} | Type: ${data.type || "material"}` : `Study Materials directory: ${displayName}`,
+                url: type === "file" ? `/materials/share?file=${encodeURIComponent(learnLaterTargetId)}` : locationUrl,
+                metadata: type === "file"
+                    ? { fileurl: data.fileurl, format: data.format, sourceType: data.type }
+                    : { directoryType: type, directoryId: learnLaterTargetId, parentParams },
             });
             if (result?.success) setIsSavedInLearnLater(Boolean(result.isSaved));
         } finally {
@@ -544,6 +562,9 @@ export default function SMDirectoryNode({
                             onTogglePin={handleTogglePreference}
                             onOpen={handleToggle}
                             onShare={handleShare}
+                            onToggleLearnLater={handleToggleLearnLater}
+                            isSavedInLearnLater={isSavedInLearnLater}
+                            learnLaterLoading={learnLaterLoading}
                         />
                     </div>
 

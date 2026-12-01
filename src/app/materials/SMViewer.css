@@ -719,6 +719,21 @@
 .sm-tree-node-menu button:hover { color: #0b74ff; background: #eff6ff; }
 .sm-tree-node-menu .sm-tree-menu-pin { display: none; }
 .sm-tree-node-menu .sm-tree-menu-learn-later { display: flex; }
+.sm-tree-node-menu .sm-tree-menu-learn-later-saved {
+    color: #8b5cf6;
+    font-weight: 600;
+    background: #f5f3ff;
+}
+.sm-tree-node-menu .sm-tree-menu-learn-later-saved:hover {
+    color: #7c3aed;
+    background: #ede9fe;
+}
+.sm-tree-node-menu .sm-tree-menu-learn-later-saved svg,
+.sm-tree-node-menu .sm-tree-menu-learn-later-saved svg path {
+    color: #8b5cf6;
+    fill: #8b5cf6;
+    stroke: #8b5cf6;
+}
 .sm-file-actions { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
 .sm-tree-file-download-btn { border: 0 !important; color: #2563eb !important; }
 .sm-tree-file-download-btn:hover { background: #eff6ff !important; color: #1d4ed8 !important; }
