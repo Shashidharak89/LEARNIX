@@ -57,10 +57,15 @@ export default function ContactClient() {
     setSending(true);
     setResult(null);
     try {
-      const subject = `Learnix contact message from ${form.name.trim()}`;
-      const body = [`Name: ${form.name.trim()}`, `Email: ${form.email.trim()}`, form.phone.trim() ? `Phone: ${form.phone.trim()}` : "", "", form.message.trim()].filter((line) => line !== undefined).join("\n");
-      window.location.href = `mailto:${EMPTY_CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      setResult({ type: "success", text: "Your email app should open with this message ready to send. If it doesn’t, email us directly at learnixp@gmail.com." });
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not send your message.");
+      setResult({ type: "success", text: data.message || "Your message was sent to the Learnix team." });
+      setForm((current) => ({ ...current, name: "", phone: "", message: "" }));
     } catch (error) {
       setResult({ type: "error", text: error.message });
     } finally {
