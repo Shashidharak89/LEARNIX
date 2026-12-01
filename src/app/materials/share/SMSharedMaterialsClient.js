@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftIcon, BookOpenIcon, ChevronRightIcon, DownloadIcon, FileTextIcon } from "@animateicons/react/lucide";
 import SMDirectoryNode from "@/app/admin/study-materials/SMDirectoryNode";
 import { useMaterialsAuthGuard } from "@/app/materials/useMaterialsAuthGuard";
+import SMBookmarkButton from "@/app/materials/SMBookmarkButton";
 import "@/app/materials/SMViewer.css";
 
 const PARAMS = ["university", "college", "course", "semester", "batch", "subject", "file"];
@@ -173,6 +174,18 @@ export default function SMSharedMaterialsClient() {
                                     <p>Open the document or download a copy.</p>
                                 </div>
                                 <div className="sm-share-file-actions">
+                                    <SMBookmarkButton
+                                        fileName={displayName(result.item, "file")}
+                                        payload={{
+                                            type: "study-material",
+                                            targetId: result.item.id || result.item._id,
+                                            title: displayName(result.item, "file"),
+                                            subtitle: breadcrumbs.slice(-2, -1)[0]?.name || "Study Material",
+                                            description: `Format: ${result.item.format || "PDF"} | Type: ${result.item.sourceType || "material"}`,
+                                            url: `${pathname}?${searchKey}`,
+                                            metadata: { fileurl: result.item.fileurl, format: result.item.format, sourceType: result.item.sourceType },
+                                        }}
+                                    />
                                     <button type="button" onClick={openFile}>Open file</button>
                                     <a href={result.item.fileurl} target="_blank" rel="noreferrer" onClick={(event) => requireAuth(event)}><DownloadIcon size={16} /> Download</a>
                                 </div>

@@ -15,6 +15,7 @@ import {
 } from "@animateicons/react/lucide";
 import materialsData from "./materialsData";
 import SMSearchResults from "./SMSearchResults";
+import SMBookmarkButton from "./SMBookmarkButton";
 import { useMaterialsAuthGuard } from "./useMaterialsAuthGuard";
 import "./styles/StudyMaterials.css";
 
@@ -32,6 +33,9 @@ function FileItem({
   const encodedUrl = encodeURIComponent(file.url);
   const viewUrl = `https://docs.google.com/gview?embedded=true&url=${encodedUrl}`;
   const fileKey = `${semIndex}-${subjIndex}-${source}-${fIndex}`;
+  const filePageParams = new URLSearchParams({ sem: String(semIndex), subj: String(subjIndex), file: fileKey });
+  if (source === "external") filePageParams.set("ext", `${semIndex}-${subjIndex}`);
+  const learnLaterUrl = `/materials?${filePageParams.toString()}`;
   const isHighlighted = highlightedFileKey === fileKey;
 
   const fileIconRef = useRef(null);
@@ -63,6 +67,18 @@ function FileItem({
         </div>
       </a>
       <div className="sm-file-actions">
+        <SMBookmarkButton
+          fileName={fileName}
+          payload={{
+            type: "study-material",
+            targetId: fileKey,
+            title: fileName,
+            subtitle: "Study Material",
+            description: source === "external" ? "External study material" : "Study material",
+            url: learnLaterUrl,
+            metadata: { fileurl: file.url, source, semesterIndex: semIndex, subjectIndex: subjIndex },
+          }}
+        />
         <button
           type="button"
           className="sm-action-btn sm-share-btn"

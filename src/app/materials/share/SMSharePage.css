@@ -128,7 +128,7 @@
 .sm-share-file-copy h2 { margin: 2px 0 4px; overflow-wrap: anywhere; font-size: 17px; }
 .sm-share-file-copy p { margin: 0; color: #64748b; font-size: 13px; }
 .sm-share-file-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
-.sm-share-file-actions button,
+.sm-share-file-actions > button:not(.sm-action-btn),
 .sm-share-file-actions a {
     display: inline-flex;
     align-items: center;
@@ -146,7 +146,7 @@
     text-decoration: none;
     cursor: pointer;
 }
-.sm-share-file-actions button { border-color: #0b74ff; color: #fff; background: #0b74ff; }
+.sm-share-file-actions > button:not(.sm-action-btn) { border-color: #0b74ff; color: #fff; background: #0b74ff; }
 .sm-share-file-actions a:hover { color: #0b74ff; background: #f8fbff; }
 
 .sm-share-loading,
@@ -196,7 +196,7 @@
     .sm-share-content { padding: 14px 12px; border-radius: 17px; }
     .sm-share-file-card { align-items: flex-start; flex-wrap: wrap; }
     .sm-share-file-actions { width: 100%; padding-left: 60px; }
-    .sm-share-file-actions button, .sm-share-file-actions a { flex: 1; }
+    .sm-share-file-actions > button:not(.sm-action-btn), .sm-share-file-actions a { flex: 1; }
     .sm-share-back-button { min-height: 34px; }
     .sm-share-skeleton-icon { width: 44px; height: 44px; }
     .sm-share-skeleton-heading { height: 22px; }
