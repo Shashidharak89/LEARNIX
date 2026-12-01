@@ -14,6 +14,7 @@ import {
   FolderLockIcon,
   BellIcon,
   BookOpenIcon,
+  InfoIcon,
   ClipboardIcon,
   BookmarkIcon,
   LogOutIcon,
@@ -281,7 +282,7 @@ export default function AppSidebar({
             />
           )}
 
-          <SidebarLink href="/help" onClick={onClose} icon={BookOpenIcon} text="Help" tabIndex={isOpen ? 0 : -1} />
+          <SidebarLink href="/help" onClick={onClose} icon={InfoIcon} text="Help" tabIndex={isOpen ? 0 : -1} />
 
           {/* Settings - only shown when logged in */}
           {hasUSN && (

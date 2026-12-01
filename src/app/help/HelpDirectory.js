@@ -22,6 +22,7 @@ const Editor = dynamic(() => import("./HelpEditor"));
 function Guide({ guide, onEdit, management }) {
   const [open, setOpen] = useState(false);
   const [limit, setLimit] = useState(1);
+  const toggleIconRef = useRef(null);
   const sections = (guide.steps || []).flatMap((step, index) => {
     const parts =
       step.description.match(/[\s\S]{1,850}(?:\s|$)|[\s\S]{1,850}/g) || [""];
@@ -33,6 +34,8 @@ function Guide({ guide, onEdit, management }) {
       <button
         className="help-toggle"
         aria-expanded={open}
+        onMouseEnter={() => toggleIconRef.current?.startAnimation?.()}
+        onMouseLeave={() => toggleIconRef.current?.stopAnimation?.()}
         onClick={() => {
           setOpen(!open);
           setLimit(1);
@@ -43,6 +46,7 @@ function Guide({ guide, onEdit, management }) {
           <span className="help-guide-badge">{guide.category}</span>
         )}
         <ChevronDownIcon
+          ref={toggleIconRef}
           size={18}
           className={`help-toggle-icon${open ? " rotated" : ""}`}
         />
@@ -146,6 +150,7 @@ export default function HelpDirectory({ management = false }) {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const searchBtnRef = useRef(null);
   const inputRef = useRef(null);
+  const shortcutIconRefs = useRef({});
   const totalPages = Math.ceil(data.total / 20);
 
   useEffect(() => {
@@ -321,6 +326,8 @@ export default function HelpDirectory({ management = false }) {
                   key={name}
                   aria-pressed={isActive}
                   className={`help-shortcut ${colorClass}${isActive ? " is-active" : ""}`}
+                  onMouseEnter={() => shortcutIconRefs.current[name]?.startAnimation?.()}
+                  onMouseLeave={() => shortcutIconRefs.current[name]?.stopAnimation?.()}
                   onClick={() => {
                     if (selectedId)
                       setCategory(
@@ -332,7 +339,7 @@ export default function HelpDirectory({ management = false }) {
                   }}
                 >
                   <span className="help-shortcut-icon-wrap">
-                    <Icon size={22} />
+                    <Icon ref={(icon) => { shortcutIconRefs.current[name] = icon; }} size={22} />
                   </span>
                   <strong className="help-shortcut-name">{name}</strong>
                   <span className="help-shortcut-desc">{desc}</span>
