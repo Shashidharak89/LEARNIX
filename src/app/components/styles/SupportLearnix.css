@@ -16,10 +16,10 @@
   gap: clamp(24px, 4vw, 58px);
   padding: clamp(18px, 3vw, 34px);
   border: 0;
-  border-radius: 36px;
-  background: #eaf4ff;
+  border-radius: 0;
+  background: #fff;
   color: var(--lx-ink);
-  box-shadow: 0 8px 0 #d8e9fc, 0 18px 36px #164a9214;
+  box-shadow: none;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   text-align: left;
   animation: lx-bubble-enter 540ms var(--lx-ease) both;
@@ -40,108 +40,119 @@
   padding: 8px clamp(0px, 1.6vw, 20px);
 }
 
+/* A white, open layout. Color exists only on the artwork and controls. */
 .lx-give-brand {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-  margin-bottom: 17px;
+  margin: 0 0 4px;
 }
 
 .lx-give-scene {
   position: relative;
-  width: 115px;
-  height: 100px;
-  flex: none;
-  perspective: 480px;
+  width: min(100%, 320px);
+  height: auto;
+  aspect-ratio: 320 / 230;
+  margin: 0 auto;
+  perspective: 650px;
   isolation: isolate;
+  overflow: visible;
+  pointer-events: none;
 }
 
-.lx-give-emblem {
+.lx-give-art-glow {
   position: absolute;
-  left: 16px;
-  top: 8px;
+  inset: 23% 18%;
+  background: #d7eaff;
+  opacity: .64;
+  border-radius: 50%;
+  filter: blur(29px);
+}
+
+.lx-give-ground {
+  position: absolute;
+  left: 32%;
+  right: 32%;
+  bottom: 12%;
+  height: 12%;
+  border-radius: 50%;
+  background: #254b851f;
+  filter: blur(13px);
+}
+
+.lx-give-heart3d {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 39%;
+  aspect-ratio: 120 / 112;
+  margin-left: -19.5%;
+  margin-top: -18.2%;
+  transform-style: preserve-3d;
+  transform: rotateX(9deg) rotateY(-14deg) rotateZ(-8deg);
+  z-index: 2;
+}
+
+.lx-give-heart-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translateZ(calc((var(--layer) - 4) * 2.4px));
+}
+
+.lx-give-heart-layer:last-child {
+  filter: drop-shadow(0 3px 2px #c38d1233);
+}
+
+.lx-give-piece {
+  position: absolute;
+  top: var(--oy);
+  left: var(--ox);
+  width: var(--size);
+  height: var(--size);
+  margin-left: calc(var(--size) / -2);
+  margin-top: calc(var(--size) / -2);
+  z-index: 3;
+  transform-style: preserve-3d;
+}
+
+.lx-give-piece-face {
   display: grid;
   place-items: center;
-  width: 83px;
-  height: 78px;
-  border-radius: 32px;
-  background: var(--lx-yellow);
-  color: #074cbf;
-  box-shadow: 0 8px 0 #c99813, 0 15px 19px #80620e36, inset 0 4px 0 #fff2a0, inset 0 -3px 0 #f2c630;
-  transform: rotate(-9deg) rotateX(12deg) rotateY(-15deg);
-  transition: transform 550ms var(--lx-spring);
-}
-
-.lx-give-emblem>svg {
-  filter: drop-shadow(0 4px 0 #063b9b);
-  transition: transform 550ms var(--lx-spring);
-}
-
-.lx-give-orb {
-  position: absolute;
-  display: block;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  transition: transform 550ms var(--lx-spring);
-}
-
-.lx-give-orb-blue {
-  width: 28px;
-  height: 28px;
-  left: 0;
-  bottom: 7px;
-  background: #3092ff;
-  box-shadow: inset 0 3px 0 #83c2ff, 0 4px 0 #1962c7, 0 7px 10px #0759df29;
-}
-
-.lx-give-orb-yellow {
-  width: 12px;
-  height: 12px;
-  right: 1px;
-  bottom: 6px;
-  background: #ffdb42;
-  box-shadow: inset 0 2px 0 #fff0a3, 0 3px 0 #d5a520;
-}
-
-.lx-give-orb-white {
-  width: 15px;
-  height: 15px;
-  left: 1px;
-  top: 5px;
-  background: #fff;
-  box-shadow: 0 3px 0 #cfdef1;
-}
-
-.lx-give-sparkle {
-  position: absolute;
-  right: 0;
-  top: 0;
-  display: grid;
-  place-items: center;
-  width: 37px;
-  height: 37px;
-  border-radius: 50%;
-  background: var(--lx-blue);
+  transform: rotate(var(--rest-tilt));
+  background: #1876ee;
   color: #fff;
-  box-shadow: inset 0 3px 0 #4586f6, 0 5px 0 #0344b4, 0 8px 14px #0759df33;
-  transition: transform 550ms var(--lx-spring);
+  box-shadow: inset 2px 3px 5px #ffffff7a, inset -3px -4px 5px #003b9c60, 0 4px 0 #0344b4, 0 9px 15px #0759df2b;
+}
+
+.lx-give-piece-yellow .lx-give-piece-face {
+  background: #ffdb42;
+  color: #16345f;
+  box-shadow: inset 2px 3px 5px #ffffff9c, inset -3px -4px 5px #c88e124d, 0 4px 0 #c99813, 0 9px 15px #bb8e2426;
+}
+
+.lx-give-piece-book .lx-give-piece-face,
+.lx-give-piece-star .lx-give-piece-face {
+  border-radius: 35%;
 }
 
 .lx-give-tag {
   display: inline-block;
-  padding: 9px 13px;
-  background: #fff;
-  color: #0648ae;
+  padding: 7px 12px;
+  background: #fff2bd;
+  color: #624500;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
-  box-shadow: 0 3px 0 #d3e5fa;
+  margin-bottom: 13px;
 }
 
 .lx-give .lx-give-title {
   margin: 0 0 13px;
   color: var(--lx-ink);
-  font-size: clamp(32px, 4vw, 49px);
+  font-size: clamp(32px, 3.7vw, 46px);
   font-weight: 780;
   line-height: 1.08;
   letter-spacing: -.045em;
@@ -153,10 +164,10 @@
 
 .lx-give .lx-give-description {
   margin: 0;
-  max-width: 365px;
+  max-width: 400px;
   color: var(--lx-muted);
   font-size: 15px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .lx-give-note {
@@ -176,11 +187,11 @@
 
 .lx-give-form {
   width: 100%;
-  padding: clamp(16px, 2.2vw, 25px);
-  background: #fff;
+  padding: clamp(10px, 2.2vw, 25px);
+  background: transparent;
   border: 0;
-  border-radius: 29px;
-  box-shadow: 0 6px 0 #ccdef5, 0 14px 28px #1749811a;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .lx-give-form fieldset {
@@ -446,28 +457,19 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lx-give-scene:hover .lx-give-emblem {
-    transform: translateY(-5px) rotate(4deg) rotateX(-9deg) rotateY(14deg);
+
+  /* Native custom cursors preserve exact hit testing and never cover the controls. */
+  .lx-give {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4 3L24 15L14 17L9 27Z' fill='%230759df' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='7' r='4' fill='%23ffdb42' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E") 4 3, auto;
   }
 
-  .lx-give-scene:hover .lx-give-emblem>svg {
-    transform: scale(1.13) rotate(-5deg);
+  .lx-give button:enabled {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M11 15V5a3 3 0 0 1 6 0v8l2-1 3 1 3 2v7c0 5-3 8-8 8h-2c-3 0-5-2-7-5l-4-7a3 3 0 0 1 5-3l2 2Z' fill='%23ffdb42' stroke='%230759df' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E") 14 3, pointer;
   }
 
-  .lx-give-scene:hover .lx-give-sparkle {
-    transform: translate(4px, -6px) rotate(15deg) scale(1.1);
-  }
-
-  .lx-give-scene:hover .lx-give-orb-blue {
-    transform: translate(-5px, -4px);
-  }
-
-  .lx-give-scene:hover .lx-give-orb-yellow {
-    transform: translate(5px, -5px);
-  }
-
-  .lx-give-scene:hover .lx-give-orb-white {
-    transform: translate(-3px, -5px);
+  .lx-give input,
+  .lx-give-amount {
+    cursor: text;
   }
 
   .lx-give-pill:enabled:hover {
@@ -553,19 +555,16 @@
 
 @media (max-width: 480px) {
   .lx-give {
-    border-radius: 29px;
-    padding: 15px;
-    gap: 18px;
+    padding: 12px 4px 22px;
+    gap: 22px;
   }
 
   .lx-give-form {
-    border-radius: 24px;
-    padding: 16px;
+    padding: 0;
   }
 
   .lx-give-brand {
-    gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 4px;
   }
 
   .lx-give .lx-give-title {
@@ -604,12 +603,22 @@
   .lx-give .lx-give-pill,
   .lx-give .lx-give-submit,
   .lx-give .lx-give-amount,
-  .lx-give .lx-give-orb,
-  .lx-give .lx-give-emblem,
-  .lx-give .lx-give-emblem>svg,
-  .lx-give .lx-give-sparkle,
+  .lx-give .lx-give-piece,
   .lx-give .lx-give-arrow,
   .lx-give .lx-give-button-heart {
     transform: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+
+  .lx-give-pill,
+  .lx-give-amount,
+  .lx-give-submit {
+    outline: 1px solid ButtonText;
+  }
+
+  .lx-give-pill[aria-pressed="true"] {
+    outline: 3px solid Highlight;
   }
 }
