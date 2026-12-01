@@ -152,7 +152,7 @@ export default function AdminRouteVisitTrends() {
       <div className="artv-route-controls">
         <label className="artv-random-toggle"><input type="checkbox" checked={autoRandom} onChange={(event) => setRandomSelection(event.target.checked)} /><span className="artv-switch" aria-hidden="true" /><span>Auto-select {RANDOM_ROUTE_COUNT} random routes</span></label>
         <div className="artv-route-picker" ref={routePickerRef}>
-          <button type="button" className="artv-route-trigger" aria-haspopup="listbox" aria-expanded={routesOpen} onClick={() => setRoutesOpen((open) => !open)} disabled={loading || availableRoutes.length === 0}>
+          <button type="button" className="artv-route-trigger" aria-haspopup="listbox" aria-expanded={routesOpen} onClick={() => setRoutesOpen((open) => !open)} disabled={autoRandom || loading || availableRoutes.length === 0} title={autoRandom ? "Turn off auto-select to choose routes" : undefined}>
             <FiActivity size={15} /><span>{selectedRoutes.length ? `${selectedRoutes.length} route${selectedRoutes.length === 1 ? "" : "s"} selected` : "Select routes"}</span><FiChevronDown size={15} className={routesOpen ? "is-open" : ""} />
           </button>
           {routesOpen && <div className="artv-route-menu" role="listbox" aria-label="Select routes to graph" aria-multiselectable="true">
