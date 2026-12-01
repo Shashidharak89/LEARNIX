@@ -538,7 +538,7 @@ export default function SMDirectoryNode({
                             border: expanded ? "1.5px solid #7dd3fc" : "1px solid #e0f2fe",
                             borderRadius: "14px",
                             transition: "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-                            fontWeight: expanded ? "600" : "500", color: "#1e293b",
+                            fontWeight: expanded ? "700" : "650", color: "#1e293b",
                             boxShadow: expanded ? "0 4px 16px rgba(14, 165, 233, 0.12)" : "0 2px 6px rgba(15, 23, 42, 0.02)",
                             fontSize: "15px"
                         }}
