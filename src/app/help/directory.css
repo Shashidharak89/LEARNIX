@@ -590,6 +590,15 @@
 .help-editor input:not([type=file]), .help-editor textarea, .help-editor select { width: 100%; min-height: 44px; padding: 11px 14px; border: 1px solid #dbe3ed; border-radius: 14px; background: #f8fafc; color: #0f172a; font: inherit; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
 .help-editor textarea { min-height: 96px; resize: vertical; }
 .help-editor input:focus, .help-editor textarea:focus, .help-editor select:focus { outline: 0; border-color: #60a5fa; background: #fff; box-shadow: 0 0 0 4px rgba(59,130,246,.13); }
+.help-editor-category-field { position: relative; display: grid; gap: 7px; }
+.help-editor-category-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid #dbe3ed; border-radius: 14px; background: #f8fafc; color: #334155; text-align: left; font: inherit; font-size: .86rem; cursor: pointer; transition: border-color .18s ease,box-shadow .18s ease,background .18s ease; }
+.help-editor-category-trigger:hover,.help-editor-category-trigger.is-open { border-color: #60a5fa; background: #fff; box-shadow: 0 0 0 3px rgba(59,130,246,.1); }
+.help-editor-category-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.help-editor-category-trigger svg { flex: 0 0 auto; color: #64748b; transition: transform .18s ease; }
+.help-editor-category-trigger.is-open svg { transform: rotate(180deg); }
+.help-editor-category-menu { position: absolute; z-index: 8; top: calc(100% + 7px); left: 0; right: 0; display: flex; flex-direction: column; max-height: 290px; overflow: hidden; border: 1px solid #dbe3ed; border-radius: 18px; background: #fff; box-shadow: 0 16px 38px rgba(15,23,42,.16); animation: helpPickerPop .16s var(--help-ease) both; }
+.help-editor .help-editor-category-menu .help-picker-search { min-height: 36px; height: 36px; padding: 0 14px 0 36px; border-radius: 10px; font-size: .85rem; }
+.help-editor-category-menu .help-choices { min-height: 0; }
 .help-editor fieldset fieldset { display: grid; gap: 13px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 18px; background: #f8fafc; }
 .help-editor fieldset img { max-width: 220px; border-radius: 12px; }
 .help-field-optional { color: #94a3b8; font-size: .75rem; font-weight: 500; }
