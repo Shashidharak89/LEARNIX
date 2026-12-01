@@ -83,6 +83,9 @@ export const GET = async (req) => {
     const activeUsers24h = await User.countDocuments({
       lastLoginAt: { $gte: past24Hours },
     });
+    const joinedLast30Days = await User.countDocuments({
+      createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+    });
     const activeNow = await User.countDocuments({
       lastLoginAt: { $gte: new Date(Date.now() - 5 * 60 * 1000) },
     });
@@ -108,6 +111,7 @@ export const GET = async (req) => {
       users: normalized,
       total,
       activeUsers24h,
+      joinedLast30Days,
       activeNow,
       page,
       limit,

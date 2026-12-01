@@ -111,7 +111,7 @@ export default function AdminUsers() {
   const [users, setUsers]             = useState([]);
   const [total, setTotal]             = useState(0);
   const [activeUsers24h, setActiveUsers24h] = useState(0);
-  const [activeNow, setActiveNow] = useState(0);
+  const [joinedLast30Days, setJoinedLast30Days] = useState(0);
   const [page, setPage]               = useState(1);
   const [totalPages, setTotalPages]   = useState(1);
   const [loading, setLoading]         = useState(false);
@@ -200,7 +200,7 @@ export default function AdminUsers() {
       if (typeof data.activeUsers24h === "number") {
         setActiveUsers24h(data.activeUsers24h);
       }
-      if (typeof data.activeNow === "number") setActiveNow(data.activeNow);
+      if (typeof data.joinedLast30Days === "number") setJoinedLast30Days(data.joinedLast30Days);
       setPage(1);
       setTotalPages(data.totalPages || 1);
       syncUrlState(1, sortVal, searchVal);
@@ -247,7 +247,7 @@ export default function AdminUsers() {
       if (typeof data.activeUsers24h === "number") {
         setActiveUsers24h(data.activeUsers24h);
       }
-      if (typeof data.activeNow === "number") setActiveNow(data.activeNow);
+      if (typeof data.joinedLast30Days === "number") setJoinedLast30Days(data.joinedLast30Days);
       setPage(data.page || nextPage);
       setTotalPages(data.totalPages || maxPages);
       syncUrlState(data.page || nextPage, sortMode, searchQuery);
@@ -276,7 +276,6 @@ export default function AdminUsers() {
         const data = await response.json();
         if (!response.ok || cancelled) return;
 
-        if (typeof data.activeNow === "number") setActiveNow(data.activeNow);
         const lastLoginById = new Map((data.activity || []).map((item) => [item.id, item.lastLoginAt]));
         setUsers((current) => current.map((user) => (
           lastLoginById.has(String(user._id))
@@ -502,14 +501,9 @@ export default function AdminUsers() {
             </div>
           </div>
 
-          <div className="au-summary-widget au-widget-live">
-            <div className="au-widget-icon">
-              <span className="au-live-indicator" aria-hidden="true" />
-            </div>
-            <div className="au-widget-content">
-              <div className="au-widget-value">{activeNow}</div>
-              <div className="au-widget-label">Active now · live</div>
-            </div>
+          <div className="au-summary-widget au-widget-blue au-joined-widget">
+            <div className="au-widget-icon"><CalendarIcon size={20} /></div>
+            <div className="au-widget-content"><div className="au-widget-value">{joinedLast30Days}</div><div className="au-widget-label">Joined in last 30 days</div></div>
           </div>
         </section>
 
