@@ -1,0 +1,16 @@
+.artv-card { width:100%; box-sizing:border-box; margin-top:24px; padding:21px 24px 17px; border:1px solid #e4eaf2; border-radius:22px; background:linear-gradient(145deg,#fff 0%,#fbfdff 100%); box-shadow:0 8px 26px rgba(15,23,42,.045); animation:artv-enter .42s cubic-bezier(.22,1,.36,1) both; }
+.artv-header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:11px; }
+.artv-title-wrap { display:flex; align-items:center; gap:11px; min-width:0; }
+.artv-icon { display:grid; place-items:center; width:39px; height:39px; flex:0 0 39px; color:#0b74ff; border:1px solid #d5e7ff; border-radius:13px; background:#eff6ff; }
+.artv-eyebrow { margin:0 0 3px; color:#7b8798; font-size:9px; font-weight:750; letter-spacing:.12em; }
+.artv-header h2 { margin:0; color:#111827; font-size:18px; font-weight:730; letter-spacing:-.035em; }
+.artv-details-link { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; flex:0 0 auto; padding:0 11px; color:#155fc2; border:1px solid #d5e7ff; border-radius:11px; background:#f5f9ff; font-size:11px; font-weight:680; text-decoration:none; transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.artv-details-link:hover { transform:translateY(-1px); border-color:#a9ceff; background:#eaf3ff; box-shadow:0 5px 14px rgba(11,116,255,.1); }
+.artv-chart { width:100%; height:300px; }
+.artv-state { display:grid; place-items:center; min-height:220px; padding:20px; color:#111827; border:1px dashed #dce5ef; border-radius:16px; background:rgba(248,250,252,.75); font-size:13px; font-weight:600; text-align:center; }
+.artv-state.is-error { color:#991b1b; border-color:#fecaca; background:#fff7f7; }
+.artv-details-link:focus-visible { outline:3px solid rgba(11,116,255,.3); outline-offset:2px; }
+@keyframes artv-enter { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@media(max-width:640px) { .artv-card { margin-top:18px; padding:16px 13px 13px; border-radius:18px; } .artv-header { align-items:flex-start; } .artv-header h2 { font-size:16px; } .artv-details-link { min-height:34px; padding:0 9px; font-size:10px; } .artv-chart { height:260px; } }
+@media(max-width:390px) { .artv-header { flex-wrap:wrap; } .artv-details-link { margin-left:50px; } .artv-chart { height:240px; } }
+@media(prefers-reduced-motion:reduce) { .artv-card,.artv-card * { animation-duration:.01ms!important; transition-duration:.01ms!important; } }

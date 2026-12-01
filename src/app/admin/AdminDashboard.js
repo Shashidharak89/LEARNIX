@@ -21,6 +21,7 @@ import {
 import { MdAdminPanelSettings, MdOutlineSupervisorAccount } from "react-icons/md";
 import "./styles/AdminDashboard.css";
 import AdminLeaderboard from "./AdminLeaderboard";
+import AdminRouteVisitTrends from "./AdminRouteVisitTrends";
 
 // ─── Privilege config per role ────────────────────────────────────────────────
 const ROLE_CONFIG = {
@@ -242,6 +243,8 @@ export default function AdminDashboard() {
 
         {/* ── Streaks Leaderboard (Highest & Active) ── */}
         <AdminLeaderboard token={token} />
+
+        <AdminRouteVisitTrends />
 
       </main>
     </div>
