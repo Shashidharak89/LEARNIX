@@ -185,15 +185,18 @@ export function showLearnLaterToast(message = "Saved to Learn Later", type = "su
 
   const toast = document.createElement("div");
   toast.className = "learnix-ll-toast-item";
+  const toastPalette = type === "removed"
+    ? { background: "#fff7ed", border: "#fed7aa", color: "#9a3412", icon: "#ea580c", shadow: "rgba(234, 88, 12, 0.12)" }
+    : { background: "#eff6ff", border: "#bfdbfe", color: "#1e40af", icon: "#2563eb", shadow: "rgba(37, 99, 235, 0.14)" };
   toast.style.cssText = `
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 20px;
-    background: #0f172a;
-    color: #ffffff;
-    border-radius: 9999px;
-    box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.15);
+    padding: 12px 16px;
+    background: ${toastPalette.background};
+    color: ${toastPalette.color};
+    border-radius: 14px;
+    box-shadow: 0 10px 28px -8px ${toastPalette.shadow}, 0 3px 8px rgba(15, 23, 42, 0.08);
     font-size: 0.88rem;
     font-weight: 600;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -202,12 +205,12 @@ export function showLearnLaterToast(message = "Saved to Learn Later", type = "su
     opacity: 0;
     transform: translateY(18px) scale(0.96);
     transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid ${toastPalette.border};
   `;
 
   const iconSvg = type === "removed"
-    ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`
-    : `<svg width="18" height="18" viewBox="0 0 24 24" fill="#8b5cf6" stroke="#8b5cf6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`;
+    ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${toastPalette.icon}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`
+    : `<svg width="18" height="18" viewBox="0 0 24 24" fill="${toastPalette.icon}" stroke="${toastPalette.icon}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`;
 
   toast.innerHTML = `
     ${iconSvg}
