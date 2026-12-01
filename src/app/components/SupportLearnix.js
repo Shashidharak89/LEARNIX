@@ -50,7 +50,7 @@ export default function SupportLearnix() {
       const result = await post("/api/verify-payment", payload);
       setPending(null);
       setAmountInput("");
-      setNotice({ kind: "success", text: `Thank you for your ${rupees.format(result.amount / 100)} contribution! Payment reference: ${result.payment_id}.` });
+      setNotice({ kind: "success", text: `Your ${rupees.format(result.amount / 100)} contribution means a lot. Thank you for supporting Learnix!`, reference: result.payment_id });
     } catch (error) {
       setPending(payload);
       setNotice({ kind: "error", text: error.message || "Payment verification failed." });
@@ -121,19 +121,24 @@ export default function SupportLearnix() {
     <section className="lx-give" aria-labelledby={titleId}>
       <div className="lx-give-intro">
         <div className="lx-give-brand">
-          <div className="lx-give-emblem" aria-hidden="true">
-            <HeartHandshake size={32} strokeWidth={1.8} />
-            <span className="lx-give-sparkle"><Sparkles size={13} /></span>
+          <div className="lx-give-scene" aria-hidden="true">
+            <span className="lx-give-orb lx-give-orb-blue" />
+            <span className="lx-give-orb lx-give-orb-yellow" />
+            <span className="lx-give-orb lx-give-orb-white" />
+            <div className="lx-give-emblem">
+              <Heart size={47} fill="currentColor" strokeWidth={1.5} />
+            </div>
+            <span className="lx-give-sparkle"><Sparkles size={19} /></span>
           </div>
-          <span className="lx-give-tag">Built for students</span>
+          <span className="lx-give-tag">Made for students</span>
         </div>
-        <h2 id={titleId} className="lx-give-title">Support <span>Learnix.</span></h2>
-        <p className="lx-give-description">Love using Learnix? Help us make learning better for every student.</p>
-        <div className="lx-give-note"><Heart size={15} fill="currentColor" aria-hidden="true" /><span>Entirely optional. Every bit helps.</span></div>
+        <h2 id={titleId} className="lx-give-title">Love Learnix?<br /><span>Help us grow.</span></h2>
+        <p className="lx-give-description">Your support helps us build a better learning experience for students.</p>
+        <div className="lx-give-note"><HeartHandshake size={18} aria-hidden="true" /><span>Always optional. Always appreciated.</span></div>
       </div>
       <form className="lx-give-form" onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy || Boolean(pending)}>
-          <legend className="lx-give-label">Choose your contribution</legend>
+          <legend className="lx-give-label">Make a contribution</legend>
           <div className="lx-give-presets">
             {presets.map((value) => (
               <button key={value} type="button" aria-pressed={valid && amount === value * 100} className="lx-give-pill" onClick={() => selectAmount(value)}>{rupees.format(value)}</button>
@@ -155,7 +160,10 @@ export default function SupportLearnix() {
           {!busy && <ArrowRight size={18} className="lx-give-arrow" aria-hidden="true" />}
         </button>
         <div className="lx-give-secure"><ShieldCheck size={15} aria-hidden="true" /><span>Secure payments via Razorpay</span></div>
-        {notice && <div className={`lx-give-notice lx-give-notice-${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}><NoticeIcon size={18} aria-hidden="true" /><span>{notice.text}</span></div>}
+        {notice && <div className={`lx-give-notice lx-give-notice-${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>
+          <span className="lx-give-notice-icon"><NoticeIcon size={21} aria-hidden="true" /></span>
+          <span>{notice.kind === "success" && <strong>You're part of the journey!<br /></strong>}{notice.text}{notice.reference && <small className="lx-give-reference">Payment reference: {notice.reference}</small>}</span>
+        </div>}
       </form>
     </section>
   );
