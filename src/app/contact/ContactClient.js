@@ -111,7 +111,7 @@ export default function ContactClient() {
             <label><span>Email address <b>*</b></span><input required type="email" maxLength={254} name="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={update} /></label>
             <label><span>Phone number <small>Optional</small></span><input type="tel" maxLength={30} name="phone" autoComplete="tel" placeholder="+91" value={form.phone} onChange={update} /></label>
             <label><span>Your message <b>*</b></span><textarea required maxLength={3000} rows={5} name="message" placeholder="How can we help?" value={form.message} onChange={update} /></label>
-            {result && <p className={`contact-form-result is-${result.type}`} role={result.type === "error" ? "alert" : "status"}>{result.type === "success" && <CircleCheckIcon size={17} />}{result.text}</p>}
+            {result && <div className={`contact-form-result is-${result.type}`} role={result.type === "error" ? "alert" : "status"}>{result.type === "success" && <CircleCheckIcon size={17} />}{result.text}</div>}
             <button className="contact-submit" type="submit" disabled={sending}>{sending ? "Sending…" : "Send message"}<SendIcon size={17} /></button>
           </form>
         </article>
