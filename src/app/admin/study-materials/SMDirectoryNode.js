@@ -115,7 +115,7 @@ function SMNodeActions({ type, displayName, isPinned, onTogglePin, onOpen, onSha
                         <ShareIcon size={15} /> <span>Share</span>
                     </button>
                     {type === "file" && (
-                        <button type="button" className="sm-tree-menu-pin" role="menuitem" onClick={(event) => { event.stopPropagation(); setMenuOpen(false); onToggleLearnLater(event); }} disabled={learnLaterLoading}>
+                        <button type="button" className="sm-tree-menu-learn-later" role="menuitem" onClick={(event) => { event.stopPropagation(); setMenuOpen(false); onToggleLearnLater(event); }} disabled={learnLaterLoading}>
                             <BookmarkIcon size={15} fill={isSavedInLearnLater ? "#8b5cf6" : "none"} color={isSavedInLearnLater ? "#8b5cf6" : "currentColor"} />
                             <span>{isSavedInLearnLater ? "Saved in Learn Later" : "Add to Learn Later"}</span>
                         </button>

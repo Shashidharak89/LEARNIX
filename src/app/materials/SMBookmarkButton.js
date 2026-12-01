@@ -53,7 +53,7 @@ export default function SMBookmarkButton({ payload, fileName, menuItem = false, 
 
   if (menuItem) {
     return (
-      <button type="button" role="menuitem" className="sm-tree-menu-pin" onClick={handleClick} disabled={loading}>
+      <button type="button" role="menuitem" className="sm-tree-menu-learn-later" onClick={handleClick} disabled={loading}>
         <BookmarkIcon size={15} fill={isSaved ? "#8b5cf6" : "none"} color={isSaved ? "#8b5cf6" : "currentColor"} />
         <span>{isSaved ? "Saved in Learn Later" : "Add to Learn Later"}</span>
       </button>

@@ -718,6 +718,7 @@
 
 .sm-tree-node-menu button:hover { color: #0b74ff; background: #eff6ff; }
 .sm-tree-node-menu .sm-tree-menu-pin { display: none; }
+.sm-tree-node-menu .sm-tree-menu-learn-later { display: flex; }
 .sm-file-actions { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
 .sm-tree-file-download-btn { border: 0 !important; color: #2563eb !important; }
 .sm-tree-file-download-btn:hover { background: #eff6ff !important; color: #1d4ed8 !important; }
