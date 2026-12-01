@@ -2,13 +2,16 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { MdEmail } from "react-icons/md";
+import { MdPhone, MdLocationOn, MdEmail } from "react-icons/md";
 import { FaInstagram, FaHeart } from "react-icons/fa";
 import "./styles/Footer.css";
 
 export default function Footer() {
   const pathname = usePathname();
+  const [profileDismissed, setProfileDismissed] = useState(false);
 
   // Hide main footer on dedicated coding environments
   if (pathname?.startsWith("/learnix-code") || pathname?.startsWith("/test")) {
@@ -94,14 +97,18 @@ export default function Footer() {
           </div>
           <div className="learnix-creator">
             Made with <FaHeart className="learnix-heart-icon" /> by{" "}
-            <a 
-              href="https://shashi-k.tech" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="learnix-creator-link"
-            >
-              Shashidhara K
-            </a>
+            <span className={`learnix-developer-preview${profileDismissed ? " is-dismissed" : ""}`} onMouseEnter={() => setProfileDismissed(false)} onFocus={() => setProfileDismissed(false)} onKeyDown={(event) => { if (event.key === "Escape") setProfileDismissed(true); }}>
+              <Link href="/developer-profile" className="learnix-creator-link">Shashidhara K</Link>
+              <span className="learnix-developer-card" role="group" aria-label="About Shashidhara K">
+                <span className="learnix-developer-heading"><Image src="/profile-shash-.jpeg" alt="Shashidhara K" width={58} height={58} /><span><strong>Shashidhara K</strong><span>Developer behind Learnix</span></span></span>
+                <span className="learnix-developer-bio">Building a better place to learn.</span>
+                <a href="mailto:shashidharak334@gmail.com"><MdEmail /><span><small>EMAIL</small>shashidharak334@gmail.com</span></a>
+                <a href="tel:+917760770725"><MdPhone /><span><small>PHONE</small>+91 7760770725</span></a>
+                <a href="https://www.instagram.com/learnix_89/" target="_blank" rel="noopener noreferrer"><FaInstagram /><span><small>LEARNIX INSTAGRAM</small>@learnix_89</span></a>
+                <span className="learnix-developer-address"><MdLocationOn /><span><small>BASED IN</small>Belthangady 574214, Mangalore,<br />Karnataka, India</span></span>
+                <a className="learnix-developer-view" href="https://shashi-k.tech/" target="_blank" rel="noopener noreferrer">Visit my portfolio <span aria-hidden="true">↗</span></a>
+              </span>
+            </span>
           </div>
         </div>
       </div>
