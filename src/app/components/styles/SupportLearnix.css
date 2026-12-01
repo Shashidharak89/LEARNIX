@@ -1,11 +1,11 @@
 .lx-support {
   box-sizing: border-box;
-  width: min(92%, 1100px);
+  width: min(90%, 1200px);
   margin: 24px auto 0;
-  padding: clamp(20px, 4vw, 36px);
+  padding: clamp(16px, 2.5vw, 26px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 22px 36px;
+  gap: 16px 28px;
   align-items: center;
   text-align: left;
   color: #17243a;
@@ -42,30 +42,31 @@
 }
 
 .lx-support-form fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
-.lx-support-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.lx-support-amounts label:last-child { grid-column: 1 / -1; }
-.lx-support-amounts span {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 5px;
+.lx-support-amounts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.lx-support-amounts button {
+  min-height: 36px;
+  padding: 4px;
   border: 1px solid #d4e1ef;
-  border-radius: 12px;
+  border-radius: 11px;
   background: #fff;
-  font-weight: 600;
+  color: #17243a;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 650;
   cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
 }
-.lx-support-amounts input:checked + span { border-color: #2875bd; background: #e2f1ff; color: #17538e; }
-.lx-support-amounts label:hover span { border-color: #2875bd; }
-.lx-support-amounts input:focus-visible + span,
+.lx-support-amounts button[aria-pressed="true"] { border-color: #2875bd; background: #e2f1ff; color: #17538e; }
+.lx-support-amounts button:enabled:hover { border-color: #2875bd; }
 .lx-support button:focus-visible,
 .lx-support-custom input:focus-visible { outline: 2px solid #246bb0; outline-offset: 3px; }
 .lx-support-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.lx-support-custom { display: grid; gap: 5px; margin-top: 10px; font-size: 13px; }
+.lx-support-custom { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 13px; }
+.lx-support-custom small { grid-column: 1 / -1; color: #a12727; }
 .lx-support-custom input {
   width: 100%;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 40px;
   border: 1px solid #adc6df;
   border-radius: 10px;
   padding: 8px 12px;
@@ -93,7 +94,16 @@
 .lx-support .lx-support-notice { margin-top: 10px; overflow-wrap: anywhere; }
 .lx-support-notice.is-error { color: #a12727; }
 .lx-support-notice.is-success { color: #176546; }
-.lx-support .lx-support-footer { grid-column: 1 / -1; border-top: 1px solid #dce9f5; padding-top: 14px; text-align: center; font-size: 13px; }
+@media (max-width: 860px) {
+  .lx-support { width: 92%; }
+}
 @media (max-width: 680px) {
   .lx-support { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 420px) {
+  .lx-support-amounts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (pointer: coarse) {
+  .lx-support-amounts button { min-height: 44px; }
 }

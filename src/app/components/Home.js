@@ -40,8 +40,11 @@ export default function Home() {
       <section className="learnix-home-nav-cards-wrapper" style={{ padding: "40px 16px 20px 16px", width: "100%", boxSizing: "border-box", position: "relative", zIndex: 60, overflow: "visible" }}>
         <WorkspaceNavCards loggedIn={loggedIn} />
       </section>
-
+      <br />
+      <br />
+      <br />
       <SupportLearnix />
+      <br />
 
       {/* Secondary Content */}
       <section className="learnix-hero-secondary">
@@ -62,10 +65,10 @@ export default function Home() {
             <br />
             <br />
             <RandomQuote />
-            <br/>
-            <br/>
-            <br/>
-            <br/>
+            <br />
+            <br />
+            <br />
+            <br />
             {/* <HomeGroqAskBox /> */}
             <WhatIsLearnix />
             <WhoIsLearnixFor />

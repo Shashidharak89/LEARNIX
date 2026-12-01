@@ -18,16 +18,14 @@ function post(url, body) {
 }
 
 export default function SupportLearnix() {
-  const [choice, setChoice] = useState(null);
-  const [custom, setCustom] = useState("");
+  const [amountInput, setAmountInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [pending, setPending] = useState(null);
   const locked = useRef(false);
-  const inputRef = useRef(null);
-  const amount = choice === "custom" && /^\d+(\.\d{1,2})?$/.test(custom.trim())
-    ? Math.round(Number(custom) * 100)
-    : typeof choice === "number" ? choice * 100 : 0;
+  const amount = /^\d+(\.\d{1,2})?$/.test(amountInput.trim())
+    ? Math.round(Number(amountInput) * 100)
+    : 0;
   const valid = Number.isSafeInteger(amount) && amount >= 100;
 
   function unlock() {
@@ -40,8 +38,7 @@ export default function SupportLearnix() {
     try {
       const result = await post("/api/verify-payment", payload);
       setPending(null);
-      setChoice(null);
-      setCustom("");
+      setAmountInput("");
       setNotice({
         kind: "success",
         text: `Thank you! Your ${rupees.format(result.amount / 100)} contribution was received. Payment reference: ${result.payment_id}.`,
@@ -116,7 +113,7 @@ export default function SupportLearnix() {
         <span className="lx-support-icon"><FiHeart aria-hidden="true" /></span>
         <div>
           <h2 id="lx-support-title">Support Learnix 💛</h2>
-          <p>Enjoying Learnix? Your contribution helps us improve the platform and build a better learning experience for students.</p>
+          <p>Help us improve Learnix for students.</p>
           <span className="lx-support-voluntary">100% voluntary</span>
         </div>
       </div>
@@ -124,23 +121,20 @@ export default function SupportLearnix() {
         <fieldset disabled={busy || Boolean(pending)}>
           <legend className="lx-support-sr">Contribution amount</legend>
           <div className="lx-support-amounts">
-            {[...presets, "custom"].map((value) => (
-              <label key={value}>
-                <input className="lx-support-sr" type="radio" name="contribution-amount" checked={choice === value}
-                  onChange={() => setChoice(value)}
-                  onClick={() => { if (value === "custom") window.requestAnimationFrame(() => inputRef.current?.focus()); }} />
-                <span>{value === "custom" ? "Custom amount" : rupees.format(value)}</span>
-              </label>
+            {presets.map((value) => (
+              <button key={value} type="button" aria-pressed={valid && amount === value * 100}
+                onClick={() => setAmountInput(String(value))}>
+                {rupees.format(value)}
+              </button>
             ))}
           </div>
-          {choice === "custom" && (
-            <label className="lx-support-custom">
-              <span>Amount in rupees</span>
-              <input ref={inputRef} inputMode="decimal" placeholder="Minimum ₹1" value={custom}
-                onChange={(event) => setCustom(event.target.value)} aria-invalid={Boolean(custom) && !valid} />
-              {custom && !valid && <small>Enter at least ₹1 with up to two decimal places.</small>}
-            </label>
-          )}
+          <label className="lx-support-custom">
+            <span>Amount (₹)</span>
+            <input inputMode="decimal" placeholder="Minimum ₹1" value={amountInput}
+              onChange={(event) => setAmountInput(event.target.value)}
+              aria-invalid={Boolean(amountInput) && !valid} />
+            {amountInput && !valid && <small>Enter at least ₹1 with up to two decimal places.</small>}
+          </label>
         </fieldset>
         <button className="lx-support-pay" disabled={busy || (!pending && !valid)} type="submit">
           <FiHeart aria-hidden="true" />
@@ -149,7 +143,6 @@ export default function SupportLearnix() {
         <small className="lx-support-secure"><FiLock aria-hidden="true" /> Secure payments via Razorpay</small>
         {notice && <p className={`lx-support-notice is-${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>}
       </form>
-      <p className="lx-support-footer">Every contribution matters. Thank you for being part of Learnix.</p>
     </section>
   );
 }
