@@ -15,6 +15,7 @@ import {
   FiCreditCard,
   FiActivity,
   FiSmartphone,
+  FiMail,
   FiArrowUpRight,
 } from "react-icons/fi";
 import { MdAdminPanelSettings, MdOutlineSupervisorAccount } from "react-icons/md";
@@ -57,6 +58,12 @@ const ADMIN_NAV_ITEMS = [
     title: "Feedbacks",
     icon: <FiMessageCircle size={20} />,
     colorTheme: "pink",
+  },
+  {
+    href: "/admin/contact",
+    title: "Contact Page",
+    icon: <FiMail size={20} />,
+    colorTheme: "sky",
   },
   {
     href: "/admin/updates",

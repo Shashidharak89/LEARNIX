@@ -79,7 +79,7 @@ export default function Footer() {
             <li><Link href="/shipping-delivery">Shipping &amp; Delivery</Link></li>
             <li><Link href="/help">Help / FAQ</Link></li>
             <li><Link href="/report-content">Report Content</Link></li>
-            <li><a href="mailto:learnixp@gmail.com">Contact</a></li>
+            <li><Link href="/contact">Contact</Link></li>
           </ul>
         </div>
 
