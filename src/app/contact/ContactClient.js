@@ -35,18 +35,20 @@ function safeExternalUrl(value) {
 }
 
 export default function ContactClient() {
-  const [contact, setContact] = useState(EMPTY_CONTACT);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "", website: "" });
-  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    fetch("/api/contact", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((data) => { if (data.contact) setContact({ ...EMPTY_CONTACT, ...data.contact }); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch("/api/auth/verify-token", { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        const email = String(data?.user?.email || "").trim();
+        if (email) setForm((current) => current.email ? current : { ...current, email });
+      })
+      .catch(() => {});
   }, []);
 
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -55,15 +57,10 @@ export default function ContactClient() {
     setSending(true);
     setResult(null);
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not send your message.");
-      setResult({ type: "success", text: data.message || "Your message has been sent." });
-      setForm({ name: "", email: "", phone: "", message: "", website: "" });
+      const subject = `Learnix contact message from ${form.name.trim()}`;
+      const body = [`Name: ${form.name.trim()}`, `Email: ${form.email.trim()}`, form.phone.trim() ? `Phone: ${form.phone.trim()}` : "", "", form.message.trim()].filter((line) => line !== undefined).join("\n");
+      window.location.href = `mailto:${EMPTY_CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      setResult({ type: "success", text: "Your email app should open with this message ready to send. If it doesn’t, email us directly at learnixp@gmail.com." });
     } catch (error) {
       setResult({ type: "error", text: error.message });
     } finally {
@@ -72,10 +69,10 @@ export default function ContactClient() {
   };
 
   const socials = [
-    ["Instagram", InstagramIcon, safeExternalUrl(contact.instagram)],
-    ["GitHub", GithubIcon, safeExternalUrl(contact.github)],
-    ["LinkedIn", LinkedinIcon, safeExternalUrl(contact.linkedin)],
-    ["Website", GlobeIcon, safeExternalUrl(contact.website)],
+    ["Instagram", InstagramIcon, safeExternalUrl(EMPTY_CONTACT.instagram)],
+    ["GitHub", GithubIcon, safeExternalUrl(EMPTY_CONTACT.github)],
+    ["LinkedIn", LinkedinIcon, safeExternalUrl(EMPTY_CONTACT.linkedin)],
+    ["Website", GlobeIcon, safeExternalUrl(EMPTY_CONTACT.website)],
   ].filter(([, , href]) => href);
 
   return (
@@ -90,23 +87,21 @@ export default function ContactClient() {
         <article className="contact-card contact-info-card">
           <div className="contact-card-heading">
             <span className="contact-kicker">WE’RE HERE TO HELP</span>
-            <h2>{contact.headline}</h2>
-            <p>{contact.intro}</p>
+            <h2>{EMPTY_CONTACT.headline}</h2>
+            <p>{EMPTY_CONTACT.intro}</p>
           </div>
           <div className="contact-details">
-            <ContactDetail Icon={MailIcon} label="EMAIL" value={contact.email} href={`mailto:${contact.email}`} />
-            <ContactDetail Icon={PhoneIcon} label="PHONE" value={contact.phone} href={contact.phone ? `tel:${contact.phone.replace(/[^+\d]/g, "")}` : ""} />
-            <ContactDetail Icon={MapPinIcon} label="LOCATION" value={contact.location} />
+            <ContactDetail Icon={MailIcon} label="EMAIL" value={EMPTY_CONTACT.email} href={`mailto:${EMPTY_CONTACT.email}`} />
+            <ContactDetail Icon={PhoneIcon} label="PHONE" value={EMPTY_CONTACT.phone} href={`tel:${EMPTY_CONTACT.phone.replace(/[^+\d]/g, "")}`} />
+            <ContactDetail Icon={MapPinIcon} label="LOCATION" value={EMPTY_CONTACT.location} />
           </div>
           {socials.length > 0 && <div className="contact-socials"><h3>Connect with Learnix</h3><div>{socials.map(([label, Icon, href]) => <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} title={label}><Icon size={18} /></a>)}</div></div>}
-          {loading && <span className="contact-loading-note">Loading contact details…</span>}
         </article>
 
         <article className="contact-card contact-form-card">
           <span className="contact-kicker">SEND A NOTE</span>
           <h2>Send a message</h2>
           <form onSubmit={submit}>
-            <label className="contact-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" name="website" value={form.website} onChange={update} /></label>
             <label><span>Full name <b>*</b></span><input required maxLength={100} name="name" autoComplete="name" placeholder="Your name" value={form.name} onChange={update} /></label>
             <label><span>Email address <b>*</b></span><input required type="email" maxLength={254} name="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={update} /></label>
             <label><span>Phone number <small>Optional</small></span><input type="tel" maxLength={30} name="phone" autoComplete="tel" placeholder="+91" value={form.phone} onChange={update} /></label>

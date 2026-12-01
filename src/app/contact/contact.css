@@ -37,7 +37,6 @@
 .contact-form-result { display:flex; align-items:flex-start; gap:8px; margin:0; padding:11px 13px; border:1px solid; border-radius:13px; font-size:13px; line-height:1.45; }
 .contact-form-result.is-success { color:#166534; border-color:#bbf7d0; background:#f0fdf4; }
 .contact-form-result.is-error { color:#b91c1c; border-color:#fecaca; background:#fef2f2; }
-.contact-honeypot { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
 .contact-loading-note { margin-top:12px; color:#94a3b8; font-size:11px; }
 @media(max-width:760px) { .contact-page { width:min(100% - 28px,600px); padding:40px 0 56px; } .contact-hero { margin-bottom:25px; } .contact-hero p { font-size:14px; } .contact-grid { grid-template-columns:1fr; gap:16px; } .contact-card { border-radius:23px; } .contact-details { gap:19px; margin:25px 0 24px; } }
 @media(max-width:420px) { .contact-page { width:calc(100% - 22px); padding-top:30px; } .contact-card { padding:22px 18px; border-radius:20px; } .contact-hero h1 { font-size:34px; } .contact-form-card form { gap:13px; } .contact-form-card input,.contact-form-card textarea { padding:12px; } }
