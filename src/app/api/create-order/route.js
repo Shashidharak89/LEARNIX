@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { createContribution } from "@/lib/contributions";
 import Razorpay from "razorpay";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 
@@ -28,17 +29,23 @@ function getOrderError(error) {
 }
 
 export async function POST(req) {
+  let isContribution = false;
   try {
+    const body = await req.json().catch(() => ({}));
+    isContribution = body?.purpose === "contribution";
+    const amount = Number(body?.amount);
+    if (!Number.isSafeInteger(amount) || amount < 100) {
+      return NextResponse.json({ error: "Amount must be at least 100 paise (₹1.00)." }, { status: 400 });
+    }
+
+    if (isContribution) {
+      return await createContribution(req, amount, razorpayClient());
+    }
+
     const user = await resolveAuthenticatedUser(req);
     if (!user) return NextResponse.json({ error: "Please sign in to create a payment." }, { status: 401 });
     if (!["admin", "superadmin"].includes(String(user.role || "").toLowerCase())) {
       return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
-    }
-
-    const body = await req.json().catch(() => ({}));
-    const amount = Number(body.amount);
-    if (!Number.isSafeInteger(amount) || amount < 100) {
-      return NextResponse.json({ error: "Amount must be at least 100 paise (₹1.00)." }, { status: 400 });
     }
 
     const receipt = `lx_${randomUUID()}`;
@@ -64,6 +71,6 @@ export async function POST(req) {
       code: error?.error?.code || null,
       description: error?.error?.description || error.message,
     });
-    return NextResponse.json({ error: getOrderError(error) }, { status: 500 });
+    return NextResponse.json({ error: isContribution ? "Could not start checkout. Please try again." : getOrderError(error) }, { status: 500 });
   }
 }

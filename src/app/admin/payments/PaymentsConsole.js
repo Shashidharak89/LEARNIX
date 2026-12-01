@@ -3,34 +3,8 @@
 import { useState } from "react";
 import { FiAlertCircle, FiCheckCircle, FiCreditCard, FiExternalLink, FiLock, FiShield } from "react-icons/fi";
 import { authFetch } from "@/lib/clientAuth";
+import { loadRazorpayCheckout, readResponse } from "@/lib/razorpayCheckout";
 import "./payments.css";
-
-let razorpayScriptPromise;
-
-function loadRazorpayCheckout() {
-  if (typeof window === "undefined") return Promise.resolve(false);
-  if (window.Razorpay) return Promise.resolve(true);
-  if (razorpayScriptPromise) return razorpayScriptPromise;
-
-  razorpayScriptPromise = new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve(Boolean(window.Razorpay));
-    script.onerror = () => {
-      razorpayScriptPromise = null;
-      resolve(false);
-    };
-    document.body.appendChild(script);
-  });
-  return razorpayScriptPromise;
-}
-
-async function readResponse(response) {
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "The payment request could not be completed.");
-  return data;
-}
 
 export default function PaymentsConsole() {
   const [amount, setAmount] = useState("1.00");

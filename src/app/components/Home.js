@@ -5,6 +5,7 @@ import HeroSection from "./HeroSection";
 import HeroSearch from "./HeroSearch";
 import WorkspaceNavCards from "../workspace/WorkspaceNavCards";
 import DownloadAppBanner from "./DownloadAppBanner";
+import SupportLearnix from "./SupportLearnix";
 import LearnixCodeBanner from "./LearnixCodeBanner";
 import RandomQuote from "./home/RandomQuote";
 import WhatIsLearnix from "./home/WhatIsLearnix";
@@ -39,6 +40,8 @@ export default function Home() {
       <section className="learnix-home-nav-cards-wrapper" style={{ padding: "40px 16px 20px 16px", width: "100%", boxSizing: "border-box", position: "relative", zIndex: 60, overflow: "visible" }}>
         <WorkspaceNavCards loggedIn={loggedIn} />
       </section>
+
+      <SupportLearnix />
 
       {/* Secondary Content */}
       <section className="learnix-hero-secondary">
