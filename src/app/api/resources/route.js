@@ -3,7 +3,6 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
-import RequestMetric from "@/models/RequestMetric";
 import { buildKeywordConditions, scoreAndTagTopic, getQueryWords } from "@/lib/searchHelper";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 import { getResourceViews } from "@/lib/interactions";
@@ -224,19 +223,6 @@ export async function GET(req) {
           matchedKeywords: [],
         };
       });
-    }
-
-    // Metric tracking
-    try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      await RequestMetric.findOneAndUpdate(
-        { datetime: today },
-        { $inc: { works: 1 } },
-        { upsert: true }
-      );
-    } catch (metricErr) {
-      console.warn("Metric update skipped:", metricErr.message);
     }
 
     return NextResponse.json({

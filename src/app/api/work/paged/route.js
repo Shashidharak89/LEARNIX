@@ -3,7 +3,6 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
-import RequestMetric from "@/models/RequestMetric";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 import { getResourceViews } from "@/lib/interactions";
 
@@ -64,20 +63,6 @@ export const GET = async (req) => {
         };
       })
     );
-
-    // METRIC TRACKING
-    try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      await RequestMetric.findOneAndUpdate(
-        { datetime: today },
-        { $inc: { works: 1 } },
-        { upsert: true }
-      );
-    } catch (err) {
-      console.error("Metric update failed:", err.message);
-    }
 
     return NextResponse.json({
       topics: topicsWithDetails,
