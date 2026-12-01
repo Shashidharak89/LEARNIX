@@ -9,13 +9,16 @@ export async function GET(request) {
   try {
     const url = new URL(request.url);
     const page = Math.max(1, Number.parseInt(url.searchParams.get("page") || "1", 10) || 1);
-    const limit = Math.min(50, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "20", 10) || 20));
+    const size = Math.min(50, Math.max(1, Number.parseInt(url.searchParams.get("size") || "20", 10) || 20));
+    const search = String(url.searchParams.get("search") || "").trim().slice(0, 120);
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const filter = search ? { $or: ["name", "email", "phone", "message"].map((field) => ({ [field]: { $regex: escapedSearch, $options: "i" } })) } : {};
     const [messages, total, unread] = await Promise.all([
-      ContactMessage.find({}).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-      ContactMessage.countDocuments({}),
-      ContactMessage.countDocuments({ status: "new" }),
+      ContactMessage.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * size).limit(size).lean(),
+      ContactMessage.countDocuments(filter),
+      ContactMessage.countDocuments({ ...filter, status: "new" }),
     ]);
-    return Response.json({ success: true, messages, total, unread, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
+    return Response.json({ success: true, messages, total, unread, page, size, search, totalPages: Math.max(1, Math.ceil(total / size)) });
   } catch (error) {
     console.error("Admin contact messages could not be loaded:", error);
     return Response.json({ error: "Could not load contact messages." }, { status: 500 });

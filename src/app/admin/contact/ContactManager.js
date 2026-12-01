@@ -2,16 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/clientAuth";
-import { MailIcon, PhoneIcon, MapPinIcon, InstagramIcon, GlobeIcon } from "@animateicons/react/lucide";
+import { MailIcon, SearchIcon, XIcon, EyeIcon, EyeOffIcon, CheckIcon, RefreshCwIcon } from "@animateicons/react/lucide";
 import "./contact-admin.css";
 
-const PUBLIC_CONTACT_DETAILS = [
-  { label: "Contact email", value: "learnixp@gmail.com", Icon: MailIcon, href: "mailto:learnixp@gmail.com" },
-  { label: "Phone number", value: "+91 7760770725", Icon: PhoneIcon, href: "tel:+917760770725" },
-  { label: "Location", value: "Belthangady, Mangalore, Karnataka, India", Icon: MapPinIcon },
-  { label: "Instagram", value: "@learnix_89", Icon: InstagramIcon, href: "https://www.instagram.com/learnix_89/" },
-  { label: "Website", value: "learnix.dev", Icon: GlobeIcon, href: "https://learnix.dev" },
-];
+const PAGE_SIZE = 20;
 
 export default function ContactManager() {
   const [messages, setMessages] = useState([]);
@@ -22,12 +16,15 @@ export default function ContactManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
+  const [search, setSearch] = useState("");
+  const [expandedIds, setExpandedIds] = useState(() => new Set());
 
-  const loadMessages = useCallback(async (pageNumber = 1) => {
+  const loadMessages = useCallback(async (pageNumber = 1, searchTerm = "") => {
     setLoading(true);
     setError("");
     try {
-      const response = await authFetch(`/api/admin/contact?page=${pageNumber}&limit=20`, { cache: "no-store" });
+      const params = new window.URLSearchParams({ page: String(pageNumber), size: String(PAGE_SIZE), search: searchTerm });
+      const response = await authFetch(`/api/admin/contact?${params.toString()}`, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load contact messages.");
       setMessages(data.messages || []);
@@ -35,6 +32,7 @@ export default function ContactManager() {
       setUnread(data.unread || 0);
       setPage(data.page || pageNumber);
       setTotalPages(data.totalPages || 1);
+      setExpandedIds(new Set());
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -42,7 +40,10 @@ export default function ContactManager() {
     }
   }, []);
 
-  useEffect(() => { loadMessages(1); }, [loadMessages]);
+  useEffect(() => {
+    const timer = setTimeout(() => loadMessages(1, search.trim()), search ? 280 : 0);
+    return () => clearTimeout(timer);
+  }, [loadMessages, search]);
 
   const markRead = async (messageId) => {
     setUpdatingId(String(messageId));
@@ -65,35 +66,38 @@ export default function ContactManager() {
   };
 
   const formatDate = (value) => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const toggleExpanded = (messageId) => setExpandedIds((current) => {
+    const next = new Set(current);
+    if (next.has(String(messageId))) next.delete(String(messageId));
+    else next.add(String(messageId));
+    return next;
+  });
 
   return (
     <main className="contact-admin-page">
       <header className="contact-admin-heading">
         <span className="contact-admin-icon"><MailIcon size={22} /></span>
-        <div><p>LEARNIX ADMIN</p><h1>Contact page</h1><span>Public details and messages sent by visitors.</span></div>
+        <div><p>LEARNIX ADMIN</p><h1>Contact inbox</h1><span>Review messages sent to the Learnix team.</span></div>
       </header>
-      <section className="contact-admin-card">
-        <div className="contact-admin-card-title"><div><h2>Public contact details</h2><p>These details are currently maintained directly in the Contact page.</p></div></div>
-        <div className="contact-admin-readonly-grid">
-          {PUBLIC_CONTACT_DETAILS.map(({ label, value, Icon, href }) => <article key={label} className="contact-admin-readonly-item"><span><Icon size={17} /></span><div><small>{label}</small>{href ? <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined}>{value}</a> : <strong>{value}</strong>}</div></article>)}
-        </div>
-        <p className="contact-admin-static-note">Public details are hardcoded on the Contact page. Visitor messages are stored here for the admin team.</p>
+      <section className="contact-admin-card contact-admin-search-card">
+        <div className="contact-admin-search-heading"><div><span>MESSAGE SEARCH</span><h2>Find a message</h2></div><button type="button" className="contact-admin-refresh" onClick={() => loadMessages(page, search.trim())} disabled={loading}><RefreshCwIcon size={15} />Refresh</button></div>
+        <label className="contact-admin-searchbox"><SearchIcon size={18} /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email, phone, or message…" aria-label="Search contact messages" />{search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search"><XIcon size={16} /></button>}</label>
+        <p className="contact-admin-search-hint">Search checks sender name, email, phone number, and message content.</p>
       </section>
       <section className="contact-admin-card contact-admin-inbox">
         <div className="contact-admin-card-title">
-          <div><h2>Visitor messages</h2><p>{total} total messages · {unread} unread</p></div>
-          <button type="button" className="contact-admin-refresh" onClick={() => loadMessages(page)} disabled={loading}>Refresh</button>
+          <div><span className="contact-admin-section-eyebrow">INBOX</span><h2>Recent messages</h2><p>{total} matching · {unread} unread</p></div>
         </div>
         {error && <p className="contact-admin-error" role="alert">{error}</p>}
         {loading ? <div className="contact-admin-empty">Loading messages…</div> : messages.length ? <div className="contact-admin-inbox-list">
           {messages.map((message) => <article className={`contact-admin-inbox-message ${message.status === "read" ? "is-read" : "is-new"}`} key={message._id}>
-            <div className="contact-admin-inbox-top"><div><strong>{message.name}</strong><a href={`mailto:${message.email}`}>{message.email}</a></div><time>{formatDate(message.createdAt)}</time></div>
+            <div className="contact-admin-inbox-top"><div className="contact-admin-sender"><span className="contact-admin-avatar">{String(message.name || "?").trim().slice(0, 1).toUpperCase()}</span><div><strong>{message.name}</strong><a href={`mailto:${message.email}`}>{message.email}</a></div></div><div className="contact-admin-message-meta"><time>{formatDate(message.createdAt)}</time><span className={`contact-admin-status ${message.status === "read" ? "is-read" : "is-new"}`}>{message.status === "read" ? "Read" : "New"}</span></div></div>
             {message.phone && <a className="contact-admin-inbox-phone" href={`tel:${message.phone.replace(/[^+\d]/g, "")}`}>{message.phone}</a>}
-            <p>{message.message}</p>
-            {message.status === "new" && <button type="button" onClick={() => markRead(message._id)} disabled={updatingId === String(message._id)}>{updatingId === String(message._id) ? "Saving…" : "Mark as read"}</button>}
+            {expandedIds.has(String(message._id)) && <div className="contact-admin-message-content">{message.message}</div>}
+            <div className="contact-admin-message-actions"><button type="button" className="contact-admin-view-message" onClick={() => toggleExpanded(message._id)}>{expandedIds.has(String(message._id)) ? <><EyeOffIcon size={14} />Hide message</> : <><EyeIcon size={14} />View message</>}</button>{message.status === "new" && <button type="button" className="contact-admin-mark-read" onClick={() => markRead(message._id)} disabled={updatingId === String(message._id)}>{updatingId === String(message._id) ? "Saving…" : <><CheckIcon size={14} />Mark as read</>}</button>}</div>
           </article>)}
-          {totalPages > 1 && <div className="contact-admin-pagination"><button type="button" disabled={page <= 1 || loading} onClick={() => loadMessages(page - 1)}>Previous</button><span>Page {page} of {totalPages}</span><button type="button" disabled={page >= totalPages || loading} onClick={() => loadMessages(page + 1)}>Next</button></div>}
-        </div> : <div className="contact-admin-empty">No contact messages yet.</div>}
+          <div className="contact-admin-pagination"><button type="button" disabled={page <= 1 || loading} onClick={() => loadMessages(page - 1, search.trim())}>Previous</button><span>Page {page} of {totalPages}</span><button type="button" disabled={page >= totalPages || loading} onClick={() => loadMessages(page + 1, search.trim())}>Next</button></div>
+        </div> : <div className="contact-admin-empty">{search ? `No messages found for “${search}”.` : "No contact messages yet."}</div>}
       </section>
     </main>
   );
