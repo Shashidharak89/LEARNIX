@@ -44,7 +44,7 @@ import { isPdfFile, getPdfDownloadName, getPdfDownloadUrl, downloadPdfFile } fro
 import { formatViews, formatExactViews } from '../utils/formatViews';
 import './styles/Updates.css';
 
-function useIsLargeScreen() {
+export function useIsLargeScreen() {
   const [isLarge, setIsLarge] = useState(false);
 
   useEffect(() => {
@@ -171,19 +171,44 @@ function highlightText(text, searchQuery) {
   );
 }
 
-function UpdateCard({
+function formatExactTimestamp(iso) {
+  try {
+    const date = new Date(iso);
+    if (isNaN(date.getTime())) return iso;
+
+    const day = date.getDate();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+    const month = months[date.getMonth()];
+    const year = date.getFullYear();
+
+    let hours = date.getHours();
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+
+    return `${day} ${month} ${year}, ${hours}:${minutes} ${ampm}`;
+  } catch {
+    return iso;
+  }
+}
+
+export function UpdateCard({
   u,
   isLoggedIn = false,
   isHighlighted,
   highlightedCardRef,
   isLargeScreen,
   handleShareUpdate,
-  formatExactTimestamp,
   searchQuery = "",
   currentUserId = null,
   currentUserUsn = null,
   onOpenEdit = null,
+  onRemoveSaved = null,
+  removing = false,
+  tag = null,
 }) {
+  const isSavedCard = Boolean(onRemoveSaved);
   const router = useRouter();
   const [isFilesExpanded, setIsFilesExpanded] = useState(false);
   const [isLinksExpanded, setIsLinksExpanded] = useState(false);
@@ -194,6 +219,7 @@ function UpdateCard({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
   const [isSavedInLearnLater, setIsSavedInLearnLater] = useState(() => isItemInLearnLaterStorage('update', u._id));
+  const showSavedStyle = isSavedCard || isSavedInLearnLater;
   const menuRef = useRef(null);
   const userIconRef = useRef(null);
   const viewsIconRef = useRef(null);
@@ -217,7 +243,7 @@ function UpdateCard({
 
   useEffect(() => {
     let mounted = true;
-    if (u._id) {
+    if (u._id && !isSavedCard) {
       if (isItemInLearnLaterStorage('update', u._id)) {
         setIsSavedInLearnLater(true);
       }
@@ -236,7 +262,7 @@ function UpdateCard({
     return () => {
       mounted = false;
     };
-  }, [u._id]);
+  }, [u._id, isSavedCard]);
 
   useEffect(() => {
     const handleUpdate = (e) => {
@@ -271,6 +297,7 @@ function UpdateCard({
   const handleLearnLaterToggle = async (e) => {
     e.stopPropagation();
     setIsMenuOpen(false);
+    if (onRemoveSaved) return onRemoveSaved(e);
     const res = await toggleLearnLaterClient({
       type: "update",
       targetId: u._id,
@@ -446,6 +473,7 @@ function UpdateCard({
       ref={isHighlighted ? highlightedCardRef : null}
       className={`upd-card ${isHighlighted ? 'upd-card-highlighted' : ''} ${isMenuOpen ? 'upd-card-menu-open' : ''}`}
     >
+      {tag}
       <div className="upd-card-header">
         <Link href={`/users/${u.usn || ''}`}>
           <img
@@ -502,11 +530,12 @@ function UpdateCard({
                   className={`upd-more-btn ${isMenuOpen ? 'is-active' : ''}`}
                   title="More options"
                   aria-label="More options"
+                  aria-expanded={isMenuOpen}
                   onMouseEnter={() => moreRef.current?.startAnimation?.()}
                   onMouseLeave={() => moreRef.current?.stopAnimation?.()}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setIsMenuOpen(!isMenuOpen);
+                    setIsMenuOpen((open) => !open);
                   }}
                 >
                   <EllipsisVerticalIcon ref={moreRef} size={16} />
@@ -515,13 +544,14 @@ function UpdateCard({
                   <div className="upd-dropdown-menu">
                     <button
                       type="button"
-                      className={`upd-dropdown-item ${isSavedInLearnLater ? "upd-item-saved-active" : ""}`}
+                      className={`upd-dropdown-item ${showSavedStyle ? "upd-item-saved-active" : ""}`}
+                      disabled={removing}
                       onClick={handleLearnLaterToggle}
                       onMouseEnter={() => bookmarkRef.current?.startAnimation?.()}
                       onMouseLeave={() => bookmarkRef.current?.stopAnimation?.()}
                     >
-                      <BookmarkIcon ref={bookmarkRef} size={14} color={isSavedInLearnLater ? "#8b5cf6" : "currentColor"} className={isSavedInLearnLater ? "upd-item-saved" : ""} />
-                      <span>{isSavedInLearnLater ? "Saved in Learn Later" : "Add to Learn Later"}</span>
+                      <BookmarkIcon ref={bookmarkRef} size={14} color={showSavedStyle ? "#8b5cf6" : "currentColor"} className={showSavedStyle ? "upd-item-saved" : ""} />
+                      <span>{isSavedCard ? "Remove from Learn Later" : isSavedInLearnLater ? "Saved in Learn Later" : "Add to Learn Later"}</span>
                     </button>
                     <button
                       type="button"
@@ -1150,28 +1180,6 @@ export default function UpdatesPage({ initialUpdateId }) {
     }
   }, [sharedUpdateId, updates]);
 
-  const formatExactTimestamp = (iso) => {
-    try {
-      const date = new Date(iso);
-      if (isNaN(date.getTime())) return iso;
-
-      const day = date.getDate();
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
-      const month = months[date.getMonth()];
-      const year = date.getFullYear();
-
-      let hours = date.getHours();
-      const minutes = String(date.getMinutes()).padStart(2, '0');
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      hours = hours % 12;
-      hours = hours ? hours : 12;
-
-      return `${day} ${month} ${year}, ${hours}:${minutes} ${ampm}`;
-    } catch (e) {
-      return iso;
-    }
-  };
-
   const loadMore = () => {
     const next = pageIndex + 1;
     setPageIndex(next);
@@ -1412,7 +1420,6 @@ export default function UpdatesPage({ initialUpdateId }) {
                 highlightedCardRef={highlightedCardRef}
                 isLargeScreen={isLargeScreen}
                 handleShareUpdate={handleShareUpdate}
-                formatExactTimestamp={formatExactTimestamp}
                 searchQuery={searchQuery.trim() ? (lastFetchedQueryRef.current || keywordFromUrl || searchQuery.trim()) : ''}
                 currentUserId={currentUserId}
                 currentUserUsn={currentUserUsn}

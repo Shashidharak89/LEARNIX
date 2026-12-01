@@ -144,55 +144,7 @@
   box-shadow: 0 0 0 3px rgba(11, 116, 255, 0.12);
 }
 
-/* Update entries follow the Updates feed card and menu styling. */
-.ll-update-card{padding:19px 21px 15px;overflow:visible;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
-.ll-update-card:hover{transform:translateY(-2px);border-color:#bfdbfe;box-shadow:0 12px 28px #0b74ff12}
-.ll-update-topline{position:absolute;top:0;left:0;right:0;height:3px;background:#0b74ff;border-radius:20px 20px 0 0}
-.ll-update-header{display:flex;align-items:center;gap:11px;position:relative}
-.ll-update-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #e2e8f0;background:#f1f5f9}
-.ll-update-author{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
-.ll-update-author strong{font-size:14px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ll-update-author span{font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ll-update-header-actions{position:relative;display:flex;align-items:center;gap:8px}
-.ll-update-menu-anchor{position:relative;display:inline-flex}
-.ll-update-views{height:32px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;border-radius:8px;background:#f8fafc;border:1px solid #f1f5f9;color:#64748b;font-size:12px}
-.ll-update-ai{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;border:1px solid #e9d5ff;background:#faf5ff;color:#a855f7;font-size:22px;cursor:pointer;transition:all .2s ease}
-.ll-update-ai:hover,.ll-update-ai.is-active{background:#9333ea;color:#fff;border-color:#9333ea}
-.ll-update-visibility{padding:5px 9px;border-radius:20px;color:#047857;background:#ecfdf5;font-size:10px;font-weight:700}
-.ll-update-visibility.is-private{color:#b45309;background:#fffbeb}
-.ll-update-more{width:33px;height:33px;display:grid;place-items:center;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;color:#64748b;cursor:pointer;transition:all .16s ease}
-.ll-update-more:hover,.ll-update-more.is-active{background:#eff6ff;color:#0b74ff;border-color:#bfdbfe}
-.ll-update-menu-open{z-index:30}
-.ll-update-menu{position:absolute;right:0;top:calc(100% + 7px);z-index:50;min-width:205px;padding:6px;background:#fff;border:1px solid #e2e8f0;border-radius:13px;box-shadow:0 12px 30px #0f172a1a;animation:ll-menu-in .15s ease-out}
-.ll-update-menu button,.ll-update-menu a{width:100%;min-height:38px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:#334155;text-align:left;text-decoration:none;font:inherit;font-size:12px;cursor:pointer}
-.ll-update-menu button:hover,.ll-update-menu a:hover{background:#f1f5f9;color:#0f172a}
-.ll-update-menu button:first-child{color:#8b5cf6;background:#f5f3ff}
-.ll-update-menu .ll-update-remove-option{margin-top:3px;border-top:1px solid #f1f5f9;border-radius:0 0 8px 8px;color:#dc2626}
-.ll-update-menu .ll-update-remove-option:hover{background:#fef2f2;color:#b91c1c}
-.ll-update-body{padding:15px 0 4px}
-.ll-update-subrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
-.ll-update-timestamp{flex:none;display:inline-flex;align-items:center;gap:5px;color:#64748b;font-size:11px;font-weight:600}
-.ll-update-title{font-size:16px;font-weight:750;line-height:1.4;color:#0f172a;text-decoration:none;letter-spacing:-.2px}
-.ll-update-title:hover{color:#0b74ff}
-.ll-update-body p{margin:8px 0 0;color:#475569;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.ll-update-content{margin-top:10px;color:#334155;font-size:14px;line-height:1.7}
-.ll-update-files{border-top:1px solid #e2e8f0;margin-top:13px;padding-top:12px}
-.ll-update-files h3{font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:#64748b;margin:0 0 10px}
-.ll-update-file{min-height:60px;padding:9px 12px;display:flex;align-items:center;gap:11px;border:1px solid #cfe1ff;border-radius:16px;background:#eff6ff;margin-top:8px}
-.ll-update-file>strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#172033}
-.ll-update-file-actions{display:flex;gap:7px}
-.ll-update-file-actions button,.ll-update-file-actions a{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid #bfdbfe;background:#dbeafe;color:#1671ed;cursor:pointer;text-decoration:none}
-.ll-update-file-actions a{border-color:#fde68a;background:#fef3c7;color:#d97706}
-.ll-update-recommendations{margin-top:14px;padding:14px;border:1px solid #e9d5ff;border-radius:15px;background:#faf5ff;color:#4c1d95;font-size:13px}
-.ll-update-recommendations p{margin:8px 0 0;color:#64748b}
-.ll-update-recommendations ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.ll-update-recommendations li{display:flex;justify-content:space-between;gap:10px;color:#334155}
-.ll-update-recommendations small{color:#7c3aed}
-.ll-update-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 0 12px;color:#64748b;font-size:11px}
-.ll-update-meta span{display:inline-flex;align-items:center;gap:5px}
-@keyframes ll-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:520px){.ll-update-card{padding:17px 14px 13px}.ll-update-header{gap:8px}.ll-update-avatar{width:37px;height:37px}.ll-update-visibility{font-size:9px;padding:4px 7px}.ll-update-menu{right:0}.ll-update-meta{gap:9px}}
-@media(prefers-reduced-motion:reduce){.ll-update-card,.ll-update-more,.ll-update-menu{animation:none!important;transition:none!important}}
+.ll-update-tag { margin-bottom: 12px; }
 
 .ll-search-icon {
   position: absolute;
