@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftIcon, BookOpenIcon, ChevronRightIcon, DownloadIcon, FileTextIcon } from "@animateicons/react/lucide";
 import SMDirectoryNode from "@/app/admin/study-materials/SMDirectoryNode";
 import { useMaterialsAuthGuard } from "@/app/materials/useMaterialsAuthGuard";
-import SMBookmarkButton from "@/app/materials/SMBookmarkButton";
+import SMSharedFileMenu from "@/app/materials/SMSharedFileMenu";
 import "@/app/materials/SMViewer.css";
 
 const PARAMS = ["university", "college", "course", "semester", "batch", "subject", "file"];
@@ -174,7 +174,7 @@ export default function SMSharedMaterialsClient() {
                                     <p>Open the document or download a copy.</p>
                                 </div>
                                 <div className="sm-share-file-actions">
-                                    <SMBookmarkButton
+                                    <SMSharedFileMenu
                                         fileName={displayName(result.item, "file")}
                                         payload={{
                                             type: "study-material",
