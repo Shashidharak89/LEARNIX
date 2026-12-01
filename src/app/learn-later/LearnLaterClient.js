@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   FiSearch,
   FiX,
@@ -18,6 +19,7 @@ import {
   FiMoreVertical,
   FiShare2,
   FiBookmark,
+  FiEye,
 } from "react-icons/fi";
 import { Bookmark } from "lucide-react";
 import { authFetch } from "@/lib/clientAuth";
@@ -29,6 +31,8 @@ import {
   toggleLearnLaterClient,
 } from "@/lib/clientLearnLater";
 import "./styles/LearnLater.css";
+import ExpandableDescription from "../components/ExpandableDescription";
+import FileIcon from "../components/FileIcon";
 
 const TYPE_CONFIG = {
   resource: {
@@ -466,7 +470,11 @@ export default function LearnLaterClient() {
 
 function LearnLaterUpdateCard({ item, update, isDeleting, onRemove, onRemoveSavedUpdate, onShare, formatDate }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showAi, setShowAi] = useState(false);
+  const [recommendations, setRecommendations] = useState(null);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
   const menuRef = useRef(null);
+  const router = useRouter();
   useEffect(() => {
     if (!menuOpen) return undefined;
     const close = (event) => { if (!menuRef.current?.contains(event.target)) setMenuOpen(false); };
@@ -481,15 +489,33 @@ function LearnLaterUpdateCard({ item, update, isDeleting, onRemove, onRemoveSave
   const author = details.name || item.metadata?.userName || item.subtitle || "Learnix member";
   const avatar = details.profileUrl || item.metadata?.profileUrl || "/default-profile.png";
   const content = details.content || item.description || "";
+  const requireLogin = () => {
+    if (localStorage.getItem("token") || localStorage.getItem("usn")) return true;
+    router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+    return false;
+  };
+  const loadRecommendations = async () => {
+    if (recommendations !== null || loadingRecommendations) return;
+    setLoadingRecommendations(true);
+    try {
+      const response = await fetch("/api/ai-recommend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: [details.title || item.title, content].filter(Boolean).join(" ").slice(0, 300), limit: 5 }) });
+      const result = await response.json();
+      setRecommendations((result.results || []).filter((rec) => String(rec.resource_id || "") !== String(updateId)).slice(0, 3));
+    } catch { setRecommendations([]); }
+    finally { setLoadingRecommendations(false); }
+  };
+  const files = details.files || [];
   return <article className={`ll-card ll-update-card${menuOpen ? " ll-update-menu-open" : ""}${isDeleting ? " is-removing" : ""}`}>
     <div className="ll-update-topline" />
     <header className="ll-update-header">
       <Link href={`/users/${details.usn || item.metadata?.usn || ""}`} aria-label={`View ${author}'s profile`}><Image className="ll-update-avatar" src={avatar} alt="" width={42} height={42} unoptimized /></Link>
       <div className="ll-update-author"><strong>{author}</strong><span>{details.usn || item.subtitle || "Learnix update"}</span></div>
-      <div className="ll-update-header-actions"><span className={`ll-update-visibility ${details.visibility === "private" ? "is-private" : ""}`}>{details.visibility === "private" ? "Private" : details.visibility === "unlisted" ? "Unlisted" : "Public"}</span><button type="button" className={`ll-update-more${menuOpen ? " is-active" : ""}`} aria-label="Update options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><FiMoreVertical size={18} /></button>{menuOpen && <div className="ll-update-menu" role="menu" ref={menuRef}><button type="button" role="menuitem" onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onRemoveSavedUpdate(e, item); }}><FiBookmark size={15} /><span>Saved in Learn Later</span></button><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onShare({ ...item, ...details, _id: updateId }); }}><FiShare2 size={15} /><span>Share update</span></button><a role="menuitem" href={link} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}><FiExternalLink size={15} /><span>Open in new tab</span></a></div>}</div>
+      <div className="ll-update-header-actions"><span className="ll-update-views"><FiEye size={14} />{Number(details.views || 0).toLocaleString("en-IN")}</span><button type="button" className={`ll-update-ai${showAi ? " is-active" : ""}`} aria-label="AI suggestions" title="AI suggestions" onClick={() => { const next = !showAi; setShowAi(next); if (next) loadRecommendations(); }}><span>✧</span></button><div className="ll-update-menu-anchor"><button type="button" className={`ll-update-more${menuOpen ? " is-active" : ""}`} aria-label="Update options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><FiMoreVertical size={18} /></button>{menuOpen && <div className="ll-update-menu" role="menu" ref={menuRef}><button type="button" role="menuitem" onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onRemoveSavedUpdate(e, item); }}><FiBookmark size={15} /><span>Saved in Learn Later</span></button><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onShare({ ...item, ...details, _id: updateId }); }}><FiShare2 size={15} /><span>Share update</span></button><a role="menuitem" href={link} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}><FiExternalLink size={15} /><span>Open in new tab</span></a><button type="button" role="menuitem" className="ll-update-remove-option" onClick={(event) => { setMenuOpen(false); onRemove(event, item); }}><FiTrash2 size={15} /><span>Remove from Learn Later</span></button></div>}</div></div>
     </header>
-    <div className="ll-update-body"><Link href={link} className="ll-update-title">{details.title || item.title || "Update"}</Link>{content && <p>{content}</p>}</div>
-    <div className="ll-update-meta"><span><FiCalendar size={13} />{formatDate(details.createdAt || item.createdAt)}</span><span>{(details.files || []).length} {(details.files || []).length === 1 ? "file" : "files"}</span><span>{(details.links || []).length} {(details.links || []).length === 1 ? "link" : "links"}</span></div>
-    <footer className="ll-card-footer"><Link href={link} className="ll-action-visit" title="Open update resource"><span>Open resource</span><FiExternalLink size={13} /></Link><button type="button" className="ll-action-delete" onClick={(event) => onRemove(event, item)} disabled={isDeleting} title="Remove from Learn Later"><FiTrash2 size={14} /><span>Remove</span></button></footer>
+    <div className="ll-update-subrow"><Link href={link} className="ll-update-title">{details.title || item.title || "Update"}</Link><span className="ll-update-timestamp"><FiClock size={13} />{formatDate(details.createdAt || item.createdAt)}</span></div>
+    {content && <ExpandableDescription content={content} className="ll-update-content" maxHeight={240} />}
+    {files.length > 0 && <section className="ll-update-files"><h3>Attachments</h3>{files.map((file,index) => {const url=file.url||file;const name=file.name||url.split("/").pop();return <div className="ll-update-file" key={`${url}-${index}`}><FileIcon filename={name}/><strong title={name}>{name}</strong><span className="ll-update-file-actions"><button type="button" aria-label={`Preview ${name}`} title="Preview" onClick={() => {if(requireLogin()) window.open(`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`,"_blank","noopener,noreferrer");}}><FiEye size={16}/></button><a href={url} target="_blank" rel="noreferrer noopener" aria-label={`Download ${name}`} title="Download"><FiExternalLink size={15}/></a></span></div>})}</section>}
+    {showAi && <div className="ll-update-recommendations"><strong>AI suggestions on this update</strong>{loadingRecommendations?<p>Finding suggestions…</p>:recommendations?.length?<ul>{recommendations.map((rec,index)=><li key={rec.resource_id||index}><span>{rec.title||rec.resource_name||"Suggested resource"}</span><small>{rec.resource_type||"Resource"}</small></li>)}</ul>:<p>No suggestions available right now.</p>}</div>}
+    <div className="ll-update-meta"><span>{files.length} {files.length === 1 ? "file" : "files"}</span><span>{(details.links || []).length} {(details.links || []).length === 1 ? "link" : "links"}</span></div>
   </article>;
 }
