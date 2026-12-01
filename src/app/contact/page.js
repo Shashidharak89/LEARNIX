@@ -1,5 +1,4 @@
 import { Navbar } from "../components/Navbar";
-import Footer from "../components/Footer";
 import ContactClient from "./ContactClient";
 
 export const metadata = {
@@ -8,5 +7,5 @@ export const metadata = {
 };
 
 export default function ContactPage() {
-  return <><Navbar /><ContactClient /><Footer /></>;
+  return <><Navbar /><ContactClient /></>;
 }
