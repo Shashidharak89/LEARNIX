@@ -18,21 +18,42 @@ function shiftDate(dateId, amount) {
 
 export default function AdminRouteVisitTrends() {
   const today = useMemo(() => getLearnixDateId(), []);
-  const startDate = useMemo(() => shiftDate(today, -29), [today]);
+  const [rangeMode, setRangeMode] = useState("30");
+  const [customStart, setCustomStart] = useState(() => shiftDate(today, -29));
+  const [customEnd, setCustomEnd] = useState(today);
+  const [daysInput, setDaysInput] = useState("14");
   const [routes, setRoutes] = useState([]);
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const period = useMemo(() => {
+    if (rangeMode === "custom") return { startDate: customStart, endDate: customEnd };
+    const count = rangeMode === "days" ? Math.max(1, Math.min(365, Number(daysInput) || 1)) : Number(rangeMode);
+    return { startDate: shiftDate(today, -(count - 1)), endDate: today };
+  }, [rangeMode, customStart, customEnd, daysInput, today]);
+
   useEffect(() => {
     let active = true;
-    authFetch(`/api/admin/page-visits?startDate=${startDate}&endDate=${today}`, { cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data.success) throw new Error(data.error || "Could not load route visit trends.");
+    const rangeParams = new window.URLSearchParams({ startDate: period.startDate, endDate: period.endDate });
+    const rangeRequest = authFetch(`/api/admin/page-visits?${rangeParams.toString()}`, { cache: "no-store" });
+    const todayRequest = period.endDate === today
+      ? rangeRequest
+      : authFetch(`/api/admin/page-visits?date=${today}`, { cache: "no-store" });
+
+    Promise.all([rangeRequest, todayRequest])
+      .then(async ([rangeResponse, todayResponse]) => {
+        const [data, todayData] = await Promise.all([
+          rangeResponse.json().catch(() => ({})),
+          todayResponse === rangeResponse ? Promise.resolve(null) : todayResponse.json().catch(() => ({})),
+        ]);
+        if (!rangeResponse.ok || !data.success) throw new Error(data.error || "Could not load route visit trends.");
+        if (todayResponse !== rangeResponse && (!todayResponse.ok || !todayData.success)) throw new Error(todayData?.error || "Could not load today’s route visits.");
         if (!active) return;
 
-        const todaysVisits = data.days?.find((day) => day.date === today)?.visits || [];
+        const todaysVisits = todayResponse === rangeResponse
+          ? data.days?.find((day) => day.date === today)?.visits || []
+          : todayData?.visits || [];
         const topRoutes = todaysVisits
           .map((visit) => ({ pageurl: visit.pageurl, todayCount: Math.max(0, Number(visit.count) || 0) }))
           .filter((visit) => visit.pageurl && visit.todayCount > 0)
@@ -55,20 +76,45 @@ export default function AdminRouteVisitTrends() {
       .catch((loadError) => { if (active) setError(loadError.message || "Could not load route visit trends."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [startDate, today]);
+  }, [period.startDate, period.endDate, today]);
+
+  const rangeLabel = rangeMode === "custom"
+    ? "CUSTOM DATE RANGE"
+    : `LAST ${rangeMode === "days" ? Math.max(1, Math.min(365, Number(daysInput) || 1)) : Number(rangeMode)} DAYS`;
+  const updateRange = (update) => {
+    setLoading(true);
+    setError("");
+    update();
+  };
 
   return (
     <section className="artv-card" aria-labelledby="artv-title">
       <header className="artv-header">
         <div className="artv-title-wrap">
           <span className="artv-icon"><FiActivity size={19} /></span>
-          <div><p className="artv-eyebrow">LAST 30 DAYS</p><h2 id="artv-title">Route visit trends</h2></div>
+          <div><p className="artv-eyebrow">{rangeLabel}</p><h2 id="artv-title">Route visit trends</h2></div>
         </div>
         <Link className="artv-details-link" href="/admin/page-visits">View full details <FiArrowUpRight size={16} /></Link>
       </header>
 
+      <div className="artv-range-presets" role="group" aria-label="Visit chart date range">
+        {[["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["days", "N days"], ["custom", "Date range"]].map(([value, label]) => (
+          <button key={value} type="button" className={rangeMode === value ? "is-selected" : ""} aria-pressed={rangeMode === value} onClick={() => updateRange(() => setRangeMode(value))}>{label}</button>
+        ))}
+      </div>
+      {rangeMode === "custom" ? (
+        <div className="artv-custom-range">
+          <label>From <input type="date" value={customStart} max={customEnd || today} onChange={(event) => updateRange(() => setCustomStart(event.target.value))} /></label>
+          <label>To <input type="date" value={customEnd} min={customStart} max={today} onChange={(event) => updateRange(() => setCustomEnd(event.target.value))} /></label>
+        </div>
+      ) : rangeMode === "days" ? (
+        <label className="artv-days-field">Last <input type="number" min="1" max="365" value={daysInput} onChange={(event) => updateRange(() => setDaysInput(event.target.value))} /> days</label>
+      ) : (
+        <p className="artv-period-label">{period.startDate} – {period.endDate}</p>
+      )}
+
       {loading ? <div className="artv-state">Loading route trends…</div> : error ? <div className="artv-state is-error" role="alert">{error}</div> : routes.length === 0 ? <div className="artv-state">No routes have recorded visits today.</div> : (
-        <div className="artv-chart" role="img" aria-label={`Daily visit trends for the ${routes.length} most visited routes today over the last 30 days`}>
+        <div className="artv-chart" role="img" aria-label={`Daily visit trends for the ${routes.length} most visited routes today over ${rangeLabel.toLowerCase()}`}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 12, right: 18, left: -15, bottom: 0 }}>
               <CartesianGrid stroke="#e8edf5" strokeDasharray="4 5" vertical={false} />
