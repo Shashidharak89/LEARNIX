@@ -259,3 +259,7 @@
 .learnix-developer-card .learnix-developer-view{transition:background-color .18s,box-shadow .18s;color:#fff}
 .learnix-developer-card .learnix-developer-view:hover,.learnix-developer-card .learnix-developer-view:focus-visible{background:#982037;color:#fff;box-shadow:0 4px 12px #ba293e26}
 @media(prefers-reduced-motion:reduce){.learnix-developer-card .learnix-developer-view{transition:none}}
+
+.learnix-developer-heading a{color:inherit;text-decoration:none}
+.learnix-developer-heading>a{display:flex;flex-shrink:0;border-radius:17px}
+.learnix-developer-heading a:hover strong{color:#ba293e}
