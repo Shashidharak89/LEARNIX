@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { Navbar } from "@/app/components/Navbar";
 import SMSharedMaterialsClient from "./SMSharedMaterialsClient";
-import "./SMSharePage.css";
 
 export const metadata = {
     title: "Shared Study Materials | LEARNIX",

@@ -7,6 +7,7 @@ import SMDirectoryNode from "@/app/admin/study-materials/SMDirectoryNode";
 import { useMaterialsAuthGuard } from "@/app/materials/useMaterialsAuthGuard";
 import SMSharedFileMenu from "@/app/materials/SMSharedFileMenu";
 import "@/app/materials/SMViewer.css";
+import "./SMSharePage.css";
 
 const PARAMS = ["university", "college", "course", "semester", "batch", "subject", "file"];
 const PARAM_FOR_TYPE = Object.fromEntries(PARAMS.map((key) => [key, key]));
@@ -19,16 +20,21 @@ function displayName(item, type) {
 }
 
 export default function SMSharedMaterialsClient() {
-    const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
-    const searchKey = searchParams.toString();
+    return <SharedMaterialTree searchKey={searchParams.toString()} pathname={pathname} />;
+}
+
+export function SharedMaterialTree({ searchKey: initialSearchKey, pathname = "/materials/share", embedded = false }) {
+    const router = useRouter();
+    const [localSearchKey, setLocalSearchKey] = useState(initialSearchKey);
+    const searchKey = embedded ? localSearchKey : initialSearchKey;
+    const Container = embedded ? "div" : "main";
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const breadcrumbRef = useRef(null);
     const { requireAuth } = useMaterialsAuthGuard();
-    const signInRedirect = searchKey ? `${pathname}?${searchKey}` : pathname || "/materials/share";
 
     useEffect(() => {
         const controller = new window.AbortController();
@@ -76,7 +82,8 @@ export default function SMSharedMaterialsClient() {
         PARAMS.forEach((key) => {
             if (crumb.params[key]) params.set(key, crumb.params[key]);
         });
-        router.push(`${pathname}?${params.toString()}`);
+        if (embedded) setLocalSearchKey(params.toString());
+        else router.push(`${pathname}?${params.toString()}`);
     };
 
     const openFile = (event) => {
@@ -100,8 +107,8 @@ export default function SMSharedMaterialsClient() {
 
     if (loading) {
         return (
-            <main className="sm-share-page" aria-busy="true">
-                <header className="sm-share-title-card sm-share-title-card-skeleton">
+            <Container className={embedded ? "sm-share-page ll-material-tree" : "sm-share-page"} aria-busy="true">
+                {!embedded && <header className="sm-share-title-card sm-share-title-card-skeleton">
                     {backButton}
                     <div className="sm-share-title-card-main">
                         <div className="sm-share-skeleton sm-share-skeleton-icon" />
@@ -111,7 +118,7 @@ export default function SMSharedMaterialsClient() {
                             <div className="sm-share-skeleton sm-share-skeleton-subtitle" />
                         </div>
                     </div>
-                </header>
+                </header>}
                 <nav className="sm-share-breadcrumbs sm-share-breadcrumbs-skeleton" aria-label="Loading location">
                     <div className="sm-share-skeleton sm-share-skeleton-crumb" />
                     <div className="sm-share-skeleton sm-share-skeleton-crumb short" />
@@ -125,13 +132,13 @@ export default function SMSharedMaterialsClient() {
                         </div>
                     ))}
                 </section>
-            </main>
+            </Container>
         );
     }
 
     return (
-        <main className="sm-share-page">
-            <header className="sm-share-title-card">
+        <Container className={embedded ? "sm-share-page ll-material-tree" : "sm-share-page"}>
+            {!embedded && <header className="sm-share-title-card">
                 {backButton}
                 <div className="sm-share-title-card-main">
                     <div className="sm-share-header-icon"><BookOpenIcon size={23} /></div>
@@ -141,7 +148,7 @@ export default function SMSharedMaterialsClient() {
                         <p className="sm-share-subtitle">Browse the shared folder or open the material you need.</p>
                     </div>
                 </div>
-            </header>
+            </header>}
 
 
             {error ? (
@@ -208,6 +215,6 @@ export default function SMSharedMaterialsClient() {
                     </section>
                 </>
             )}
-        </main>
+        </Container>
     );
 }

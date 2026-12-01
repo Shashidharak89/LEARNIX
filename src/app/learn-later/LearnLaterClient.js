@@ -25,6 +25,7 @@ import {
 } from "@/lib/clientLearnLater";
 import { UpdateCard, useIsLargeScreen } from "../updates/UpdatesPage";
 import EditUpdateModal from "../upload/updates/EditUpdateModal";
+import { SharedMaterialTree } from "../materials/share/SMSharedMaterialsClient";
 import "./styles/LearnLater.css";
 
 const TYPE_CONFIG = {
@@ -73,6 +74,15 @@ function normalizeItemType(type) {
     return "question-paper";
   }
   return "resource";
+}
+
+function getMaterialSearchKey(item) {
+  const [path, query] = (item.url || "").split("?");
+  if (path === "/materials/share" && query) return query;
+  if (item.targetId && item.metadata?.fileurl) {
+    return `file=${encodeURIComponent(item.targetId)}`;
+  }
+  return "";
 }
 
 export default function LearnLaterClient() {
@@ -363,6 +373,7 @@ export default function LearnLaterClient() {
                 const config = TYPE_CONFIG[normType] || TYPE_CONFIG.resource;
                 const IconComponent = config.icon;
                 const itemId = item.itemId || item.id;
+                const materialSearchKey = normType === "study-material" ? getMaterialSearchKey(item) : "";
                 const isDeleting = isDeletingId === itemId;
                 const rawUrl = item.url || "/resources";
                 const targetUrl = rawUrl.startsWith("/works") ? rawUrl.replace("/works", "/resources") : rawUrl;
@@ -394,7 +405,7 @@ export default function LearnLaterClient() {
                 return (
                   <article
                     key={itemId}
-                    className={`ll-card ${isDeleting ? "is-removing" : ""}`}
+                    className={`ll-card ${materialSearchKey ? "ll-material-card" : ""} ${isDeleting ? "is-removing" : ""}`}
                     style={{ "--ll-card-accent": config.stripeColor }}
                   >
                     {/* Card Top Accent Stripe */}
@@ -438,6 +449,10 @@ export default function LearnLaterClient() {
                         <p className="ll-card-desc">{item.description}</p>
                       )}
                     </div>
+
+                    {materialSearchKey && (
+                      <SharedMaterialTree key={materialSearchKey} searchKey={materialSearchKey} embedded />
+                    )}
 
                     {/* Card Footer Actions */}
                     <div className="ll-card-footer">

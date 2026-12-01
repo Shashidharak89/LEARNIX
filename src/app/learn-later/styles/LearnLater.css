@@ -795,3 +795,20 @@
     gap: 6px;
   }
 }
+
+.ll-material-card {
+  overflow: visible;
+}
+
+.ll-material-card .ll-material-tree {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.ll-material-tree .sm-share-content {
+  min-width: 0;
+  margin-bottom: 0;
+}
