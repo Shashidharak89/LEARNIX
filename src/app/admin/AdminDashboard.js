@@ -13,6 +13,7 @@ import {
   FiDatabase,
   FiSearch,
   FiCreditCard,
+  FiHeart,
   FiActivity,
   FiSmartphone,
   FiMail,
@@ -123,6 +124,12 @@ const ADMIN_NAV_ITEMS = [
     href: "/admin/page-visits",
     title: "Page Visits",
     icon: <FiActivity size={20} />,
+    colorTheme: "sky",
+  },
+  {
+    href: "/admin/contributions",
+    title: "Contributions",
+    icon: <FiHeart size={20} />,
     colorTheme: "sky",
   },
   {

@@ -1,0 +1,36 @@
+.acn-root > a { color: #0369a1; display: inline-block; margin-bottom: 16px; }
+.acn-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; margin-bottom: 18px; }
+.acn-stats > div { display: grid; gap: 6px; padding: 18px; }
+.acn-stats span, .acn-record small, .acn-record dt { color: #475569; font-size: .83rem; }
+.acn-stats strong { font-size: 1.4rem; }
+.acn-records { padding: clamp(14px, 3vw, 24px); }
+.acn-records h2 { margin: 0 0 16px; }
+.acn-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.acn-controls input { flex: 1 1 220px; min-width: 0; }
+.acn-controls select, .acn-controls button, .acn-pagination button {
+  min-height: 44px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 12px;
+  background: #f0f9ff; color: #164e63; font: inherit;
+}
+.acn-root button:enabled { cursor: pointer; }
+.acn-root button:disabled { opacity: .5; }
+.acn-record { border: 1px solid #e2e8f0; border-radius: 14px; margin: 9px 0; background: #f8fafc; }
+.acn-record summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center;
+  gap: 10px 16px; cursor: pointer; padding: 14px; overflow-wrap: anywhere;
+}
+.acn-record summary > span:first-child { display: grid; gap: 3px; }
+.acn-record summary::after { content: "View details"; grid-column: 1 / -1; color: #0369a1; font-size: .8rem; }
+.acn-record[open] summary::after { content: "Hide details"; }
+.acn-status { justify-self: start; padding: 4px 8px; border-radius: 999px; background: #e2e8f0; font-size: .78rem; text-transform: capitalize; }
+.acn-status.is-captured { background: #dcfce7; color: #166534; }
+.acn-status.is-failed, .acn-status.is-cancelled { background: #fee2e2; color: #991b1b; }
+.acn-record dl {
+  margin: 0; padding: 14px; border-top: 1px solid #e2e8f0; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 14px;
+}
+.acn-record dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.acn-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.acn-root :focus-visible { outline: 2px solid #0369a1; outline-offset: 3px; }
+@media (max-width: 650px) {
+  .acn-record summary { grid-template-columns: minmax(0, 1fr) auto; }
+}
