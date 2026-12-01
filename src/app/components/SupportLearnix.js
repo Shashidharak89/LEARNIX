@@ -130,10 +130,10 @@ export default function SupportLearnix() {
           </div>
           <label className="lx-support-custom">
             <span>Amount (₹)</span>
-            <input inputMode="decimal" placeholder="Minimum ₹1" value={amountInput}
+            <input inputMode="decimal" placeholder="Enter an amount" value={amountInput}
               onChange={(event) => setAmountInput(event.target.value)}
               aria-invalid={Boolean(amountInput) && !valid} />
-            {amountInput && !valid && <small>Enter at least ₹1 with up to two decimal places.</small>}
+            {amountInput && !valid && <small>Please enter a valid contribution amount.</small>}
           </label>
         </fieldset>
         <button className="lx-support-pay" disabled={busy || (!pending && !valid)} type="submit">

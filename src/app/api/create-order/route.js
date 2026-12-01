@@ -35,7 +35,7 @@ export async function POST(req) {
     isContribution = body?.purpose === "contribution";
     const amount = Number(body?.amount);
     if (!Number.isSafeInteger(amount) || amount < 100) {
-      return NextResponse.json({ error: "Amount must be at least 100 paise (₹1.00)." }, { status: 400 });
+      return NextResponse.json({ error: isContribution ? "Please enter a valid contribution amount." : "Amount must be at least 100 paise (₹1.00)." }, { status: 400 });
     }
 
     if (isContribution) {
