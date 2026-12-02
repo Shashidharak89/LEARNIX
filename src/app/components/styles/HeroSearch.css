@@ -734,12 +734,21 @@
 
 /* Compact white layout: the artwork decorates the search, not the other way around. */
 .lrf.lnx-search {
-    width: 90%;
+    width: 100%;
     max-width: 1200px;
-    margin: 0 auto;
+    margin: 0;
     display: block;
     padding: 0;
     background: #fff;
+}
+
+/* Match the content width and gutters used by the Updates page. */
+section.learnix-home-search-section {
+    width: 90%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 0 24px;
+    box-sizing: border-box;
 }
 
 .lrf-intro {
@@ -916,6 +925,27 @@
     .lrf-count {
         padding: 6px 10px;
         font-size: 11px;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+    section.learnix-home-search-section {
+        width: 92%;
+    }
+}
+
+@media (min-width: 641px) and (max-width: 768px) {
+    section.learnix-home-search-section {
+        width: 96%;
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+}
+
+@media (max-width: 640px) {
+    section.learnix-home-search-section {
+        width: 98%;
+        padding: 0 4px 16px;
     }
 }
 
