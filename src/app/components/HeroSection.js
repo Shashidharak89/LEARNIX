@@ -27,7 +27,7 @@ function FeatCard({ Icon, title, desc, onClick, href, isExternal, tone = "blue" 
   return <Link {...shared} href={href}>{inner}</Link>;
 }
 
-// The poster is visible until a capable device has loaded and framed the GLB.
+// A real GLB scene, loaded only on capable desktops. HTML and poster work independently.
 function StudyUniverse() {
   const stage = useRef(null);
   const mount = useRef(null);
@@ -48,23 +48,20 @@ function StudyUniverse() {
         const [THREE, { GLTFLoader }] = await Promise.all([import("three"), import("three/addons/loaders/GLTFLoader.js")]);
         if (disposed) return;
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(34, 1, .1, 100);
-        camera.position.set(0, 0, 10);
-        try {
-          renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power", stencil: false, depth: true });
-        } catch { return; }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+        const camera = new THREE.PerspectiveCamera(32, 1, .1, 60);
+        const cameraPosition = new THREE.Vector3(4.5, 5.8, 10.5);
+        const cameraTarget = new THREE.Vector3(0, .35, 0);
+        camera.position.copy(cameraPosition); camera.lookAt(cameraTarget);
+        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.setClearColor(0xffffff, 0);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.24;
+        renderer.toneMapping = THREE.NoToneMapping;
+        renderer.toneMappingExposure = 1;
         host.appendChild(renderer.domElement);
-        scene.add(new THREE.HemisphereLight(0xffffff, 0xb9cfee, 1.8));
-        const key = new THREE.DirectionalLight(0xfff6df, 2.6); key.position.set(-3, 6, 7); scene.add(key);
-        key.castShadow = true;
-        key.shadow.mapSize.set(1024, 1024);
-        key.shadow.camera.left = -5; key.shadow.camera.right = 5; key.shadow.camera.top = 5; key.shadow.camera.bottom = -5;
-        const fill = new THREE.DirectionalLight(0xd4eaff, 1.1); fill.position.set(5, 2, -4); scene.add(fill);
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xe4e9f0, 1.15));
+        const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(-3, 6, 7); scene.add(key);
+        const fill = new THREE.DirectionalLight(0xffffff, .45); fill.position.set(5, 2, -4); scene.add(fill);
         const gltf = await new GLTFLoader().loadAsync("/study-universe.glb");
         const model = gltf.scene;
         function release() {
@@ -75,28 +72,21 @@ function StudyUniverse() {
         }
         if (disposed) { release(); return; }
         scene.add(model);
-        model.updateMatrixWorld(true);
-        const bounds = new THREE.Box3().setFromObject(model);
-        const modelSize = bounds.getSize(new THREE.Vector3());
-        const center = bounds.getCenter(new THREE.Vector3());
-        const fit = 3.65 / Math.max(modelSize.x, modelSize.y, modelSize.z, 0.001);
-        model.scale.setScalar(fit);
-        model.position.set(-center.x * fit, -center.y * fit, -center.z * fit);
-        model.updateMatrixWorld(true);
-        let groundShadow;
-        const floating = ["Book0", "Book1", "Book2", "Cap", "Document", "Brand", "Star", "Bubble1", "Bubble2", "Bubble3", "Ring"].map(name => model.getObjectByName(name)).filter(Boolean).map((node, i) => ({ node, i, base: node.position.clone(), rotation: node.rotation.clone(), velocity: new THREE.Vector3(), target: new THREE.Vector3(), projectedBase: new THREE.Vector3() }));
+        const floating = ["Brand", "Document", "Star", "Ring", "Bubble1", "Bubble2", "Bubble3"].map(name => model.getObjectByName(name)).filter(Boolean).map((node, i) => ({ node, i, base: node.position.clone(), rotation: node.rotation.clone(), velocity: new THREE.Vector3(), target: new THREE.Vector3() }));
         let active = false, visible = true, last = 0, px = 0, py = 0;
         const pointer = new THREE.Vector2(), projected = new THREE.Vector3(), world = new THREE.Vector3();
         function render() { renderer.render(scene, camera); }
-        function size() { const { width, height } = el.getBoundingClientRect(); if (!width || !height) return; renderer.setSize(width, height, false); camera.aspect = width / height; const vertical = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(34 / 2)) / Math.max(camera.aspect, .65)); const fov = Math.max(THREE.MathUtils.degToRad(34), vertical); camera.fov = THREE.MathUtils.radToDeg(fov); camera.position.set(0, 0, Math.max(7.2, 2.7 / Math.tan(fov / 2))); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); render(); }
+        function size() { const { width, height } = el.getBoundingClientRect(); if (!width || !height) return; renderer.setSize(width, height, false); camera.aspect = width / height; camera.position.copy(cameraPosition); camera.lookAt(cameraTarget); camera.updateProjectionMatrix(); render(); }
         function wake() { if (!frame && visible && !disposed && !document.hidden && !motion.matches) frame = window.requestAnimationFrame(tick); }
         function tick(now) {
           frame = 0;
           if (disposed || !visible || document.hidden || motion.matches) return;
           const dt = Math.min(2, last ? (now - last) / 16.667 : 1); last = now;
           let moving = false;
-          model.rotation.y += ((active ? px * .13 : 0) - model.rotation.y) * Math.min(1, .10 * dt);
-          model.rotation.x += ((active ? -py * .09 : 0) - model.rotation.x) * Math.min(1, .10 * dt);
+          const targetYaw = active ? px * THREE.MathUtils.degToRad(4) : 0;
+          const targetPitch = active ? -py * THREE.MathUtils.degToRad(2) : 0;
+          model.rotation.y += (targetYaw - model.rotation.y) * Math.min(1, .10 * dt);
+          model.rotation.x += (targetPitch - model.rotation.x) * Math.min(1, .10 * dt);
           model.updateMatrixWorld(true);
           for (const p of floating) {
             p.target.copy(p.base);
@@ -105,20 +95,20 @@ function StudyUniverse() {
               world.copy(p.base); p.node.parent.localToWorld(world); projected.copy(world).project(camera);
               let dx = projected.x - pointer.x, dy = projected.y - pointer.y;
               const distance = Math.hypot(dx, dy); if (distance < .01) { dx = p.i % 2 ? .01 : -.01; dy = .01; }
-              const norm = Math.hypot(dx, dy), force = Math.max(0, 1 - distance / .58) ** 2;
-            p.target.x = THREE.MathUtils.clamp(p.target.x + dx / norm * force * .42, p.base.x - .28, p.base.x + .28);
-            p.target.y = THREE.MathUtils.clamp(p.target.y + dy / norm * force * .34, p.base.y - .24, p.base.y + .24);
-            p.target.z = THREE.MathUtils.clamp(p.target.z + force * .22, p.base.z - .18, p.base.z + .18);
+              const norm = Math.hypot(dx, dy), force = Math.max(0, 1 - distance / .60) ** 2;
+              p.target.x += dx / norm * force * .42;
+              p.target.y += dy / norm * force * .34;
+              p.target.z += force * .2;
             }
-            p.velocity.x += (p.target.x - p.node.position.x) * .095 * dt;
-            p.velocity.y += (p.target.y - p.node.position.y) * .095 * dt;
-            p.velocity.z += (p.target.z - p.node.position.z) * .095 * dt;
-            p.velocity.multiplyScalar(Math.pow(.82, dt)); p.node.position.addScaledVector(p.velocity, dt);
-            p.node.rotation.z = p.rotation.z + (p.node.position.x - p.base.x) * .34;
+            p.velocity.x += (p.target.x - p.node.position.x) * .11 * dt;
+            p.velocity.y += (p.target.y - p.node.position.y) * .11 * dt;
+            p.velocity.z += (p.target.z - p.node.position.z) * .11 * dt;
+            p.velocity.multiplyScalar(Math.pow(.8, dt)); p.node.position.addScaledVector(p.velocity, dt);
+            p.node.rotation.z = p.rotation.z + (p.node.position.x - p.base.x) * .25;
             if (p.velocity.lengthSq() > 1e-6 || p.node.position.distanceToSquared(p.target) > 1e-6) moving = true;
           }
           render();
-          const tilt = Math.abs(model.rotation.y - (active ? px * .13 : 0)) + Math.abs(model.rotation.x - (active ? -py * .09 : 0));
+          const tilt = Math.abs(model.rotation.y - targetYaw) + Math.abs(model.rotation.x - targetPitch);
           if (moving || tilt > .001) wake(); else last = 0;
         }
         const move = e => { if (e.pointerType !== "mouse") return; const r = el.getBoundingClientRect(); px = (e.clientX - r.left) / r.width * 2 - 1; py = (e.clientY - r.top) / r.height * 2 - 1; pointer.set(px, -py); active = true; wake(); };
@@ -127,16 +117,12 @@ function StudyUniverse() {
         const visibility = () => { if (document.hidden) { window.cancelAnimationFrame(frame); frame = 0; last = 0; } else wake(); };
         const contextLost = e => { e.preventDefault(); window.cancelAnimationFrame(frame); frame = 0; visible = false; setReady(false); };
         const mediaChange = () => { if (motion.matches) reset(); if (!desktop.matches) { visible = false; setReady(false); window.cancelAnimationFrame(frame); frame = 0; } else { visible = true; setReady(true); wake(); } };
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.ShadowMaterial({ opacity: .12 }));
-        floor.position.z = -1.8; floor.receiveShadow = true; scene.add(floor); groundShadow = floor;
-        model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         resize = new window.ResizeObserver(size); resize.observe(el);
         const view = new window.IntersectionObserver(([entry]) => { visible = entry.isIntersecting && desktop.matches; if (visible) wake(); else { window.cancelAnimationFrame(frame); frame = 0; last = 0; active = false; } }); view.observe(el);
         el.addEventListener("pointermove", move, { passive: true }); el.addEventListener("pointerleave", leave);
         document.addEventListener("visibilitychange", visibility); motion.addEventListener("change", mediaChange); desktop.addEventListener("change", mediaChange);
         renderer.domElement.addEventListener("webglcontextlost", contextLost);
-        cleanup = () => { view.disconnect(); resize.disconnect(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); document.removeEventListener("visibilitychange", visibility); motion.removeEventListener("change", mediaChange); desktop.removeEventListener("change", mediaChange); renderer.domElement.removeEventListener("webglcontextlost", contextLost); if (groundShadow) { groundShadow.geometry.dispose(); groundShadow.material.dispose(); } release(); };
+        cleanup = () => { view.disconnect(); resize.disconnect(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); document.removeEventListener("visibilitychange", visibility); motion.removeEventListener("change", mediaChange); desktop.removeEventListener("change", mediaChange); renderer.domElement.removeEventListener("webglcontextlost", contextLost); release(); };
         size(); setReady(true);
       } catch { if (!disposed) setReady(false); renderer?.dispose(); if (host) host.replaceChildren(); }
     }
@@ -145,7 +131,6 @@ function StudyUniverse() {
   }, []);
   return (
     <div className="lnxh-universe" ref={stage} aria-hidden="true">
-      <div className="lnxh-art-halo" />
       <div className="lnxh-art-shadow" />
       <img className={`lnxh-art-poster ${ready ? "lnxh-art-hidden" : ""}`} src="/study-universe.webp" width="720" height="660" alt="" decoding="async" fetchPriority="high" />
       <div ref={mount} className={`lnxh-webgl ${ready ? "lnxh-webgl-ready" : ""}`} />
