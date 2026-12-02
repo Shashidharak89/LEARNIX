@@ -752,7 +752,7 @@ section.learnix-home-search-section {
 }
 
 .lrf-intro {
-    grid-template-columns: minmax(0, 1fr) clamp(150px, 19vw, 232px);
+    grid-template-columns: clamp(210px, 22vw, 270px) minmax(0, 1fr);
     gap: clamp(12px, 3vw, 36px);
     padding: 8px 0;
     border-radius: 0;
@@ -761,7 +761,9 @@ section.learnix-home-search-section {
 
 .lrf-copy {
     width: 100%;
-    max-width: 790px;
+    max-width: 880px;
+    grid-column: 2;
+    grid-row: 1;
 }
 
 .lrf h2 {
@@ -794,7 +796,9 @@ section.learnix-home-search-section {
 }
 
 .lrf-art {
-    max-width: 232px;
+    grid-column: 1;
+    grid-row: 1;
+    max-width: 270px;
     width: 100%;
     margin: 0;
     justify-self: center;
