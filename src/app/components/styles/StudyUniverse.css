@@ -1,0 +1,146 @@
+.lnxv3-experience {
+    min-width: 0;
+    width: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
+}
+
+.lnxv3-stage {
+    touch-action: pan-y;
+    isolation: isolate
+}
+
+.lnxv3-stage .lnxh-art-poster,
+.lnxv3-stage .lnxh-webgl,
+.lnxv3-stage .lnxh-art-label {
+    pointer-events: none
+}
+
+.lnxv3-hint {
+    text-align: center;
+    color: #52647b;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 3px 0 9px
+}
+
+.lnxv3-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 4px 8px
+}
+
+.lnxv3-chip {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: #eaf3ff;
+    color: #0345ad;
+    font: 650 12px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding: 9px 13px;
+    min-height: 36px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #cbdff9;
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1.2), background .2s, box-shadow .2s
+}
+
+.lnxv3-chip:nth-child(3n) {
+    background: #fff1bf;
+    color: #624400;
+    box-shadow: 0 2px 0 #efda96
+}
+
+.lnxv3-motion {
+    background: #f2f5f8;
+    color: #34465e;
+    box-shadow: 0 2px 0 #e2e8ef
+}
+
+.lnxv3-chip:focus-visible {
+    outline: 3px solid #0759df;
+    outline-offset: 3px
+}
+
+.lnxv3-chip:active {
+    transform: translateY(2px);
+    box-shadow: none
+}
+
+@media(hover:hover) {
+    .lnxv3-chip:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 0 #cbdff9, 0 7px 12px #143b6912
+    }
+}
+
+.lnxv3-fallback-quote {
+    position: absolute;
+    top: 3%;
+    left: 6%;
+    right: 6%;
+    z-index: 3;
+    background: #fff;
+    border-radius: 20px;
+    padding: 13px 17px;
+    box-shadow: 0 4px 0 #dfeafa, 0 12px 26px #16365d20;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    animation: lnxv3-pop .4s cubic-bezier(.2, .8, .2, 1.2) both;
+    pointer-events: none
+}
+
+.lnxv3-fallback-quote small {
+    color: #0759df;
+    font-weight: 750;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: .05em
+}
+
+.lnxv3-fallback-quote strong {
+    font-size: clamp(13px, 2vw, 17px);
+    line-height: 1.35;
+    color: #11223d
+}
+
+.lnxv3-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap
+}
+
+@keyframes lnxv3-pop {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(.96)
+    }
+
+    to {
+        opacity: 1;
+        transform: none
+    }
+}
+
+@media(pointer:coarse) {
+    .lnxv3-chip {
+        min-height: 44px
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+
+    .lnxv3-chip,
+    .lnxv3-fallback-quote {
+        animation: none;
+        transition: none
+    }
+
+    .lnxv3-chip:hover {
+        transform: none
+    }
+}

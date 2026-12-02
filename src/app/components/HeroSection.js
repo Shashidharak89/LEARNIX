@@ -7,6 +7,7 @@ import {
   ShieldCheckIcon, FolderIcon, BellIcon, FileTextIcon, BookOpenTextIcon,
 } from "@animateicons/react/lucide";
 import "./styles/HeroSection.css";
+import StudyUniverse from "./StudyUniverse";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.shashidharak.learnix";
 const EXPLORE_ITEMS = [
@@ -27,119 +28,6 @@ function FeatCard({ Icon, title, desc, onClick, href, isExternal, tone = "blue" 
   return <Link {...shared} href={href}>{inner}</Link>;
 }
 
-// A real GLB scene, loaded only on capable desktops. HTML and poster work independently.
-function StudyUniverse() {
-  const stage = useRef(null);
-  const mount = useRef(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const el = stage.current, host = mount.current;
-    if (!el || !host) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const desktop = window.matchMedia("(min-width: 769px) and (hover: hover) and (pointer: fine)");
-    const connection = navigator.connection;
-    if (!desktop.matches || motion.matches || connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 2)) return;
-    let disposed = false, renderer, observer, resize, frame = 0, cleanup = () => { };
-    let initialized = false;
-    async function init() {
-      if (initialized || disposed) return;
-      initialized = true;
-      try {
-        const [THREE, { GLTFLoader }] = await Promise.all([import("three"), import("three/addons/loaders/GLTFLoader.js")]);
-        if (disposed) return;
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(32, 1, .1, 60);
-        const cameraPosition = new THREE.Vector3(4.5, 5.8, 10.5);
-        const cameraTarget = new THREE.Vector3(0, .35, 0);
-        camera.position.copy(cameraPosition); camera.lookAt(cameraTarget);
-        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-        renderer.setClearColor(0xffffff, 0);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.NoToneMapping;
-        renderer.toneMappingExposure = 1;
-        host.appendChild(renderer.domElement);
-        scene.add(new THREE.HemisphereLight(0xffffff, 0xe4e9f0, 1.15));
-        const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(-3, 6, 7); scene.add(key);
-        const fill = new THREE.DirectionalLight(0xffffff, .45); fill.position.set(5, 2, -4); scene.add(fill);
-        const gltf = await new GLTFLoader().loadAsync("/study-universe.glb");
-        const model = gltf.scene;
-        function release() {
-          const geometries = new Set(), materials = new Set(), textures = new Set();
-          model.traverse(o => { if (o.geometry) geometries.add(o.geometry); if (o.material) for (const m of [].concat(o.material)) materials.add(m); });
-          materials.forEach(m => { Object.values(m).forEach(v => { if (v?.isTexture) textures.add(v); }); m.dispose(); });
-          geometries.forEach(g => g.dispose()); textures.forEach(t => t.dispose());
-        }
-        if (disposed) { release(); return; }
-        scene.add(model);
-        const floating = ["Brand", "Document", "Star", "Ring", "Bubble1", "Bubble2", "Bubble3"].map(name => model.getObjectByName(name)).filter(Boolean).map((node, i) => ({ node, i, base: node.position.clone(), rotation: node.rotation.clone(), velocity: new THREE.Vector3(), target: new THREE.Vector3() }));
-        let active = false, visible = true, last = 0, px = 0, py = 0;
-        const pointer = new THREE.Vector2(), projected = new THREE.Vector3(), world = new THREE.Vector3();
-        function render() { renderer.render(scene, camera); }
-        function size() { const { width, height } = el.getBoundingClientRect(); if (!width || !height) return; renderer.setSize(width, height, false); camera.aspect = width / height; camera.position.copy(cameraPosition); camera.lookAt(cameraTarget); camera.updateProjectionMatrix(); render(); }
-        function wake() { if (!frame && visible && !disposed && !document.hidden && !motion.matches) frame = window.requestAnimationFrame(tick); }
-        function tick(now) {
-          frame = 0;
-          if (disposed || !visible || document.hidden || motion.matches) return;
-          const dt = Math.min(2, last ? (now - last) / 16.667 : 1); last = now;
-          let moving = false;
-          const targetYaw = active ? px * THREE.MathUtils.degToRad(4) : 0;
-          const targetPitch = active ? -py * THREE.MathUtils.degToRad(2) : 0;
-          model.rotation.y += (targetYaw - model.rotation.y) * Math.min(1, .10 * dt);
-          model.rotation.x += (targetPitch - model.rotation.x) * Math.min(1, .10 * dt);
-          model.updateMatrixWorld(true);
-          for (const p of floating) {
-            p.target.copy(p.base);
-            if (active) {
-              // Project the resting location, not the moving mesh, for stable repulsion.
-              world.copy(p.base); p.node.parent.localToWorld(world); projected.copy(world).project(camera);
-              let dx = projected.x - pointer.x, dy = projected.y - pointer.y;
-              const distance = Math.hypot(dx, dy); if (distance < .01) { dx = p.i % 2 ? .01 : -.01; dy = .01; }
-              const norm = Math.hypot(dx, dy), force = Math.max(0, 1 - distance / .60) ** 2;
-              p.target.x += dx / norm * force * .42;
-              p.target.y += dy / norm * force * .34;
-              p.target.z += force * .2;
-            }
-            p.velocity.x += (p.target.x - p.node.position.x) * .11 * dt;
-            p.velocity.y += (p.target.y - p.node.position.y) * .11 * dt;
-            p.velocity.z += (p.target.z - p.node.position.z) * .11 * dt;
-            p.velocity.multiplyScalar(Math.pow(.8, dt)); p.node.position.addScaledVector(p.velocity, dt);
-            p.node.rotation.z = p.rotation.z + (p.node.position.x - p.base.x) * .25;
-            if (p.velocity.lengthSq() > 1e-6 || p.node.position.distanceToSquared(p.target) > 1e-6) moving = true;
-          }
-          render();
-          const tilt = Math.abs(model.rotation.y - targetYaw) + Math.abs(model.rotation.x - targetPitch);
-          if (moving || tilt > .001) wake(); else last = 0;
-        }
-        const move = e => { if (e.pointerType !== "mouse") return; const r = el.getBoundingClientRect(); px = (e.clientX - r.left) / r.width * 2 - 1; py = (e.clientY - r.top) / r.height * 2 - 1; pointer.set(px, -py); active = true; wake(); };
-        const leave = () => { active = false; wake(); };
-        const reset = () => { active = false; window.cancelAnimationFrame(frame); frame = 0; last = 0; model.rotation.set(0, 0, 0); for (const p of floating) { p.node.position.copy(p.base); p.node.rotation.copy(p.rotation); p.velocity.set(0, 0, 0); } render(); };
-        const visibility = () => { if (document.hidden) { window.cancelAnimationFrame(frame); frame = 0; last = 0; } else wake(); };
-        const contextLost = e => { e.preventDefault(); window.cancelAnimationFrame(frame); frame = 0; visible = false; setReady(false); };
-        const mediaChange = () => { if (motion.matches) reset(); if (!desktop.matches) { visible = false; setReady(false); window.cancelAnimationFrame(frame); frame = 0; } else { visible = true; setReady(true); wake(); } };
-        resize = new window.ResizeObserver(size); resize.observe(el);
-        const view = new window.IntersectionObserver(([entry]) => { visible = entry.isIntersecting && desktop.matches; if (visible) wake(); else { window.cancelAnimationFrame(frame); frame = 0; last = 0; active = false; } }); view.observe(el);
-        el.addEventListener("pointermove", move, { passive: true }); el.addEventListener("pointerleave", leave);
-        document.addEventListener("visibilitychange", visibility); motion.addEventListener("change", mediaChange); desktop.addEventListener("change", mediaChange);
-        renderer.domElement.addEventListener("webglcontextlost", contextLost);
-        cleanup = () => { view.disconnect(); resize.disconnect(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); document.removeEventListener("visibilitychange", visibility); motion.removeEventListener("change", mediaChange); desktop.removeEventListener("change", mediaChange); renderer.domElement.removeEventListener("webglcontextlost", contextLost); release(); };
-        size(); setReady(true);
-      } catch { if (!disposed) setReady(false); renderer?.dispose(); if (host) host.replaceChildren(); }
-    }
-    observer = new window.IntersectionObserver(([entry]) => { if (entry.isIntersecting) { observer.disconnect(); void init(); } }, { rootMargin: "100px" }); observer.observe(el);
-    return () => { disposed = true; observer?.disconnect(); resize?.disconnect(); window.cancelAnimationFrame(frame); cleanup(); renderer?.dispose(); host.replaceChildren(); };
-  }, []);
-  return (
-    <div className="lnxh-universe" ref={stage} aria-hidden="true">
-      <div className="lnxh-art-shadow" />
-      <img className={`lnxh-art-poster ${ready ? "lnxh-art-hidden" : ""}`} src="/study-universe.webp" width="720" height="660" alt="" decoding="async" fetchPriority="high" />
-      <div ref={mount} className={`lnxh-webgl ${ready ? "lnxh-webgl-ready" : ""}`} />
-      <span className="lnxh-art-label lnxh-art-label-top"><span>✦</span> A little progress every day.</span>
-      <span className="lnxh-art-label lnxh-art-label-bottom"><span>↗</span> Learn. Share. Grow.</span>
-    </div>
-  );
-}
-
 function ExploreButton({ item, paused, onAdvance }) {
   const iconRef = useRef(null), arrowRef = useRef(null);
   const start = () => { if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) { iconRef.current?.startAnimation?.(); arrowRef.current?.startAnimation?.(); } };
@@ -153,7 +41,6 @@ function ExploreButton({ item, paused, onAdvance }) {
 export default function HeroSection() {
   const [idx, setIdx] = useState(0);
   const [loggedIn, setLoggedIn] = useState(false);
-  const [auto, setAuto] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -172,7 +59,7 @@ export default function HeroSection() {
     const input = document.querySelector(".lnx-nav-search-input");
     if (input) { input.focus({ preventScroll: true }); input.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); }
   };
-  const paused = !auto || hovered || focused || hidden || reduced;
+  const paused = hovered || focused || hidden || reduced;
   return (
     <section className="lnxh-hero" aria-labelledby="lnxh-heading">
       <div className="lnxh-inner">
@@ -193,7 +80,6 @@ export default function HeroSection() {
                 <ExploreButton item={EXPLORE_ITEMS[idx]} paused={paused} onAdvance={advance} />
                 <div className="lnxh-cycle-controls" aria-label="Explore destinations">
                   {EXPLORE_ITEMS.map((item, i) => <button type="button" key={item.href} className="lnxh-dot" aria-label={item.label} aria-pressed={idx === i} onClick={() => setIdx(i)} />)}
-                  {!reduced && <button type="button" className="lnxh-pause" aria-label={auto ? "Pause automatic cycling" : "Resume automatic cycling"} onClick={() => setAuto(v => !v)}>{auto ? "Ⅱ" : "▶"}</button>}
                 </div>
               </div>
               <Link className="lnxh-secondary" href={loggedIn ? "/learn" : "/login"}>{loggedIn ? "Start Learning" : "Login / Register"}<span aria-hidden="true">↗</span></Link>
