@@ -2,6 +2,7 @@ import { stripKeywords } from "@/lib/sanitizeKeywords";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import QPCourse from "@/models/QPCourse";
+import QPImages from "@/models/QPImages";
 import QPSubjects from "@/models/QPSubjects";
 import QPColleges from "@/models/QPColleges";
 
@@ -28,7 +29,16 @@ export async function GET(req) {
 
         let query = {};
         if (collegeId || universityId) {
-            const subjects = await QPSubjects.find(subjectFilter).select("course").lean();
+            const { college, ...academicFilter } = subjectFilter;
+            // Include subjects used by papers from this college, even if their catalog entry belongs elsewhere.
+            const subjectIds = college ? await QPImages.distinct("subject", {
+                college, "imageUrls.0": { $exists: true },
+            }) : [];
+            const linkedSubjects = college ? {
+                ...academicFilter,
+                $or: [{ college }, { _id: { $in: subjectIds } }],
+            } : subjectFilter;
+            const subjects = await QPSubjects.find(linkedSubjects).select("course").lean();
             const courseIds = [...new Set(subjects.map(s => s.course?.toString()).filter(Boolean))];
             query._id = { $in: courseIds };
         }

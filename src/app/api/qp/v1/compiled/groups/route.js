@@ -2,6 +2,7 @@ import { stripKeywords } from "@/lib/sanitizeKeywords";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import QPImages from "@/models/QPImages";
+import QPColleges from "@/models/QPColleges";
 import QPSubjects from "@/models/QPSubjects";
 import QPBatches from "@/models/QPBatches";
 import QPExamType from "@/models/QPExamType";
@@ -31,9 +32,7 @@ export async function GET(req) {
         } else if (universityId) {
             const collegesUnderUni = await QPColleges.find({ university: universityId }).select("_id").lean();
             const collegeIds = collegesUnderUni.map(c => new mongoose.Types.ObjectId(c._id));
-            if (collegeIds.length > 0) {
-                matchStage.college = { $in: collegeIds };
-            }
+            matchStage.college = { $in: collegeIds };
         }
         if (batchId) matchStage.batch = new mongoose.Types.ObjectId(batchId);
         if (examTypeId) matchStage.examtype = new mongoose.Types.ObjectId(examTypeId);
@@ -41,12 +40,6 @@ export async function GET(req) {
         if (courseId || semesterId) {
             const subjectQuery = {};
             if (subjectId) subjectQuery._id = subjectId;
-            if (collegeId) subjectQuery.college = collegeId;
-            else if (universityId) {
-                const collegesUnderUni = await QPColleges.find({ university: universityId }).select("_id").lean();
-                const collegeIds = collegesUnderUni.map(c => c._id);
-                if (collegeIds.length > 0) subjectQuery.college = { $in: collegeIds };
-            }
             if (courseId) subjectQuery.course = courseId;
             if (semesterId) subjectQuery.semester = semesterId;
             
@@ -95,12 +88,12 @@ export async function GET(req) {
 
         // Populate references
         if (subjectId) {
-            results = await QPImages.populate(results, { path: "_id", model: "QPSubjects" });
+            results = await QPImages.populate(results, { path: "_id", model: QPSubjects });
             results = results.map(r => ({ type: "subject", subject: r._id, recordCount: r.recordCount }));
         } else {
             results = await QPImages.populate(results, [
-                { path: "_id.batch", model: "QPBatches" },
-                { path: "_id.examtype", model: "QPExamType" }
+                { path: "_id.batch", model: QPBatches },
+                { path: "_id.examtype", model: QPExamType }
             ]);
             results = results.map(r => ({
                 type: "group",

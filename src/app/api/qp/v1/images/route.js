@@ -30,9 +30,7 @@ export async function GET(req) {
         } else if (universityId) {
             const collegesUnderUni = await QPColleges.find({ university: universityId }).select("_id").lean();
             const collegeIds = collegesUnderUni.map(c => c._id);
-            if (collegeIds.length > 0) {
-                query.college = { $in: collegeIds };
-            }
+            query.college = { $in: collegeIds };
         }
 
         if (batchId) query.batch = batchId;
@@ -42,12 +40,7 @@ export async function GET(req) {
         if (courseId || semesterId) {
             const subjectQuery = {};
             if (subjectId) subjectQuery._id = subjectId;
-            if (collegeId) subjectQuery.college = collegeId;
-            else if (universityId) {
-                const collegesUnderUni = await QPColleges.find({ university: universityId }).select("_id").lean();
-                const collegeIds = collegesUnderUni.map(c => c._id);
-                if (collegeIds.length > 0) subjectQuery.college = { $in: collegeIds };
-            }
+
             if (courseId) subjectQuery.course = courseId;
             if (semesterId) subjectQuery.semester = semesterId;
             
@@ -58,11 +51,11 @@ export async function GET(req) {
 
         const [records, total] = await Promise.all([
             QPImages.find(query)
-                .populate("subject")
-                .populate("batch")
-                .populate("examtype")
-                .populate("college")
-                .sort({ createdAt: -1 })
+                .populate({ path: "subject", model: QPSubjects })
+                .populate({ path: "batch", model: QPBatches })
+                .populate({ path: "examtype", model: QPExamType })
+                .populate({ path: "college", model: QPColleges })
+                .sort({ createdAt: -1, _id: -1 })
                 .skip(skip)
                 .limit(limit)
                 .lean(),
