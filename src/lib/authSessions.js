@@ -6,12 +6,23 @@ import redis from "@/lib/redis";
 
 const SECRET_KEY = process.env.SECRET_KEY;
 const ACCESS_SECONDS = 15 * 60;
+const WEB_SESSION_SECONDS = 24 * 60 * 60;
 const REFRESH_SECONDS = 30 * 24 * 60 * 60;
 export const MAX_ACTIVE_SESSIONS = 5;
 const COOKIE_NAME = "learnix_refresh";
 
 const hashToken = (token) => createHash("sha256").update(token).digest("hex");
 const redisSessionKey = (sessionId) => `auth:session:${sessionId}`;
+
+function isNativeSession(session) {
+  return session.clientType ? session.clientType === "native" : /^(native|android|ios)$/i.test(session.deviceType || "");
+}
+
+function sessionDeadline(session) {
+  const expiry = new Date(session.expiresAt).getTime();
+  if (isNativeSession(session)) return expiry;
+  return Math.min(expiry, new Date(session.loginAt).getTime() + WEB_SESSION_SECONDS * 1000);
+}
 
 function requireRedis() {
   if (!redis || redis.status !== "ready") throw new Error("Session store unavailable");
@@ -86,7 +97,7 @@ async function withSessionLock(sessionId, fn) {
 }
 
 async function cacheActiveSession(client, session) {
-  const ttl = Math.max(1, Math.floor((new Date(session.expiresAt).getTime() - Date.now()) / 1000));
+  const ttl = Math.max(1, Math.floor((sessionDeadline(session) - Date.now()) / 1000));
   await client.set(redisSessionKey(session.sessionId), JSON.stringify({ userId: String(session.userId), status: "active" }), "EX", ttl);
 }
 
@@ -103,18 +114,21 @@ export async function createLoginSession(userId, req, metadata = {}) {
   requireRedis();
   const now = new Date();
   const info = deviceInfo(req, metadata);
+  const clientType = isNativeAuthRequest(req, metadata) ? "native" : "web";
+  const sessionSeconds = clientType === "native" ? REFRESH_SECONDS : WEB_SESSION_SECONDS;
   const sessionId = randomUUID();
   const accessToken = signAccessToken(userId, sessionId);
   const refreshToken = randomBytes(48).toString("base64url");
   const session = await withUserLock(userId, async (lockedClient) => {
     await UserLoginInfo.updateMany({ userId, status: "active", expiresAt: { $lte: now } }, { $set: { status: "expired" } });
-    const active = await UserLoginInfo.find({ userId, status: "active", expiresAt: { $gt: now } }).sort({ loginAt: 1 }).select("+refreshTokenHash");
+    const candidates = await UserLoginInfo.find({ userId, status: "active", expiresAt: { $gt: now } }).sort({ loginAt: 1 }).select("+refreshTokenHash");
+    const active = candidates.filter((item) => sessionDeadline(item) > now.getTime());
     for (const item of active.filter((item) => item.deviceId === info.deviceId)) await revokeSession(item, "same-device-login");
     const remaining = active.filter((item) => item.deviceId !== info.deviceId);
     while (remaining.length >= MAX_ACTIVE_SESSIONS) await revokeSession(remaining.shift(), "device-session-limit");
     const created = await UserLoginInfo.create({
-      userId, sessionId, accessTokenHash: hashToken(accessToken), refreshTokenHash: hashToken(refreshToken), ...info,
-      loginAt: now, tokenGeneratedAt: now, expiresAt: new Date(now.getTime() + REFRESH_SECONDS * 1000), lastActiveAt: now, status: "active",
+      userId, sessionId, accessTokenHash: hashToken(accessToken), refreshTokenHash: hashToken(refreshToken), ...info, clientType,
+      loginAt: now, tokenGeneratedAt: now, expiresAt: new Date(now.getTime() + sessionSeconds * 1000), lastActiveAt: now, status: "active",
     });
     await cacheActiveSession(lockedClient, created);
     return created;
@@ -124,8 +138,8 @@ export async function createLoginSession(userId, req, metadata = {}) {
   return { token: accessToken, refreshToken, sessionId: session.sessionId, deviceId: session.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: session.expiresAt };
 }
 
-export function attachRefreshCookie(response, refreshToken, maxAge = REFRESH_SECONDS) {
-  response.cookies.set(COOKIE_NAME, refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/auth", maxAge });
+export function attachRefreshCookie(response, refreshToken, expiresAt) {
+  response.cookies.set(COOKIE_NAME, refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/auth", expires: new Date(expiresAt) });
   return response;
 }
 
@@ -143,7 +157,7 @@ export async function refreshLoginSession(req, body = {}) {
   return withSessionLock(initial.sessionId, async (client) => {
     const now = new Date();
     const record = await UserLoginInfo.findOne({ sessionId: initial.sessionId, userId: initial.userId, refreshTokenHash: hash, status: "active", expiresAt: { $gt: now } }).select("+refreshTokenHash");
-    if (!record || !(await isActiveAuthSession(record.sessionId, record.userId))) return null;
+    if (!record || sessionDeadline(record) <= now.getTime() || !(await isActiveAuthSession(record.sessionId, record.userId))) return null;
     if (!(await User.exists({ _id: record.userId }))) {
       await client.del(redisSessionKey(record.sessionId));
       await UserLoginInfo.deleteOne({ _id: record._id });
@@ -151,7 +165,9 @@ export async function refreshLoginSession(req, body = {}) {
     }
     const nextRefreshToken = randomBytes(48).toString("base64url");
     const nextAccessToken = signAccessToken(record.userId, record.sessionId);
-    const nextExpiry = new Date(now.getTime() + REFRESH_SECONDS * 1000);
+    const nextExpiry = new Date(isNativeSession(record)
+      ? now.getTime() + REFRESH_SECONDS * 1000
+      : sessionDeadline(record));
     const updated = await UserLoginInfo.findOneAndUpdate(
       { _id: record._id, status: "active", refreshTokenHash: hash, expiresAt: { $gt: now } },
       { $set: { accessTokenHash: hashToken(nextAccessToken), refreshTokenHash: hashToken(nextRefreshToken), tokenGeneratedAt: now, lastActiveAt: now, expiresAt: nextExpiry } },
@@ -226,7 +242,7 @@ export async function authenticateRequestToken(token) {
     status: "active",
     expiresAt: { $gt: now },
   }).select("+accessTokenHash");
-  if (!activeRecord) return null;
+  if (!activeRecord || sessionDeadline(activeRecord) <= now.getTime()) return null;
 
   if (activeRecord.accessTokenHash && activeRecord.accessTokenHash !== tokenHash) return null;
   if (!activeRecord.accessTokenHash) {

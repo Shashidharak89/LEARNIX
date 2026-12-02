@@ -11,7 +11,7 @@ const DEFAULT_PROFILE_IMG =
 const respondWithSession = async (req, user, fields, status = 200, body = {}, requestBody = {}) => {
   const session = await createLoginSession(user._id, req, requestBody);
   const response = NextResponse.json(loginResponseBody(session, { ...body, ...fields }, isNativeAuthRequest(req, requestBody)), { status });
-  return attachRefreshCookie(response, session.refreshToken);
+  return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
 };
 
 export async function POST(req) {

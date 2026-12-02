@@ -80,7 +80,7 @@ export async function POST(req) {
                 lastLogin: newUser.lastLoginAt
             }
         }, isNativeAuthRequest(req, body)), 201);
-        return attachRefreshCookie(response, session.refreshToken);
+        return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
 
     } catch (error) {
         console.error("POST /api/auth/google/signup error:", error);

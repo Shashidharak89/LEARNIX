@@ -13,7 +13,7 @@ export async function POST(req) {
       return response;
     }
     const response = NextResponse.json({ token: session.token, accessToken: session.token, expiresIn: session.expiresIn, ...(isNativeAuthRequest(req, body) || body.refreshToken ? { refreshToken: session.refreshToken, deviceId: session.deviceId } : {}) });
-    return attachRefreshCookie(response, session.refreshToken);
+    return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
   } catch (error) {
     console.error("POST /api/auth/refresh error:", error);
     return NextResponse.json({ error: "Could not refresh session." }, { status: 503 });

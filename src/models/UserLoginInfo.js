@@ -6,6 +6,7 @@ const UserLoginInfoSchema = new mongoose.Schema({
   accessTokenHash: { type: String, select: false },
   refreshTokenHash: { type: String, required: true, unique: true, select: false },
   deviceId: { type: String, required: true },
+  clientType: { type: String, enum: ["web", "native"] },
   deviceType: { type: String, default: "web" },
   browser: { type: String, default: "unknown" },
   os: { type: String, default: "unknown" },

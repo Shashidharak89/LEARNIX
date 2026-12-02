@@ -26,16 +26,21 @@ export function getAuthRequestHeaders() {
 }
 
 
-async function refreshAccessToken() {
+async function refreshAccessToken(rejectedToken) {
   if (refreshInFlight) return refreshInFlight;
-  refreshInFlight = (async () => {
+  const renew = async () => {
+    const currentToken = getStoredToken();
+    if (currentToken !== rejectedToken) return currentToken || null;
     const response = await fetch("/api/auth/refresh", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", ...getAuthRequestHeaders() }, body: "{}" });
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) return null;
     if (!response.ok || !data?.token) throw new Error("Session refresh is temporarily unavailable");
     localStorage.setItem("token", data.token);
     return data.token;
-  })().finally(() => { refreshInFlight = null; });
+  };
+  const locks = window.navigator.locks;
+  refreshInFlight = (locks ? locks.request("learnix-auth-refresh", renew) : renew())
+    .finally(() => { refreshInFlight = null; });
   return refreshInFlight;
 }
 
@@ -91,7 +96,7 @@ export async function verifyTokenAndSyncAuth({ redirectOnFailure = false, backgr
     let data = await response.json().catch(() => ({}));
 
     if (response.status === 401) {
-      const renewedToken = await refreshAccessToken();
+      const renewedToken = await refreshAccessToken(token);
       if (renewedToken) {
         token = renewedToken;
         response = await fetch("/api/auth/verify-token", { method: "GET", headers: { Authorization: `Bearer ${renewedToken}` } });
@@ -150,7 +155,7 @@ export async function authFetch(input, init = {}) {
   let response = await fetch(input, { ...init, headers, credentials: init.credentials || "same-origin" });
   if (response.status === 401 && token) {
     let renewedToken = null;
-    try { renewedToken = await refreshAccessToken(); } catch { return response; }
+    try { renewedToken = await refreshAccessToken(token); } catch { return response; }
     if (renewedToken) {
       headers.set("Authorization", `Bearer ${renewedToken}`);
       response = await fetch(input, { ...init, headers, credentials: init.credentials || "same-origin" });

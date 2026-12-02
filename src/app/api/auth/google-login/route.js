@@ -123,7 +123,7 @@ export async function POST(req) {
         email: user.email,
       },
     }, isNativeAuthRequest(req, body)));
-    return attachRefreshCookie(response, session.refreshToken);
+    return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
   } catch (error) {
     console.error("POST /api/auth/google-login error:", error);
     return NextResponse.json({ error: "Google login failed." }, { status: 500 });

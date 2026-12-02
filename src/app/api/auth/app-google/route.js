@@ -119,7 +119,7 @@ export async function POST(req) {
                 }, true),
                 { status: 200 }
             );
-            return attachRefreshCookie(response, session.refreshToken);
+            return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
         }
 
         // Path B: User does NOT exist, and USN is MISSING -> require USN
@@ -174,7 +174,7 @@ export async function POST(req) {
             }, true),
             { status: 201 }
         );
-        return attachRefreshCookie(response, session.refreshToken);
+        return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
     } catch (error) {
         console.error("POST /api/auth/app-google error:", error);
         return NextResponse.json(

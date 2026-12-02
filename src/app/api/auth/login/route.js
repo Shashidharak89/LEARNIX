@@ -41,7 +41,7 @@ export async function POST(req) {
 
     const session = await createLoginSession(user._id, req, body);
     const response = NextResponse.json(loginResponseBody(session, { message: "Logged in successfully", user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt } }, isNativeAuthRequest(req, body)));
-    return attachRefreshCookie(response, session.refreshToken);
+    return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
