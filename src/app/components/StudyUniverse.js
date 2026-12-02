@@ -17,7 +17,6 @@ const QUOTES = {
     Bubble3: ["Ask more questions. Discover more answers.", "Give your ideas room to grow."],
 };
 const LABELS = { Book0: "Foundations", Book1: "Practice", Book2: "Curiosity", Brand: "Learnix", Cap: "Your future", Document: "Study notes", Star: "Progress", Ring: "Consistency", Bubble1: "Small steps", Bubble2: "Focus", Bubble3: "Discovery" };
-const CONTROLS = [["Book2", "Books"], ["Brand", "Learnix"], ["Cap", "Cap"], ["Document", "Notes"], ["Star", "Star"]];
 const BOOKS = ["Book0", "Book1", "Book2"];
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const pulse = (t, rise, hold, fall) => ease(t / rise) * (1 - ease((t - rise - hold) / fall));
@@ -25,8 +24,6 @@ const pulse = (t, rise, hold, fall) => ease(t / rise) * (1 - ease((t - rise - ho
 export default function StudyUniverse() {
     const stage = useRef(null), mount = useRef(null), playRef = useRef(null), counters = useRef({}), quoteRef = useRef(null);
     const [ready, setReady] = useState(false), [quote, setQuote] = useState(null);
-    const [paused, setPaused] = useState(false);
-    const pausedRef = useRef(false);
     const nextQuote = name => {
         const pool = QUOTES[name]; if (!pool) return null;
         const i = counters.current[name] || 0; counters.current[name] = i + 1;
@@ -86,7 +83,7 @@ export default function StudyUniverse() {
                 function tick(now) {
                     frame = 0; if (dead || lost || !visible || document.hidden) return;
                     const dt = Math.min(2, last ? (now - last) / 16.667 : 1); last = now;
-                    const staticMotion = reduced.matches || pausedRef.current, t = (now - started) / 1000;
+                    const staticMotion = reduced.matches, t = (now - started) / 1000;
                     const click = active && !staticMotion && t < 2.1, clickedBook = click && BOOKS.includes(active), hoverBook = !staticMotion && BOOKS.includes(hover);
                     const fan = clickedBook ? pulse(t, .42, .65, .75) : hoverBook ? .60 : 0;
                     const capJump = click && active === "Cap" ? pulse(t, .32, .25, .75) : 0;
@@ -138,12 +135,6 @@ export default function StudyUniverse() {
             {!ready && quote && <div key={quote.key} className="lnxv3-fallback-quote"><small>{quote.label}</small><strong>{quote.text}</strong></div>}
             {!quote && <span className="lnxh-art-label lnxh-art-label-top" aria-hidden="true"><span>✦</span> A little progress every day.</span>}
             <span className="lnxh-art-label lnxh-art-label-bottom" aria-hidden="true"><span>↗</span> Learn. Share. Grow.</span>
-        </div>
-        <p className="lnxv3-hint">{ready ? "Tap an object to discover a little inspiration." : "Choose an object for a little inspiration."}</p>
-        <div className="lnxv3-controls" aria-label="Explore study objects">
-            {CONTROLS.map(([name, label]) => <button key={name} type="button" className="lnxv3-chip" onClick={() => selectObject(name)}>{label}</button>)}
-            <button type="button" className="lnxv3-chip lnxv3-motion" aria-pressed={paused} onClick={() => { pausedRef.current = !pausedRef.current; setPaused(pausedRef.current); playRef.current?.(); }}>{paused ? "Resume motion" : "Pause motion"}</button>
-            {quote && <button type="button" className="lnxv3-chip" onClick={clear}>Dismiss quote</button>}
         </div>
         <p className="lnxv3-sr" role="status" aria-live="polite">{quote ? `${quote.label}: ${quote.text}` : ""}</p>
     </div>;
