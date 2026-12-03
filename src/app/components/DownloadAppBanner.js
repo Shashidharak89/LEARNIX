@@ -7,7 +7,6 @@ import "./styles/DownloadAppBanner.css";
 
 const BASE = "/download-app/";
 const STORE = "https://play.google.com/store/apps/details?id=com.shashidharak.learnix";
-const MODEL_NAMES = ["phone", "books", "tablet", "pens", "google-play"];
 
 function safeStore(value) {
   try {
@@ -26,11 +25,8 @@ function StudyScene() {
   useEffect(() => {
     const mount = host.current;
     if (!mount) return;
-    const constrained = navigator.connection?.saveData ||
-      (navigator.deviceMemory && navigator.deviceMemory <= 2);
-    if (constrained) return;
     let dead = false, started = false, failed = false, renderer, scene, resizeObserver, observer;
-    const abort = new AbortController();
+    const abort = new window.AbortController();
     const resources = new Set();
     function collect(root) {
       root?.traverse(object => {
@@ -76,6 +72,7 @@ function StudyScene() {
         ]);
         if (!layoutResponse.ok) throw new Error("Scene layout unavailable");
         const layout = await layoutResponse.json();
+        const modelNames = Object.keys(layout.models);
         if (dead) return;
         renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
         renderer.setClearColor(0xffffff, 0);
@@ -83,7 +80,7 @@ function StudyScene() {
         renderer.outputColorSpace = T.SRGBColorSpace;
         renderer.toneMapping = T.NoToneMapping;
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = T.PCFSoftShadowMap;
+        renderer.shadowMap.type = T.PCFShadowMap;
         renderer.domElement.setAttribute("aria-hidden", "true");
         renderer.domElement.addEventListener("webglcontextlost", onLost);
         mount.appendChild(renderer.domElement);
@@ -98,6 +95,7 @@ function StudyScene() {
         scene.add(key, key.target);
         key.castShadow = true;
         key.shadow.mapSize.set(1024, 1024);
+        resources.add(key.shadow);
         Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .1, far: 22 });
         key.shadow.camera.updateProjectionMatrix();
         key.shadow.bias = -.00015;
@@ -106,10 +104,13 @@ function StudyScene() {
         fill.position.set(4, 4, -3); scene.add(fill);
 
         const loader = new GLTFLoader();
-        const results = await Promise.allSettled(MODEL_NAMES.map(name => loader.loadAsync(`${BASE}${name}.glb`)));
+        const results = await Promise.allSettled(modelNames.map(name => loader.loadAsync(`${BASE}${name}.glb`)));
         for (const result of results) if (result.status === "fulfilled") collect(result.value.scene);
         if (dead || failed) { disposeResources(); return; }
-        if (results.some(result => result.status === "rejected")) throw new Error("A study model could not load");
+        const failedIndex = results.findIndex(result => result.status === "rejected");
+        if (failedIndex !== -1) {
+          throw new Error(`Could not load ${modelNames[failedIndex]}.glb`, { cause: results[failedIndex].reason });
+        }
         const shadowCanvas = document.createElement("canvas");
         shadowCanvas.width = shadowCanvas.height = 64;
         const ctx = shadowCanvas.getContext("2d");
@@ -124,7 +125,7 @@ function StudyScene() {
         const shadowGeometry = new T.PlaneGeometry(1, 1);
         resources.add(shadowGeometry);
 
-        MODEL_NAMES.forEach((name, index) => {
+        modelNames.forEach((name, index) => {
           const asset = results[index].value.scene;
           const cfg = layout.models[name];
           const oriented = new T.Group();
@@ -191,7 +192,7 @@ function StudyScene() {
           renderer.shadowMap.autoUpdate = false;
           setReady(true);
         }
-        resizeObserver = new ResizeObserver(draw);
+        resizeObserver = new window.ResizeObserver(draw);
         resizeObserver.observe(mount);
         draw();
       } catch (error) {
@@ -222,7 +223,7 @@ function StudyScene() {
 export default function DownloadAppBanner() {
   const [info, setInfo] = useState({ link: STORE, version: "" });
   useEffect(() => {
-    const controller = new AbortController();
+    const controller = new window.AbortController();
     async function load() {
       try {
         const response = await fetch("/api/app-info", { signal: controller.signal });
@@ -247,12 +248,14 @@ export default function DownloadAppBanner() {
         <div className="lrx-dlb4-actions">
           <a href={info.link} target="_blank" rel="noopener noreferrer" className="lrx-dlb4-cta">
             <FaGooglePlay aria-hidden="true" />
-            <span><small>Get it on</small><strong>Google Play</strong></span>
+            <span>
+              <small>Get it on</small>
+              <strong>Google Play</strong>
+              {info.version && <small className="lrx-dlb4-version">v{info.version}</small>}
+            </span>
             <FiArrowUpRight aria-hidden="true" />
           </a>
-          {info.version && <small className="lrx-dlb4-version">v{info.version}</small>}
         </div>
-        <a className="lrx-dlb4-credits" href={`${BASE}CREDITS.txt`} target="_blank" rel="noopener noreferrer">3D model credits</a>
       </div>
       <StudyScene />
     </section>

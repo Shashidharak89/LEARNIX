@@ -152,14 +152,9 @@
   box-shadow: 0 1px 0 var(--deep)
 }
 
-.lrx-dlb4-version,
-.lrx-dlb4-credits {
-  font-size: 11px;
-  color: #52647b
-}
-
-.lrx-dlb4-credits {
-  text-underline-offset: 2px
+.lrx-dlb4-cta .lrx-dlb4-version {
+  margin-top: 2px;
+  color: #e0edff;
 }
 
 .lrx-dlb4-visual {
