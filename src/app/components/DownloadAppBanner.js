@@ -119,8 +119,14 @@ function PocketScene({ link, version }) {
       camera.left = -h * aspect; camera.right = h * aspect; camera.top = h; camera.bottom = -h; camera.updateProjectionMatrix();
       renderer.setSize(size.w, size.h, false); draw();
     }
+    let lastShadowUpdate = -Infinity;
     function draw() {
       if (dead || !loaded || !renderer || !size.w || !size.h) return;
+      const now = window.performance.now();
+      if (!active || now - lastShadowUpdate >= 100) {
+        renderer.shadowMap.needsUpdate = true;
+        lastShadowUpdate = now;
+      }
       renderer.render(scene, camera); projectScreen();
     }
     function save(name) {
@@ -193,16 +199,39 @@ function PocketScene({ link, version }) {
         if (dead) return;
         // No mobile/device-memory heuristic. Try the actual WebGL renderer first.
         renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = T.PCFShadowMap;
+        renderer.shadowMap.autoUpdate = false;
         renderer.setClearColor(0xffffff, 0); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.NoToneMapping;
         renderer.domElement.className = "lrx5-canvas"; renderer.domElement.setAttribute("aria-hidden", "true"); renderer.domElement.addEventListener("webglcontextlost", contextLost); mount.appendChild(renderer.domElement);
         scene = new T.Scene(); camera = new T.OrthographicCamera(-2.67, 2.67, 2.075, -2.075, .1, 50); camera.position.set(...CAMERA.position); camera.lookAt(...CAMERA.target);
         scene.add(new T.HemisphereLight(0xffffff, 0xc4d5eb, 1.25));
-        const key = new T.DirectionalLight(0xffffff, 1.85); key.position.set(-3, 6, 5); scene.add(key); const fill = new T.DirectionalLight(0xe3efff, .45); fill.position.set(5, 2, -3); scene.add(fill);
+        const key = new T.DirectionalLight(0xffffff, 1.85); key.position.set(-3, 6, 5); key.castShadow = true;
+        key.shadow.mapSize.set(1024, 1024);
+        Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .1, far: 17 });
+        key.shadow.camera.updateProjectionMatrix();
+        key.shadow.normalBias = .009;
+        key.shadow.bias = -.00015;
+        resources.add(key.shadow);
+        scene.add(key);
+        const ground = new T.Mesh(new T.PlaneGeometry(18, 18),
+          new T.ShadowMaterial({ color: 0x36475e, opacity: .23, depthWrite: false }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -.005;
+        ground.receiveShadow = true;
+        scene.add(ground);
+        const fill = new T.DirectionalLight(0xe3efff, .45); fill.position.set(5, 2, -3); scene.add(fill);
         const res = await fetch(`${BASE}pocket-study.glb`, { signal: abort.signal }); if (!res.ok) throw new Error(`GLB HTTP ${res.status}: ${res.url}`);
         const bytes = await res.arrayBuffer(); if (dead || failed) return;
         const gltf = await new GLTFLoader().parseAsync(bytes, BASE); gltfRoot = gltf.scene;
         if (dead || failed) { disposeRoot(gltfRoot); for (const r of resources) r.dispose?.(); resources.clear(); return; }
-        scene.add(gltfRoot); gltfRoot.traverse(o => { if (o.isMesh) meshes.push(o); });
+        scene.add(gltfRoot);
+        gltfRoot.traverse(object => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+          meshes.push(object);
+        });
         for (const n of [...OWNERS, "Book0", "Book1", "Book2", "Check0", "Check1", "Check2", "Pen0", "Pen1", "Pen2", "PlayBlue", "PlayGreen", "PlayRed", "PlayYellow"]) save(n);
         phone = items.Phone; ray = new T.Raycaster(); pointer = new T.Vector2(); installShadows();
         let lastPick = 0; const canvas = renderer.domElement;
@@ -226,7 +255,6 @@ function PocketScene({ link, version }) {
       <img className="lrx5-fallback" src={`${BASE}pocket-study.webp`} alt="Study desk with a smartphone, stacked books, checklist, pencils and Google Play logo" loading="lazy" decoding="async" />
       <PhoneScreen screenRef={screen} link={link} version={version} onEngage={() => motion.current?.()} />
     </div>
-    <p className="lrx5-scene-caption">Try the phone demo · installation is simulated</p>
   </div>;
 }
 
