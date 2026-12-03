@@ -64,40 +64,6 @@
   line-height: 1.55
 }
 
-.lrx-dlb4-features {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 3px 0
-}
-
-.lrx-dlb4-features span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: #edf5ff;
-  border-radius: 12px;
-  padding: 9px 12px;
-  font-size: 12px;
-  font-weight: 650;
-  color: #24436d;
-  transition: transform .26s ease, background .26s ease
-}
-
-.lrx-dlb4-features span:nth-child(2) {
-  background: #fff4cc;
-  color: #654b08
-}
-
-.lrx-dlb4-features svg {
-  font-size: 15px;
-  color: var(--blue)
-}
-
-.lrx-dlb4-features span:nth-child(2) svg {
-  color: #8c6100
-}
-
 .lrx-dlb4-actions {
   display: flex;
   align-items: center;
@@ -205,7 +171,7 @@
 
 .lrx-dlb4-stage[data-ready="true"] .lrx-dlb4-canvas {
   opacity: 1;
-  pointer-events: none
+  pointer-events: auto
 }
 
 .lrx-dlb4 :is(button, a):focus-visible {
@@ -226,9 +192,7 @@
     transform: rotate(-9deg) scale(1.08)
   }
 
-  .lrx-dlb4-features span:hover {
-    transform: translateY(-2px)
-  }
+
 }
 
 @media(max-width:760px) {
@@ -259,8 +223,7 @@
     display: inline
   }
 
-  .lrx-dlb4-actions,
-  .lrx-dlb4-features {
+  .lrx-dlb4-actions {
     justify-content: center
   }
 
@@ -275,3 +238,74 @@
     animation: none !important
   }
 }
+.lrx-dlb4-install {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 120px;
+  height: 24px;
+  transform-origin: 0 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lrx-dlb4-install::before {
+  content: "";
+  position: absolute;
+  inset: -16px -3px;
+}
+.lrx-dlb4-install span {
+  display: grid;
+  position: relative;
+  place-items: center;
+  height: 100%;
+  overflow: hidden;
+  background: #008560;
+  border-radius: 7px;
+  font: 700 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  transition: transform .14s ease;
+}
+.lrx-dlb4-install:active span { transform: scale(.96); }
+.lrx-dlb4-install[data-phase="progress"] span::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #ffe48d;
+  transform-origin: left;
+  animation: lrx-install-progress 2.4s ease-out both;
+}
+@keyframes lrx-install-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lrx-dlb4-install[data-phase="done"] span { animation: lrx-install-check .35s ease-out; }
+@keyframes lrx-install-check { from { transform: scale(.88); } }
+.lrx-dlb4-checklist {
+  position: absolute;
+  display: grid;
+  gap: 2px;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  pointer-events: none;
+  visibility: hidden;
+}
+.lrx-dlb4-checklist[data-checking="true"] { visibility: visible; }
+.lrx-dlb4-checklist i {
+  background: #fff;
+  color: #007657;
+  border-radius: 50%;
+  padding: 1px 4px;
+  font: bold 12px/1.2 sans-serif;
+}
+.lrx-dlb4-checklist[data-checking="true"] i { animation: lrx-paper-check .3s backwards; }
+.lrx-dlb4-checklist i:nth-child(2) { animation-delay: .16s; }
+.lrx-dlb4-checklist i:nth-child(3) { animation-delay: .32s; }
+@keyframes lrx-paper-check { from { opacity: 0; transform: translateY(3px); } }
+.lrx-dlb4-caption { text-align: center; color: #52647b; font-size: 12px; }
+.lrx-dlb4-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (pointer: coarse) {
+  .lrx-dlb4-install::before { inset: -35px -5px; }
+}
+
+.lrx-dlb4-caption { display: flex; gap: 12px; justify-content: center; align-items: baseline; }
+.lrx-dlb4-caption a { color: inherit; text-underline-offset: 2px; }
