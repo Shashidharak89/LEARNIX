@@ -1,441 +1,250 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
-import { FaGooglePlay } from "react-icons/fa";
-import { FiArrowUpRight, FiSmartphone } from "react-icons/fi";
 import "./styles/DownloadAppBanner.css";
 
 const BASE = "/download-app/";
 const STORE = "https://play.google.com/store/apps/details?id=com.shashidharak.learnix";
+const WIDTH = 320, HEIGHT = 590;
+const CAMERA = { position: [1.35, 3.4, 9], target: [0, 1.53, .12], height: 4.15 };
+const FALLBACK_CORNERS = [[543.62085, 109.09515], [853.33734, 137.69229], [523.01880, 692.67444]];
+const OWNERS = new Set(["Phone", "Books", "Sheet", "Pens", "PlayLogo"]);
 
 function safeStore(value) {
   try {
     const url = new URL(value);
     if (url.protocol === "https:" && url.hostname === "play.google.com" &&
-      url.pathname === "/store/apps/details" &&
-      url.searchParams.get("id") === "com.shashidharak.learnix") return url.href;
-  } catch { /* Keep the official listing available. */ }
+      url.pathname === "/store/apps/details" && url.searchParams.get("id") === "com.shashidharak.learnix") return url.href;
+  } catch { /* Official listing remains available. */ }
   return STORE;
 }
 
-function StudyScene({ storeLink }) {
-  const install = useRef(null);
-  const checklist = useRef(null);
+function PlayMark({ className }) {
+  return <svg className={className} viewBox="0 0 32 34" aria-hidden="true" focusable="false">
+    <path fill="#4285F4" d="M2 2 2 32 17 17Z" /><path fill="#34A853" d="M2 2 23 13 17 17Z" />
+    <path fill="#EA4335" d="M2 32 17 17 23 21Z" /><path fill="#FBBC04" d="M23 13 31 17 23 21 17 17Z" />
+  </svg>;
+}
+function SmallIcon({ type }) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {type === "phone" ? <><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 18h4" /></> : type === "file" ? <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6" /></> : <><path d="M7 18h-1a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10h-1M12 19V10M8 14l4-4 4 4" /></>}
+  </svg>;
+}
+
+// This is a simulated install. The HTML is never baked into a GPU texture.
+function PhoneScreen({ screenRef, link, version, onEngage }) {
+  const [mode, setMode] = useState("install");
   const timer = useRef(null);
-  const [phase, setPhase] = useState("install");
-  useEffect(() => () => clearTimeout(timer.current), []);
-  function activate() {
-    if (phase === "open") {
-      window.open(storeLink, "_blank", "noopener,noreferrer");
-    } else if (phase === "install") {
-      setPhase("progress");
-      timer.current = setTimeout(() => {
-        setPhase("done");
-        timer.current = setTimeout(() => setPhase("open"), 550);
-      }, 2400);
-    }
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  function install() {
+    if (mode !== "install") return;
+    onEngage();
+    setMode("installing");
+    timer.current = window.setTimeout(() => setMode("open"), 2600);
   }
-  const host = useRef(null);
-  const [ready, setReady] = useState(false);
+  return <div className="lrx5-screen" ref={screenRef}>
+    <div className="lrx5-screen-camera" aria-hidden="true" />
+    <div className="lrx5-screen-store"><PlayMark />Google Play</div>
+    <div className="lrx5-screen-app"><img src={`${BASE}learnix-icon.png`} alt="" /><div><strong>Learnix</strong><span>Learn smarter</span></div></div>
+    <div className="lrx5-screen-demo">Interactive install demo</div>
+    <div className="lrx5-screen-action">
+      {mode === "open" ? <a href={link} target="_blank" rel="noopener noreferrer" className="lrx5-screen-button lrx5-screen-done" aria-label="Open Learnix on Google Play"><span aria-hidden="true">✓</span> Open ↗</a> :
+        <button type="button" className={`lrx5-screen-button ${mode === "installing" ? "is-installing" : ""}`} onClick={install} disabled={mode === "installing"}>
+          {mode === "installing" ? <><span className="lrx5-screen-progress" aria-hidden="true" /><span className="lrx5-screen-button-label">Installing demo…</span></> : "Install"}
+        </button>}
+      <span className="lrx5-screen-status" role="status" aria-live="polite">{mode === "open" ? "Preview complete · open Play Store" : mode === "installing" ? "Simulating installation…" : "Preview only · opens Play Store"}</span>
+    </div>
+    <div className="lrx5-screen-list"><span>Study notes</span><span>Question papers</span><span>Practice tools</span></div>
+    {version && <span className="lrx5-screen-version">v{version}</span>}
+    <div className="lrx5-screen-home" aria-hidden="true" />
+  </div>;
+}
+
+function PocketScene({ link, version }) {
+  const host = useRef(null), screen = useRef(null), motion = useRef(null);
+  const [state, setState] = useState("loading");
   useEffect(() => {
-    const mount = host.current;
-    if (!mount) return;
-    let dead = false, started = false, failed = false, renderer, scene, resizeObserver, observer;
-    const abort = new window.AbortController();
+    const mount = host.current, overlay = screen.current;
+    if (!mount || !overlay) return;
+    let dead = false, failed = false, started = false, renderer, scene, camera, gltfRoot, frame = 0, loadObserver, viewObserver, resizeObserver;
+    let visible = true, loaded = false, active = false, hovered = null, last = 0, elapsed = 0, ambientUntil = 0;
+    let size = { w: 0, h: 0 }, remove = [], items = {}, poses = {}, clicks = {}, hoverValues = {};
+    let T, ray, pointer, meshes = [], phone, reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const resources = new Set();
-    let visible = false, lost = false, wake = () => {}, stop = () => {};
-    const signal = abort.signal;
-    function collect(root) {
-      root?.traverse(object => {
-        if (!object.isMesh) return;
-        resources.add(object.geometry);
-        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-          if (!material) continue;
-          resources.add(material);
-          for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+    const abort = new AbortController();
+    const listen = (el, name, fn, opts) => { el.addEventListener(name, fn, opts); remove.push(() => el.removeEventListener(name, fn, opts)); };
+    function applyOverlay(p0, p1, p2) {
+      overlay.style.transform = `matrix(${(p1[0] - p0[0]) / WIDTH},${(p1[1] - p0[1]) / WIDTH},${(p2[0] - p0[0]) / HEIGHT},${(p2[1] - p0[1]) / HEIGHT},${p0[0]},${p0[1]})`;
+      overlay.style.visibility = "visible";
+    }
+    function fallbackOverlay() {
+      if (!size.w || !size.h) return;
+      applyOverlay(...FALLBACK_CORNERS.map(([x, y]) => [x * size.w / 1080, y * size.h / 840]));
+    }
+    function projectScreen() {
+      if (!phone || !camera) return;
+      phone.updateWorldMatrix(true, false);
+      const pts = [[-.795, 1.475, .164], [.795, 1.475, .164], [-.795, -1.475, .164]].map(v => {
+        const p = new T.Vector3(...v).applyMatrix4(phone.matrixWorld).project(camera);
+        return [(p.x + 1) * size.w / 2, (1 - p.y) * size.h / 2];
+      });
+      applyOverlay(...pts);
+    }
+    function disposeRoot(root) {
+      root?.traverse(o => {
+        if (!o.isMesh) return;
+        resources.add(o.geometry);
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (!m) continue; resources.add(m);
+          Object.values(m).forEach(v => { if (v?.isTexture) resources.add(v); });
         }
       });
     }
-    function disposeResources() {
-      const images = new Set();
-      for (const resource of resources) {
-        if (resource.isTexture && resource.source.data?.close) images.add(resource.source.data);
-        resource.dispose?.();
-      }
-      for (const image of images) image.close();
-      resources.clear();
+    function dispose() {
+      cancelAnimationFrame(frame); frame = 0; active = false;
+      disposeRoot(scene); for (const r of resources) r.dispose?.(); resources.clear();
+      if (renderer) { renderer.domElement.removeEventListener("webglcontextlost", contextLost); renderer.dispose(); renderer.domElement.remove(); renderer = undefined; }
     }
-    function cleanup() {
-      stop();
-      abort.abort();
-      resizeObserver?.disconnect();
-      observer?.disconnect();
-      collect(scene);
-      disposeResources();
-      if (renderer) {
-        renderer.domElement.removeEventListener("webglcontextlost", onLost);
-        renderer.dispose();
-        renderer.forceContextLoss();
-        renderer.domElement.remove();
-        renderer = undefined;
-      }
+    function fallback(error) {
+      if (dead || failed) return;
+      failed = true; loaded = false; abort.abort(); dispose(); fallbackOverlay(); setState("fallback");
+      console.warn("[Learnix Pocket Studio] 3D unavailable; using fallback.", error);
     }
-    function onLost(event) {
-      event.preventDefault();
-      lost = true;
-      stop();
-      setReady(false);
+    function contextLost(e) { e.preventDefault(); fallback(new Error("WebGL context lost")); }
+    function resize() {
+      const r = mount.getBoundingClientRect(); size = { w: r.width, h: r.height };
+      if (!size.w || !size.h) return;
+      if (!loaded || !renderer) { fallbackOverlay(); return; }
+      const aspect = size.w / size.h, h = CAMERA.height / 2;
+      camera.left = -h * aspect; camera.right = h * aspect; camera.top = h; camera.bottom = -h; camera.updateProjectionMatrix();
+      renderer.setSize(size.w, size.h, false); draw();
+    }
+    function draw() {
+      if (dead || !loaded || !renderer || !size.w || !size.h) return;
+      renderer.render(scene, camera); projectScreen();
+    }
+    function save(name) {
+      const o = gltfRoot.getObjectByName(name);
+      if (!o) throw new Error(`Missing model node: ${name}`);
+      items[name] = o; poses[name] = { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() };
+    }
+    function pose(name, dx = 0, dy = 0, dz = 0, rx = 0, ry = 0, rz = 0, scale = 1) {
+      const o = items[name], b = poses[name]; if (!o || !b) return;
+      o.position.set(b.p.x + dx, b.p.y + dy, b.p.z + dz); o.rotation.set(b.r.x + rx, b.r.y + ry, b.r.z + rz, b.r.order); o.scale.copy(b.s).multiplyScalar(scale);
+    }
+    function wake(duration = 1600) {
+      if (!loaded || dead || failed || reduced.matches || !visible || document.hidden) return;
+      ambientUntil = Math.max(ambientUntil, performance.now() + duration);
+      if (!active) { active = true; last = 0; frame = requestAnimationFrame(tick); }
+    }
+    function clickOwner(owner) {
+      if (!loaded || reduced.matches || !owner) return;
+      clicks[owner] = performance.now(); wake(2200);
+    }
+    function tick(now) {
+      frame = 0;
+      if (dead || failed || !loaded || !visible || document.hidden || reduced.matches) { active = false; return; }
+      if (last && now - last < 1000 / 30) { frame = requestAnimationFrame(tick); return; }
+      const dt = last ? Math.min(.065, (now - last) / 1000) : .033; last = now; elapsed += dt;
+      const fade = Math.min(1, Math.max(0, (ambientUntil - now) / 450));
+      for (const name of OWNERS) hoverValues[name] = T.MathUtils.damp(hoverValues[name] || 0, hovered === name ? 1 : 0, 6, dt);
+      const h = n => hoverValues[n] || 0;
+      const pulse = n => { const t = (now - (clicks[n] ?? -1e8)) / 1450; return t >= 0 && t <= 1 ? Math.sin(Math.PI * t) ** 2 : 0; };
+      const t = elapsed; const phonePulse = pulse("Phone");
+      // Only the selected object's group or descendants move. Phone overlay follows its world transform.
+      pose("Phone", 0, .018 * Math.sin(t * 1.7) * fade + .035 * phonePulse, 0, .025 * h("Phone"), .055 * h("Phone") + .055 * phonePulse, -.035 * phonePulse);
+      const b = pulse("Books"), bh = h("Books");
+      // Top sheet rests on the top book: fan horizontally instead of lifting the cover through it.
+      pose("Book0", -.09 * b, 0, .04 * b, 0, -.06 * b, 0);
+      pose("Book1", .10 * b, 0, -.025 * b, 0, .10 * b, 0);
+      pose("Book2", 0, 0, .06 * bh + .10 * b, 0, -.035 * bh - .055 * b, 0);
+      const sheet = pulse("Sheet"); pose("Sheet", 0, .025 * h("Sheet") + .07 * sheet, 0, -.05 * h("Sheet") - .065 * sheet, 0, .025 * sheet);
+      for (let i = 0; i < 3; i++) { const u = (now - (clicks.Sheet ?? -1e8) - i * 130) / 720; const p = u >= 0 && u <= 1 ? Math.sin(Math.PI * u) : 0; pose(`Check${i}`, 0, 0, .018 * p, 0, 0, 0, 1 + .20 * p); }
+      const pp = pulse("Pens"); for (let i = 0; i < 3; i++)pose(`Pen${i}`, 0, .025 * Math.sin(t * 1.8 + i) * fade + .035 * h("Pens") + .10 * pp, 0, 0, 0, .035 * h("Pens") * Math.sin(t * 2 + i) + .085 * pp * Math.sin(t * 8 + i));
+      const l = pulse("PlayLogo"), lh = h("PlayLogo"); pose("PlayLogo", 0, .035 * Math.sin(t * 1.65) * fade + .055 * lh + .12 * l, 0, 0, .065 * lh + .22 * l, .045 * l);
+      const spread = .035 * lh + .12 * l; pose("PlayBlue", -spread, 0, 0); pose("PlayGreen", 0, spread, 0); pose("PlayRed", 0, -spread, 0); pose("PlayYellow", spread, 0, 0);
+      // Soft contact shadows move only in opacity, not expensive shadow maps.
+      if (items.PlayShadow) items.PlayShadow.material.opacity = .28 * (1 - .35 * l - .20 * lh);
+      draw();
+      const settling = Object.values(hoverValues).some(v => v > .005);
+      if (now < ambientUntil || hovered || settling || Object.values(clicks).some(v => now - v < 1600)) frame = requestAnimationFrame(tick);
+      else { active = false; for (const n of Object.keys(poses)) pose(n); if (items.PlayShadow) items.PlayShadow.material.opacity = .28; draw(); }
+    }
+    function pick(e) {
+      if (!loaded || !renderer || !camera) return null;
+      const r = renderer.domElement.getBoundingClientRect(); if (!r.width || !r.height) return null;
+      pointer.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(pointer, camera);
+      for (const hit of ray.intersectObjects(meshes, false)) { let o = hit.object; while (o && !OWNERS.has(o.name)) o = o.parent; if (o) return o.name; }
+      return null;
+    }
+    function installShadows() {
+      const c = document.createElement("canvas"); c.width = c.height = 96; const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(48, 48, 3, 48, 48, 48); g.addColorStop(0, "rgba(35,52,82,0.8)"); g.addColorStop(.45, "rgba(35,52,82,0.42)"); g.addColorStop(1, "rgba(35,52,82,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, 96, 96);
+      const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; resources.add(tex);
+      for (const [name, x, z, w, h, opacity] of [["BookShadow", -1.14, .06, 2.7, 1.65, .40], ["PhoneShadow", .77, .02, 2.0, .75, .36], ["PensShadow", 1.95, .50, 1.1, .95, .34], ["PlayShadow", -1.88, 1.03, 1.4, .9, .28]]) {
+        const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, opacity, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .004, z); scene.add(m); items[name] = m;
+      }
     }
     async function init() {
-      if (started || dead) return;
-      started = true;
+      if (dead || failed || started) return;
+      started = true; loadObserver?.disconnect();
       try {
-        const [T, { GLTFLoader }, layoutResponse] = await Promise.all([
-          import("three"), import("three/addons/loaders/GLTFLoader.js"),
-          fetch(`${BASE}scene-layout.json`, { signal: abort.signal }),
-        ]);
-        if (!layoutResponse.ok) throw new Error("Scene layout unavailable");
-        const layout = await layoutResponse.json();
-        const modelNames = Object.keys(layout.models);
+        const modules = await Promise.all([import("three"), import("three/addons/loaders/GLTFLoader.js")]); T = modules[0]; const { GLTFLoader } = modules[1];
         if (dead) return;
+        // No mobile/device-memory heuristic. Try the actual WebGL renderer first.
         renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-        const modest = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-        renderer.setClearColor(0xffffff, 0);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, modest ? 1 : 1.5));
-        renderer.outputColorSpace = T.SRGBColorSpace;
-        renderer.toneMapping = T.NoToneMapping;
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = T.PCFShadowMap;
-        renderer.domElement.setAttribute("aria-hidden", "true");
-        renderer.domElement.addEventListener("webglcontextlost", onLost);
-        renderer.domElement.addEventListener("webglcontextrestored", () => { lost = false; renderer.shadowMap.needsUpdate = true; wake(); }, { signal });
-        mount.appendChild(renderer.domElement);
-        scene = new T.Scene();
-        const camera = new T.OrthographicCamera(-2.4, 2.4, 1.8, -1.8, .1, 40);
-        camera.position.set(...layout.camera.position);
-        camera.lookAt(...layout.camera.target);
-        scene.add(new T.HemisphereLight(0xffffff, 0xe4e9f0, 1.5));
-        const key = new T.DirectionalLight(0xffffff, 2.0);
-        key.position.set(-2.4, 10, 3.6);
-        key.target.position.set(0, 0, .15);
-        scene.add(key, key.target);
-        key.castShadow = true;
-        const resolution = modest ? 512 : 1024;
-        key.shadow.mapSize.set(resolution, resolution);
-        resources.add(key.shadow);
-        Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .1, far: 22 });
-        key.shadow.camera.updateProjectionMatrix();
-        key.shadow.bias = -.00015;
-        key.shadow.normalBias = .012;
-        const fill = new T.DirectionalLight(0xe8f1ff, .65);
-        fill.position.set(4, 4, -3); scene.add(fill);
-
-        const loader = new GLTFLoader();
-        const results = await Promise.allSettled(modelNames.map(name => loader.loadAsync(`${BASE}${name}.glb`)));
-        for (const result of results) if (result.status === "fulfilled") collect(result.value.scene);
-        if (dead || failed) { disposeResources(); return; }
-        const failedIndex = results.findIndex(result => result.status === "rejected");
-        if (failedIndex !== -1) {
-          throw new Error(`Could not load ${modelNames[failedIndex]}.glb`, { cause: results[failedIndex].reason });
-        }
-        const shadowCanvas = document.createElement("canvas");
-        shadowCanvas.width = shadowCanvas.height = 64;
-        const ctx = shadowCanvas.getContext("2d");
-        if (!ctx) throw new Error("Contact shadow unavailable");
-        const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-        gradient.addColorStop(0, "rgba(26,38,57,.28)");
-        gradient.addColorStop(.5, "rgba(26,38,57,.13)");
-        gradient.addColorStop(1, "rgba(26,38,57,0)");
-        ctx.fillStyle = gradient; ctx.fillRect(0, 0, 64, 64);
-        const shadowTexture = new T.CanvasTexture(shadowCanvas);
-        resources.add(shadowTexture);
-        const shadowGeometry = new T.PlaneGeometry(1, 1);
-        resources.add(shadowGeometry);
-
-        const models = {};
-        let screen;
-        modelNames.forEach((name, index) => {
-          const asset = results[index].value.scene;
-          const cfg = layout.models[name];
-          const oriented = new T.Group();
-          const source = new T.Group();
-          source.add(asset);
-          source.rotation.set(...cfg.rotation, "XYZ");
-          oriented.add(source);
-          oriented.updateMatrixWorld(true);
-          const bounds = new T.Box3().setFromObject(oriented, true);
-          const size = bounds.getSize(new T.Vector3());
-          const center = bounds.getCenter(new T.Vector3());
-          const scale = cfg.height / Math.max(size.y, .0001);
-          oriented.scale.setScalar(scale);
-          // Align each model to the exact support height, not its source origin.
-          oriented.position.set(cfg.position[0] - center.x * scale,
-            cfg.position[1] - bounds.min.y * scale, cfg.position[2] - center.z * scale);
-          asset.traverse(object => {
-            if (!object.isMesh) return;
-            object.castShadow = true;
-            object.receiveShadow = true;
-            const material = object.material;
-            if (material?.name === "LearnixStaticScreen" && material.map) {
-              screen = object;
-              object.material = new T.MeshBasicMaterial({ map: material.map, toneMapped: false, side: material.side });
-              resources.add(object.material);
-              object.receiveShadow = false;
-            } else {
-              for (const mat of Array.isArray(material) ? material : [material]) {
-                if (mat?.isMeshStandardMaterial && !mat.envMap) mat.metalness = Math.min(mat.metalness, .32);
-              }
-            }
-          });
-          const pivot = new T.Group();
-          pivot.position.set(...cfg.position);
-          oriented.position.sub(pivot.position);
-          pivot.add(oriented);
-          pivot.userData.model = name;
-          scene.add(pivot);
-          models[name] = { pivot, y: pivot.position.y, asset, pulse: 0 };
-          // Sheet sits on the books; its contact shadow is supplied by the real shadow map.
-          if (name !== "tablet") {
-            const material = new T.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, toneMapped: false, opacity: .85 });
-            resources.add(material);
-            const shadow = new T.Mesh(shadowGeometry, material);
-            shadow.rotation.x = -Math.PI / 2;
-            shadow.position.set(cfg.position[0], .001 + index * .0003, cfg.position[2]);
-            shadow.scale.set(Math.max(size.x * scale * 1.34, .4), Math.max(size.z * scale * 1.55, .34), 1);
-            scene.add(shadow);
-            models[name].shadow = shadow;
-          }
-        });
-        const ground = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ color: 0x354255, opacity: .16, depthWrite: false }));
-        ground.rotation.x = -Math.PI / 2;
-        ground.position.y = -.004;
-        ground.receiveShadow = true;
-        scene.add(ground);
-        collect(scene);
-        renderer.shadowMap.autoUpdate = false;
-        renderer.shadowMap.needsUpdate = true;
-        const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const pointer = new T.Vector2();
-        const ray = new T.Raycaster();
-        const records = Object.values(models);
-        const targets = records.map(model => model.pivot);
-        const { phone, books, pens, tablet, "google-play": play } = models;
-        const bookParts = ["Book1", "Book2", "Book2Top"].map(name => {
-          const node = books.asset.getObjectByName(name);
-          return { node, y: node.position.y };
-        });
-        const pieces = ["PlayCyan", "PlayRed", "PlayYellow", "PlayGreen"].map(name => {
-          const node = play.asset.getObjectByName(name);
-          return { node, position: node.position.clone() };
-        });
-        // Three corners of the printed Install button in screen-texture coordinates.
-        screen.geometry.computeBoundingBox();
-        const { min, max } = screen.geometry.boundingBox;
-        const corner = (u, v) => new T.Vector3(T.MathUtils.lerp(min.x, max.x, u), max.y,
-          T.MathUtils.lerp(min.z, max.z, v));
-        const corners = [corner(.054, .309), corner(.946, .309), corner(.054, .379)];
-        const projected = corners.map(() => new T.Vector3());
-        const paperPoint = new T.Vector3();
-        let width = 0, height = 0;
-        function alignControls() {
-          corners.forEach((point, i) => {
-            const p = projected[i].copy(point).applyMatrix4(screen.matrixWorld).project(camera);
-            p.set((1 + p.x) * width / 2, (1 - p.y) * height / 2, 0);
-          });
-          const [a, b, c] = projected;
-          install.current.style.transform = `matrix(${(b.x-a.x)/120},${(b.y-a.y)/120},${(c.x-a.x)/24},${(c.y-a.y)/24},${a.x},${a.y})`;
-          paperPoint.set(0, .94, .10).applyMatrix4(tablet.pivot.matrixWorld).project(camera);
-          checklist.current.style.left = `${(1 + paperPoint.x) * 50}%`;
-          checklist.current.style.top = `${(1 - paperPoint.y) * 50}%`;
-        }
-
-        let hovered = "", proximity = 0, last = 0, shadowTime = 0, elapsed = 0, timeout = 0, frame = 0;
-        let aimedX = 0, aimedY = 0, shown = false, pressing;
-        const springs = new Map();
-        function spring(name, target, dt) {
-          let state = springs.get(name);
-          if (!state) { state = { x: 0, v: 0 }; springs.set(name, state); }
-          if (motion.matches) { state.x = target; state.v = 0; return target; }
-          // Exact critically damped spring, stable even at the idle frame rate.
-          const offset = state.x - target, velocity = state.v + 10 * offset;
-          const decay = Math.exp(-10 * dt);
-          state.x = target + (offset + velocity * dt) * decay;
-          state.v = (state.v - 10 * velocity * dt) * decay;
-          return state.x;
-        }
-        function hit(event) {
-          const rect = mount.getBoundingClientRect();
-          pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
-          ray.setFromCamera(pointer, camera);
-          let node = ray.intersectObjects(targets, true)[0]?.object;
-          while (node && !node.userData.model) node = node.parent;
-          return node?.userData.model || "";
-        }
-        function move(event) {
-          hovered = hit(event);
-          aimedX = pointer.x; aimedY = pointer.y;
-          paperPoint.copy(pens.pivot.position); paperPoint.y += .8; paperPoint.project(camera);
-          proximity = Math.max(0, 1 - pointer.distanceTo(paperPoint) * 2.4);
-          mount.style.cursor = hovered ? "pointer" : "";
-          wake();
-        }
-        function leave() { hovered = ""; aimedX = aimedY = proximity = 0; wake(); }
-        mount.addEventListener("pointermove", move, { signal });
-        mount.addEventListener("pointerleave", leave, { signal });
-        mount.addEventListener("pointercancel", () => { pressing = null; leave(); }, { signal });
-        mount.addEventListener("pointerdown", e => { pressing = [e.clientX, e.clientY]; move(e); }, { signal });
-        mount.addEventListener("pointerup", e => {
-          const name = hit(e);
-          if (pressing && Math.hypot(e.clientX-pressing[0], e.clientY-pressing[1]) < 8 && name) {
-            models[name].pulse = elapsed + 1.4;
-          }
-          pressing = null;
-          if (e.pointerType !== "mouse") leave();
-          wake();
-        }, { signal });
-        function pulse(model) {
-          const remaining = model.pulse - elapsed;
-          if (remaining <= 0) return 0;
-          if (motion.matches) return .45;
-          const t = 1 - remaining / 1.4;
-          return t < .13 ? -.08 * Math.sin(Math.PI*t/.13) : Math.sin(Math.PI*(t-.13)/.87) ** 2;
-        }
-        function renderFrame(now) {
-          frame = 0;
-          if (!visible || document.hidden || dead || lost) return;
-          const w = mount.clientWidth, h = mount.clientHeight;
-          if (!w || !h) return;
-          if (width !== w || height !== h) {
-            width = w; height = h;
-            const aspect = w / h;
-            const half = Math.max(layout.camera.halfHeight, layout.camera.halfHeight * layout.camera.aspect / aspect);
-            camera.left = -half * aspect; camera.right = half * aspect;
-            camera.top = half; camera.bottom = -half;
-            camera.updateProjectionMatrix();
-            renderer.setSize(w, h, false);
-          }
-          const dt = Math.min((now - (last || now)) / 1000, .1);
-          elapsed += dt; last = now;
-          const time = motion.matches ? 0 : elapsed;
-          const lift = spring("books", .0015 * (1 - Math.cos(time * .55)) + (hovered === "books" ? .033 : 0) + pulse(books)*.105, dt);
-          bookParts[0].node.position.y = bookParts[0].y + lift*.4;
-          bookParts[1].node.position.y = bookParts[1].y + lift;
-          bookParts[2].node.rotation.z = lift*.12;
-          bookParts[2].node.position.y = bookParts[2].y + lift*.12;
-          // Carry the sheet with its support so the top book cannot pass through it.
-          tablet.pivot.position.y = tablet.y + lift * books.pivot.children[0].scale.y;
-          tablet.pivot.rotation.x = spring("tablet", hovered === "tablet" ? .055 : 0, dt) + Math.sin(time*.68)*.006;
-          const checking = tablet.pulse > elapsed;
-          if (checklist.current.dataset.checking !== String(checking)) checklist.current.dataset.checking = String(checking);
-          phone.pivot.position.y = .01*(1-Math.cos(time*.85));
-          phone.pivot.rotation.y = spring("yaw", aimedX*.045 + pulse(phone)*.04, dt);
-          phone.pivot.rotation.x = spring("pitch", -aimedY*.022, dt);
-          pens.pivot.rotation.z = spring("pens", proximity*.027 + pulse(pens)*.022, dt) + Math.sin(time*.93)*.003;
-          const spread = spring("play", (hovered === "google-play" ? .09 : 0) + pulse(play)*.33, dt);
-          play.pivot.position.y = .045 + Math.sin(time*1.12)*.028;
-          play.pivot.rotation.y = Math.sin(time*.71)*.052;
-          pieces.forEach(({node, position}) => {
-            node.position.copy(position);
-            node.position.x += position.x * spread; node.position.y += position.y * spread;
-            node.position.z += spread*.07;
-          });
-          play.shadow.material.opacity = .85 - play.pivot.position.y*2;
-          phone.shadow.material.opacity = .85 - phone.pivot.position.y*3;
-          const active = records.some(m => m.pulse > elapsed);
-          if (now-shadowTime > (active || hovered ? 150 : 450)) {
-            renderer.shadowMap.needsUpdate = true; shadowTime = now;
-          }
-          renderer.render(scene, camera);
-          alignControls();
-          if (!shown) { shown = true; setReady(true); }
-          if (!motion.matches || active) {
-            const fps = active || hovered ? (modest ? 24 : 40) : (modest ? 12 : 20);
-            timeout = window.setTimeout(() => { timeout = 0; wake(); }, 1000 / fps);
-          }
-        }
-        stop = () => { window.cancelAnimationFrame(frame); clearTimeout(timeout); frame = timeout = last = 0; shown = false; };
-        wake = () => {
-          if (!visible || document.hidden || lost || dead || frame) return;
-          if (timeout) return;
-          frame = window.requestAnimationFrame(now => {
-            try { renderFrame(now); } catch (error) { fail(error); }
-          });
-        };
-        document.addEventListener("visibilitychange", () => document.hidden ? stop() : wake(), { signal });
-        motion.addEventListener("change", wake, { signal });
-        resizeObserver = new window.ResizeObserver(wake);
-        resizeObserver.observe(mount);
-        wake();
-      } catch (error) { fail(error); }
+        renderer.setClearColor(0xffffff, 0); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.NoToneMapping;
+        renderer.domElement.className = "lrx5-canvas"; renderer.domElement.setAttribute("aria-hidden", "true"); renderer.domElement.addEventListener("webglcontextlost", contextLost); mount.appendChild(renderer.domElement);
+        scene = new T.Scene(); camera = new T.OrthographicCamera(-2.67, 2.67, 2.075, -2.075, .1, 50); camera.position.set(...CAMERA.position); camera.lookAt(...CAMERA.target);
+        scene.add(new T.HemisphereLight(0xffffff, 0xc4d5eb, 1.25));
+        const key = new T.DirectionalLight(0xffffff, 1.85); key.position.set(-3, 6, 5); scene.add(key); const fill = new T.DirectionalLight(0xe3efff, .45); fill.position.set(5, 2, -3); scene.add(fill);
+        const res = await fetch(`${BASE}pocket-study.glb`, { signal: abort.signal }); if (!res.ok) throw new Error(`GLB HTTP ${res.status}: ${res.url}`);
+        const bytes = await res.arrayBuffer(); if (dead || failed) return;
+        const gltf = await new GLTFLoader().parseAsync(bytes, BASE); gltfRoot = gltf.scene;
+        if (dead || failed) { disposeRoot(gltfRoot); for (const r of resources) r.dispose?.(); resources.clear(); return; }
+        scene.add(gltfRoot); gltfRoot.traverse(o => { if (o.isMesh) meshes.push(o); });
+        for (const n of [...OWNERS, "Book0", "Book1", "Book2", "Check0", "Check1", "Check2", "Pen0", "Pen1", "Pen2", "PlayBlue", "PlayGreen", "PlayRed", "PlayYellow"]) save(n);
+        phone = items.Phone; ray = new T.Raycaster(); pointer = new T.Vector2(); installShadows();
+        let lastPick = 0; const canvas = renderer.domElement;
+        listen(canvas, "pointermove", e => { if (e.pointerType === "touch" || performance.now() - lastPick < 65) return; lastPick = performance.now(); hovered = pick(e); canvas.style.cursor = hovered ? "pointer" : "default"; wake(900); });
+        listen(canvas, "pointerleave", () => { hovered = null; wake(800); });
+        listen(canvas, "click", e => clickOwner(pick(e)));
+        loaded = true; resize(); if (!size.w || !size.h) throw new Error("3D container has zero dimensions");
+        setState("ready"); wake(4600);
+      } catch (e) { if (!dead && !failed) fallback(e); }
     }
-    function fail(error) {
-      if (dead || failed) return;
-      failed = true;
-      setReady(false);
-      console.warn("Learnix download banner: using static fallback.", error);
-      cleanup();
-    }
-    if ("IntersectionObserver" in window) {
-      observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) { void init(); wake(); } else stop(); }, { threshold: 0 });
-      observer.observe(mount);
-    } else { visible = true; void init(); }
-    return () => { dead = true; cleanup(); };
+    motion.current = () => { hovered = null; clickOwner("Phone"); };
+    resizeObserver = new ResizeObserver(resize); resizeObserver.observe(mount); resize();
+    viewObserver = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (!visible) { cancelAnimationFrame(frame); frame = 0; active = false; hovered = null; } else wake(1100); }); viewObserver.observe(mount);
+    loadObserver = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) init(); }, { rootMargin: "220px" }); loadObserver.observe(mount);
+    listen(document, "visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; active = false; hovered = null; } else wake(1100); });
+    listen(reduced, "change", () => { if (reduced.matches) { cancelAnimationFrame(frame); frame = 0; active = false; hovered = null; for (const n of Object.keys(poses)) pose(n); if (items.PlayShadow) items.PlayShadow.material.opacity = .28; draw(); } else wake(1800); });
+    return () => { dead = true; abort.abort(); motion.current = null; loadObserver?.disconnect(); viewObserver?.disconnect(); resizeObserver?.disconnect(); remove.forEach(f => f()); dispose(); };
   }, []);
-  return (
-    <div className="lrx-dlb4-visual">
-      <div className="lrx-dlb4-stage" data-ready={ready}>
-        <Image unoptimized className="lrx-dlb4-poster" src={`${BASE}pocket-study.webp`} width={1200} height={900} alt="" loading="lazy" decoding="async" />
-        <div className="lrx-dlb4-canvas" ref={host} aria-hidden="true" />
-        <button ref={install} type="button" className="lrx-dlb4-install" data-phase={phase}
-          hidden={!ready} aria-disabled={phase === "progress" || phase === "done"}
-          aria-label={phase === "open" ? "Open Learnix on Google Play in a new tab" : "Try the Learnix installation demo"}
-          onClick={activate}><span>{({ install: "Install", progress: "Installing…", done: "✓", open: "Open" })[phase]}</span></button>
-        <span ref={checklist} className="lrx-dlb4-checklist" aria-hidden="true"><i>✓</i><i>✓</i><i>✓</i></span>
-      </div>
-      <div className="lrx-dlb4-caption">
-        {ready && <span>Installation demo · Try the phone</span>}
-        <a href={`${BASE}CREDITS.txt`} target="_blank" rel="noopener noreferrer">Model credits</a>
-      </div>
-      <span className="lrx-dlb4-sr" role="status">{phase === "open" ? "Demo complete. Open takes you to Google Play." : phase === "progress" ? "Simulating installation." : ""}</span>
+  return <div className="lrx5-visual">
+    <div className={`lrx5-stage ${state === "ready" ? "is-ready" : ""}`} ref={host}>
+      <img className="lrx5-fallback" src={`${BASE}pocket-study.webp`} alt="Study desk with a smartphone, stacked books, checklist, pencils and Google Play logo" loading="lazy" decoding="async" />
+      <PhoneScreen screenRef={screen} link={link} version={version} onEngage={() => motion.current?.()} />
     </div>
-  );
+    <p className="lrx5-scene-caption">Try the phone demo · installation is simulated</p>
+  </div>;
 }
 
 export default function DownloadAppBanner() {
-  const [info, setInfo] = useState({ link: STORE, version: "" });
+  const [appInfo, setAppInfo] = useState({ link: STORE, version: "" });
   useEffect(() => {
-    const controller = new window.AbortController();
-    async function load() {
-      try {
-        const response = await fetch("/api/app-info", { signal: controller.signal });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!controller.signal.aborted) setInfo({ link: safeStore(data.link), version: typeof data.version === "string" ? data.version.replace(/^v/i, "") : "" });
-      } catch { /* The official Play Store link remains usable. */ }
-    }
-    void load();
-    return () => controller.abort();
+    const ctrl = new AbortController(); let alive = true;
+    fetch("/api/app-info", { signal: ctrl.signal }).then(r => { if (!r.ok) throw new Error(`App info HTTP ${r.status}`); return r.json(); }).then(d => { if (alive) setAppInfo({ link: safeStore(d?.link), version: typeof d?.version === "string" ? d.version.replace(/^v/i, "").slice(0, 24) : "" }); }).catch(e => { if (e.name !== "AbortError") console.warn("[Learnix] Using official Play Store fallback", e); });
+    return () => { alive = false; ctrl.abort(); };
   }, []);
-  return (
-    <section className="lrx-dlb4" aria-label="Download Learnix Android app">
-      <div className="lrx-dlb4-content">
-        <span className="lrx-dlb4-badge"><FiSmartphone aria-hidden="true" /> Learnix for Android</span>
-        <h2>Take learning <span>with you.</span></h2>
-        <p>Your notes, question papers and study tools, right in your pocket.</p>
-        <div className="lrx-dlb4-actions">
-          <a href={info.link} target="_blank" rel="noopener noreferrer" className="lrx-dlb4-cta">
-            <FaGooglePlay aria-hidden="true" />
-            <span>
-              <small>Get it on</small>
-              <strong>Google Play</strong>
-              {info.version && <small className="lrx-dlb4-version">v{info.version}</small>}
-            </span>
-            <FiArrowUpRight aria-hidden="true" />
-          </a>
-        </div>
-      </div>
-      <StudyScene storeLink={info.link} />
-    </section>
-  );
+  return <section className="lrx5-banner" aria-label="Download Learnix Android app">
+    <div className="lrx5-content">
+      <div className="lrx5-eyebrow"><SmallIcon type="phone" /> Learnix for Android</div>
+      <h2>Take learning <span>with you.</span></h2>
+      <p className="lrx5-description">Your notes, question papers and study tools, right in your pocket.</p>
+      <div className="lrx5-features"><span><SmallIcon type="file" /> Notes &amp; papers</span><span><SmallIcon type="upload" /> Instant uploads</span></div>
+      <a className="lrx5-cta" href={appInfo.link} target="_blank" rel="noopener noreferrer"><PlayMark /><span><small>Get it on</small><strong>Google Play</strong>{appInfo.version && <small className="lrx5-version">Version · v{appInfo.version}</small>}</span><span className="lrx5-arrow" aria-hidden="true">↗</span></a>
+    </div>
+    <PocketScene link={appInfo.link} version={appInfo.version} />
+  </section>;
 }
