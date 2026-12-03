@@ -8,7 +8,6 @@ import {
   SparklesIcon,
 } from "@animateicons/react/lucide";
 import "./styles/RandomQuote.css";
-import { authFetch } from "@/lib/clientAuth";
 
 export default function RandomQuote() {
   const [quote, setQuote] = useState(null);
@@ -25,7 +24,7 @@ export default function RandomQuote() {
     refreshIconRef.current?.startAnimation?.();
 
     try {
-      const res = await authFetch("/api/quote");
+      const res = await fetch("/api/quote", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setQuote(data);

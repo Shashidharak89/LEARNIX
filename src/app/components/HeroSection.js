@@ -84,7 +84,7 @@ export default function HeroSection() {
               </div>
               <Link className="lnxh-secondary" href={loggedIn ? "/learn" : "/login"}>{loggedIn ? "Start Learning" : "Login / Register"}<span aria-hidden="true">↗</span></Link>
             </div>
-            <p className="lnxh-disclaimer" onMouseEnter={() => { if (!reduced) shieldRef.current?.startAnimation?.(); }} onMouseLeave={() => shieldRef.current?.stopAnimation?.()}><ShieldCheckIcon ref={shieldRef} size={17} aria-hidden="true" /><span>We support original &amp; permitted content. See <Link href="/terms">Terms</Link>, <Link href="/privacy-policy">Privacy</Link>, or <Link href="/report-content">report content</Link>.</span></p>
+            <div className="lnxh-disclaimer" onMouseEnter={() => { if (!reduced) shieldRef.current?.startAnimation?.(); }} onMouseLeave={() => shieldRef.current?.stopAnimation?.()}><ShieldCheckIcon ref={shieldRef} size={17} aria-hidden="true" /><span>We support original &amp; permitted content. See <Link href="/terms">Terms</Link>, <Link href="/privacy-policy">Privacy</Link>, or <Link href="/report-content">report content</Link>.</span></div>
           </div>
           <div className="lnxh-right"><StudyUniverse /></div>
         </div>
