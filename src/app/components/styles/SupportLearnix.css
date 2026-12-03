@@ -13,8 +13,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(24px, 4vw, 58px);
-  padding: clamp(18px, 3vw, 34px);
+  gap: clamp(32px, 5vw, 72px);
+  padding: clamp(24px, 4vw, 48px);
   border: 0;
   border-radius: 0;
   background: #fff;
@@ -35,6 +35,18 @@
 .lx-give-form {
   min-width: 0;
 }
+@media (min-width: 1200px) {
+  .lx-give {
+    width: 90%;
+    max-width: 1200px;
+    gap: 76px;
+    padding: 52px 48px;
+  }
+
+  .lx-give-scene {
+    width: min(100%, 420px);
+  }
+}
 
 .lx-give-intro {
   padding: 8px clamp(0px, 1.6vw, 20px);
@@ -47,7 +59,7 @@
 
 .lx-give-scene {
   position: relative;
-  width: min(100%, 320px);
+  width: min(100%, 400px);
   height: auto;
   aspect-ratio: 320 / 230;
   margin: 0 auto;
@@ -541,7 +553,7 @@
 @media (max-width: 800px) {
   .lx-give {
     grid-template-columns: minmax(0, 1fr);
-    gap: 21px;
+    gap: 28px;
   }
 
   .lx-give-intro {
@@ -555,7 +567,7 @@
 
 @media (max-width: 480px) {
   .lx-give {
-    padding: 12px 4px 22px;
+    padding: 16px 4px 28px;
     gap: 22px;
   }
 
