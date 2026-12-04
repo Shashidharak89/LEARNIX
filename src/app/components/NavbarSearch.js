@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { FiSearch, FiX } from "react-icons/fi";
-import CatalogResults from "./CatalogResults";
+import CatalogResults, { NavbarSearchSkeleton } from "./CatalogResults";
 import { authFetch } from "@/lib/clientAuth";
 import "./styles/NavbarSearch.css";
 
@@ -250,9 +250,9 @@ export default function NavbarSearch() {
             </form>
 
             <div className="lnx-nav-search-popup-body lrf navbar-catalog" aria-busy={loadingDirect}>
-              {loadingDirect && <p className="lrf-state" role="status">Searching for “{submittedTerm}”…</p>}
+              {loadingDirect && <NavbarSearchSkeleton term={submittedTerm} />}
               {error && <div className="lrf-state" role="alert">{error} <button onClick={() => handleSearch(submittedTerm)}>Retry</button></div>}
-              {directResults && <CatalogResults results={directResults} searchTerm={submittedTerm} onNavigate={() => {
+              {directResults && <CatalogResults navbar results={directResults} searchTerm={submittedTerm} onNavigate={() => {
                 closePopup();
                 setIsMobileInputOpen(false);
               }} />}
