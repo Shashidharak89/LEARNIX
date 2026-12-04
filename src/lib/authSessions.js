@@ -6,7 +6,7 @@ import redis from "@/lib/redis";
 
 const SECRET_KEY = process.env.SECRET_KEY;
 const ACCESS_SECONDS = 15 * 60;
-const WEB_SESSION_SECONDS = 24 * 60 * 60;
+const WEB_SESSION_SECONDS = 7 * 24 * 60 * 60;
 const REFRESH_SECONDS = 30 * 24 * 60 * 60;
 export const MAX_ACTIVE_SESSIONS = 5;
 const COOKIE_NAME = "learnix_refresh";
