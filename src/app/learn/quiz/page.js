@@ -1,3 +1,4 @@
+import { canonicalMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { FiZap, FiClock } from 'react-icons/fi';
 import { Navbar } from "../../components/Navbar";
@@ -5,6 +6,7 @@ import quizData from "./data/quizdata.json";
 import "./QuizList.css";
 
 export const metadata = {
+  ...canonicalMetadata("/learn/quiz"),
   title: "Quiz | LEARNIX",
   description: "Choose a concept and solve quizzes step-by-step.",
 };

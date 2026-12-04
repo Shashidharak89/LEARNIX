@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url.mjs";
 import { headers } from "next/headers";
 import WorkTopicClient from "./WorkTopicClient";
 
@@ -7,7 +8,7 @@ export async function generateMetadata({ params }, parent) {
   const id = resolvedParams.id;
   
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://learnix.dev';
+    const baseUrl = SITE_URL;
     const res = await fetch(`${baseUrl}/api/work/getbytopicid/${id}`, { next: { revalidate: 60 } });
     
     if (res.ok) {

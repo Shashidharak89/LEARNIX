@@ -1,6 +1,8 @@
+import { canonicalMetadata } from "@/lib/site-metadata";
 import { Navbar } from "../components/Navbar";
 
 export const metadata = {
+  ...canonicalMetadata("/cancellation-refund"),
   title: "Cancellation and Refund Policy | Learnix",
   description: "Learnix cancellation and refund policy.",
 };

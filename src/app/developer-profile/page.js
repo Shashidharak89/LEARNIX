@@ -1,9 +1,11 @@
+import { canonicalMetadata } from "@/lib/site-metadata";
 import Image from "next/image";
 import { Navbar } from "../components/Navbar";
 import { FiArrowUpRight, FiCode, FiBookOpen, FiMail, FiMapPin } from "react-icons/fi";
 import "./profile.css";
 
 export const metadata = {
+  ...canonicalMetadata("/developer-profile"),
   title: "Shashidhara K | Developer behind Learnix",
   description: "Meet Shashidhara K, the developer behind Learnix. Explore the project and get in touch.",
 };

@@ -1,3 +1,4 @@
+import { privateMetadata } from "@/lib/site-metadata";
 import QPSubjectClient from "@/app/qp/[id]/QPSubjectClient";
 
 export async function generateMetadata({ params }, parent) {
@@ -5,6 +6,7 @@ export async function generateMetadata({ params }, parent) {
     const id = resolvedParams.id;
     
     return {
+        ...privateMetadata,
         title: `Question Papers | Learnix`,
         description: `View all question papers for subject`
     };

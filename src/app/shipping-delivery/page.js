@@ -1,6 +1,8 @@
+import { canonicalMetadata } from "@/lib/site-metadata";
 import { Navbar } from "../components/Navbar";
 
 export const metadata = {
+  ...canonicalMetadata("/shipping-delivery"),
   title: "Shipping and Delivery Policy | Learnix",
   description: "Learnix shipping and delivery policy.",
 };

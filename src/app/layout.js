@@ -8,7 +8,10 @@ import ScrollToTop from "./components/ScrollToTop";
 import PageVisitTracker from "./components/PageVisitTracker";
 import AuthSessionMonitor from "./components/AuthSessionMonitor";
 
+import { SITE_URL } from "@/lib/site-url.mjs";
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Learnix",
   description: "Learnix is a learning platform where students can share their study resources, explore solutions, and make learning referable and collaborative.",
   keywords: [
@@ -23,7 +26,7 @@ export const metadata = {
   openGraph: {
     title: "Learnix - Learn Smarter",
     description: "Collaborative platform for students to share homework and learning resources.",
-    url: "https://learnix.dev",
+    images: ["/logo.png"],
     siteName: "Learnix",
     type: "website",
     locale: "en_US",
@@ -32,7 +35,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Learnix - Learn Smarter",
     description: "Collaborative platform for students to share Resources and learning resources.",
-    creator: "", // optional
+    images: ["/logo.png"],
   },
 };
 

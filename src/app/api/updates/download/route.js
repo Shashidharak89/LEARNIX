@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url.mjs";
 import { NextResponse } from "next/server";
 
 export async function GET(req) {
@@ -15,11 +16,9 @@ export async function GET(req) {
     try {
       const parsed = new URL(fileUrl);
       const host = parsed.hostname || "";
-      if (
-        !host.includes("cloudinary.com") &&
-        !host.endsWith("res.cloudinary.com") &&
-        !host.includes("learnix.dev")
-      ) {
+      const cloudinary = parsed.protocol === "https:" &&
+        (host === "cloudinary.com" || host.endsWith(".cloudinary.com"));
+      if (!cloudinary && parsed.origin !== SITE_URL) {
         return NextResponse.json(
           { error: "Download allowed only for Cloudinary-hosted files" },
           { status: 403 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_HOST, SITE_URL } from "@/lib/site-url.mjs";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { FiSend, FiMessageSquare } from "react-icons/fi";
@@ -46,14 +47,15 @@ function getLearnixLinksFromText(messageText) {
       if (!parsed) return null;
 
       const host = parsed.hostname.toLowerCase();
-      const isLearnix = host === "learnix.dev" || host.endsWith(".learnix.dev") || host === "www.learnix.dev";
+      const legacyHost = host === "learnix.dev" || host === "www.learnix.dev";
+      const isLearnix = host === SITE_HOST || legacyHost;
       if (!isLearnix) return null;
 
       const pathname = parsed.pathname || "/";
       const isWorksTopic = /^\/(works|resources)\/.+/i.test(pathname);
 
       return {
-        href: parsed.toString(),
+        href: legacyHost ? `${SITE_URL}${pathname}${parsed.search}${parsed.hash}` : parsed.toString(),
         isWorksTopic,
       };
     })

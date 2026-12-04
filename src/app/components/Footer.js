@@ -1,6 +1,7 @@
 // app/components/Footer.jsx
 "use client";
 
+import { SITE_HOST, SITE_URL } from "@/lib/site-url.mjs";
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
@@ -32,12 +33,12 @@ export default function Footer() {
           <div className="learnix-footer-website">
             <span className="learnix-website-label">Visit:</span>
             <a 
-              href="https://learnix.dev" 
+              href={SITE_URL}
               target="_blank" 
               rel="noopener noreferrer"
               className="learnix-website-link"
             >
-              learnix.dev
+              {SITE_HOST}
             </a>
           </div>
         </div>

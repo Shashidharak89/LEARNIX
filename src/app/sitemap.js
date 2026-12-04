@@ -1,0 +1,12 @@
+import quizData from "./learn/quiz/data/quizdata.json";
+import articles from "./articles/articlesData.json";
+import { PUBLIC_PAGES } from "@/lib/site-metadata";
+import { siteUrl } from "@/lib/site-url.mjs";
+
+export default function sitemap() {
+  return [
+    ...PUBLIC_PAGES.map((page) => ({ url: siteUrl(page) })),
+    ...quizData.concepts.filter(({ dataFile }) => dataFile).map(({ id }) => ({ url: siteUrl(`/learn/quiz/${id}`) })),
+    ...articles.map(({ id }) => ({ url: siteUrl(`/articles/${encodeURIComponent(id)}`) })),
+  ];
+}

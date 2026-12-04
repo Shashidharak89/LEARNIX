@@ -1,3 +1,5 @@
+import { SITE_HOST } from "./src/lib/site-url.mjs";
+
 process.env.BASELINE_BROWSER_MAPPING_IGNORE_OLD_DATA = "true";
 process.env.BROWSERSLIST_IGNORE_OLD_DATA = "true";
 
@@ -15,7 +17,7 @@ const nextConfig = {
 
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "learnix.dev" },
+      { protocol: "https", hostname: SITE_HOST },
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],

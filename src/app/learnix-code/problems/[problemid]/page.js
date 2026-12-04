@@ -1,3 +1,4 @@
+import { canonicalMetadata } from "@/lib/site-metadata";
 import LeetCodeIDE from "@/app/test/LeetCodeIDE";
 
 export async function generateMetadata({ params }) {
@@ -11,6 +12,7 @@ export async function generateMetadata({ params }) {
         .join(" ");
 
   return {
+    ...canonicalMetadata(`/learnix-code/problems/${encodeURIComponent(problemid)}`),
     title: `${title} | Learnix Code`,
     description: `Solve and test ${title} in the Learnix in-browser code editor.`,
   };

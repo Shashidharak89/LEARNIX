@@ -1,3 +1,4 @@
+import { canonicalMetadata, privateMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Navbar } from "../../../components/Navbar";
@@ -27,6 +28,18 @@ function getConceptById(conceptId) {
 function getQuizQuestions(concept) {
   if (!concept?.slug) return null;
   return QUIZ_DATA_MAP[concept.slug] || null;
+}
+
+export async function generateMetadata({ params }) {
+  const { conceptId } = await params;
+  const concept = getConceptById(conceptId);
+  if (!concept) return privateMetadata;
+
+  return {
+    ...canonicalMetadata(`/learn/quiz/${concept.id}`),
+    title: `${concept.title} Quiz | Learnix`,
+    ...(!concept.dataFile && privateMetadata),
+  };
 }
 
 export default async function QuizConceptPage({ params }) {

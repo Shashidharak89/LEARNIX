@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_URL } from "@/lib/site-url.mjs";
 import { useEffect, useState } from "react";
 import { MailIcon, PhoneIcon, MapPinIcon, InstagramIcon, GithubIcon, LinkedinIcon, GlobeIcon, SendIcon, CircleCheckIcon } from "@animateicons/react/lucide";
 import "./contact.css";
@@ -14,7 +15,7 @@ const EMPTY_CONTACT = {
   instagram: "https://www.instagram.com/learnix_89/",
   github: "",
   linkedin: "",
-  website: "https://learnix.dev",
+  website: SITE_URL,
 };
 
 function ContactDetail({ Icon, label, value, href }) {

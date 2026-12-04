@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_HOST } from "@/lib/site-url.mjs";
 import React, { useEffect, useState } from "react";
 import { FiX } from "react-icons/fi";
 
@@ -25,7 +26,7 @@ export default function OpenInApp({ topicId, isAndroid = false }) {
   }
 
   const handleOpenInApp = () => {
-    window.location.href = `intent://learnix.dev/resources/${topicId}#Intent;scheme=https;package=${packageName};end;`;
+    window.location.href = `intent://${SITE_HOST}/resources/${topicId}#Intent;scheme=https;package=${packageName};end;`;
   };
 
   const handleInstallApp = () => {
