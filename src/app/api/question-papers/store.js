@@ -83,15 +83,16 @@ async function fetchAllPapers() {
         
         const subjectName = img.subject.name;
         if (!group.subjectsMap.has(subjectName)) {
-            group.subjectsMap.set(subjectName, []);
+            group.subjectsMap.set(subjectName, { images: [], createdAt: img.subject.createdAt || img.subject._id.getTimestamp() });
         }
-        group.subjectsMap.get(subjectName).push(...(img.imageUrls || []));
+        group.subjectsMap.get(subjectName).images.push(...(img.imageUrls || []));
     }
 
     const papers = [];
     for (const group of grouped.values()) {
-        const subjects = Array.from(group.subjectsMap.entries()).map(([subject, images]) => ({
+        const subjects = Array.from(group.subjectsMap.entries()).map(([subject, { images, createdAt }]) => ({
             subject,
+            createdAt,
             images: images.filter(Boolean)
         })).filter(item => item.images.length > 0);
         

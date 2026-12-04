@@ -42,6 +42,7 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const q = searchParams.get("q")?.trim() || "";
 
+    const newestFirst = searchParams.get("from") === "navbar";
     if (!q) {
       return NextResponse.json({
         works: { count: 0, items: [] },
@@ -123,7 +124,7 @@ export async function GET(req) {
 
       // Sort by highest keyword matches first, then newest
       scoredTopics.sort(
-        (a, b) => b.score - a.score || new Date(b.doc.timestamp || 0) - new Date(a.doc.timestamp || 0)
+        (a, b) => (newestFirst ? 0 : b.score - a.score) || new Date(b.doc.timestamp || 0) - new Date(a.doc.timestamp || 0) || b.score - a.score
       );
 
       worksCount = scoredTopics.length;
@@ -165,7 +166,7 @@ export async function GET(req) {
       });
 
       scoredUpdates.sort(
-        (a, b) => b.score - a.score || new Date(b.doc.createdAt || 0) - new Date(a.doc.createdAt || 0)
+        (a, b) => (newestFirst ? 0 : b.score - a.score) || new Date(b.doc.createdAt || 0) - new Date(a.doc.createdAt || 0) || b.score - a.score
       );
 
       updatesCount = scoredUpdates.length;
@@ -240,7 +241,7 @@ export async function GET(req) {
           return { subject, score };
         })
         .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score || (a.subject.name || "").localeCompare(b.subject.name || ""));
+        .sort((a, b) => (newestFirst ? new Date(b.subject.createdAt || b.subject._id.getTimestamp()) - new Date(a.subject.createdAt || a.subject._id.getTimestamp()) : 0) || b.score - a.score || (a.subject.name || "").localeCompare(b.subject.name || ""));
 
       materialsCount = scoredSubjects.length;
       materialsItems = scoredSubjects.slice(0, 3).map(({ subject }) => ({
@@ -277,6 +278,7 @@ export async function GET(req) {
         const score = scoreSearchText(q, searchTokens, [subName, ...(sub.keywords || [])]);
         if (score > 0) {
           matchedSubjectsMap.set(normKey, {
+            createdAt: sub.createdAt || sub._id.getTimestamp(),
             _id: String(sub._id),
             name: subName,
             title: subName,
@@ -304,6 +306,7 @@ export async function GET(req) {
             if (score > 0) {
               if (!matchedSubjectsMap.has(normKey)) {
                 matchedSubjectsMap.set(normKey, {
+                  createdAt: subItem.createdAt,
                   _id: paper.id ? `${paper.id}_${normKey}` : null,
                   name: subName,
                   title: subName,
@@ -311,6 +314,7 @@ export async function GET(req) {
                 });
               } else {
                 const existing = matchedSubjectsMap.get(normKey);
+                if (subItem.createdAt > existing.createdAt) existing.createdAt = subItem.createdAt;
                 existing.score = Math.max(existing.score, score) + 1;
               }
             }
@@ -319,7 +323,7 @@ export async function GET(req) {
       }
 
       const allMatchedSubjects = Array.from(matchedSubjectsMap.values());
-      allMatchedSubjects.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+      allMatchedSubjects.sort((a, b) => (newestFirst ? new Date(b.createdAt || 0) - new Date(a.createdAt || 0) : 0) || b.score - a.score || a.name.localeCompare(b.name));
 
       // The count is the total number of subjects found matching the query
       qpCount = allMatchedSubjects.length;

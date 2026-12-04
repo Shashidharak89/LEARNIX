@@ -1487,3 +1487,17 @@
     font-size: 0.65rem;
   }
 }
+
+.lnx-nav-search-popup .navbar-catalog {
+  margin: 0;
+  padding: 8px 4px;
+  min-width: 0;
+}
+
+.navbar-catalog .lrf-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+
+.navbar-catalog .lrf-card li a {
+  overflow-wrap: anywhere;
+}
