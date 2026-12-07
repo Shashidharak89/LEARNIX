@@ -145,7 +145,7 @@ export default function SMDirectoryNode({
     autoExpand = false,
 }) {
     const [expanded, setExpanded] = useState(autoExpand);
-    const [externalExpanded, setExternalExpanded] = useState(false);
+    const [externalExpanded, setExternalExpanded] = useState(true);
     const [children, setChildren] = useState(data.children || []);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -237,14 +237,8 @@ export default function SMDirectoryNode({
         if (searchActive) {
             const exp = hasMatchingDescendant(data, type, highlightKeyword);
             setExpanded(exp);
-            const extExp = (data.children || []).some(c => 
-                c.type === "external" && 
-                decodeURIComponent(c.name || c.fileurl.split("/").pop().split("?")[0]).toLowerCase().includes(highlightKeyword.toLowerCase())
-            );
-            setExternalExpanded(extExp);
         } else {
             setExpanded(false);
-            setExternalExpanded(false);
         }
     }, [searchActive, data, highlightKeyword]);
 
@@ -290,7 +284,6 @@ export default function SMDirectoryNode({
             }
             setPage(pageNum);
             setTotalPages(json.pagination.totalPages);
-            setExternalExpanded(false);
         } catch (err) {
             setLoadError("Could not load this folder.");
         }
@@ -585,7 +578,8 @@ export default function SMDirectoryNode({
                             {children.some(c => c.type === "external") && (
                                         <div className="sm-tree-ext-group" style={{ marginTop: "10px", marginBottom: "10px" }}>
                                             <button
-                                                onClick={() => setExternalExpanded(!externalExpanded)}
+                                                aria-expanded={externalExpanded}
+                                                onClick={() => setExternalExpanded(open => !open)}
                                                 className="sm-tree-ext-btn"
                                                 style={{
                                                     display: "flex", alignItems: "center", justifyContent: "space-between",

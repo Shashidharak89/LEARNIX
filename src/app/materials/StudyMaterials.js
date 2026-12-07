@@ -357,15 +357,7 @@ export default function StudyMaterials() {
 
   // Update URL when external files toggle changes
   const toggleUnofficial = (key) => {
-    const newUnofficialKey = openUnofficialKey === key ? null : key;
-
-    if (newUnofficialKey === null) {
-      // Close external files - remove ext and shared file from URL
-      pushWithUpdates({ ext: null, file: null });
-    } else {
-      // Open external files
-      pushWithUpdates({ ext: newUnofficialKey, file: null });
-    }
+    pushWithUpdates({ ext: openUnofficialKey === `closed-${key}` ? key : `closed-${key}`, file: null });
   };
 
   const handleShareFile = (fileKey, fileName) => {
@@ -486,7 +478,7 @@ export default function StudyMaterials() {
                       const unofficialKey = `${semIndex}-${subjIndex}`;
                       const hasExternalFiles = subj.externalfiles && subj.externalfiles.length > 0;
                       const isSubjOpen = activeSearchQuery ? true : openSubjectIndex === subjIndex;
-                      const isUnofficialOpen = activeSearchQuery ? true : openUnofficialKey === unofficialKey;
+                      const isUnofficialOpen = openUnofficialKey !== `closed-${unofficialKey}`;
 
                       return (
                         <div key={subjIndex} className="sm-subject-block">

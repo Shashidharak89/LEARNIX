@@ -59,7 +59,7 @@ function SMSearchDirectoryNode({
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const { requireAuth } = useMaterialsAuthGuard();
-    const [externalExpanded, setExternalExpanded] = useState(false);
+    const [externalExpanded, setExternalExpanded] = useState(true);
 
     const fetchChildren = async (pageNum, append = false) => {
         setLoading(true);
@@ -292,7 +292,8 @@ function SMSearchDirectoryNode({
                             {children.some(c => c.type === "external") && (
                                 <div style={{ marginTop: "4px", marginBottom: "4px" }}>
                                     <button
-                                        onClick={() => setExternalExpanded(!externalExpanded)}
+                                        aria-expanded={externalExpanded}
+                                        onClick={() => setExternalExpanded(open => !open)}
                                         style={{
                                             display: "flex", alignItems: "center", justifyContent: "space-between",
                                             width: "100%", border: "1px solid #c084fc", background: "#faf5ff",

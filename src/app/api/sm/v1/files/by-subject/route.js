@@ -17,17 +17,19 @@ export async function GET(req) {
         const limit = parseInt(url.searchParams.get("limit")) || 20;
         const skip = (page - 1) * limit;
 
-        const query = { sub: subjectId };
+        const defaultQuery = { sub: subjectId, type: { $ne: "external" } };
+        const sort = { createdAt: 1, _id: 1 };
 
-        const [records, total] = await Promise.all([
-            SMFiles.find(query).sort({ createdAt: 1 }).skip(skip).limit(limit).lean(),
-            SMFiles.countDocuments(query)
+        const [externalFiles, defaultFiles, total] = await Promise.all([
+            page === 1 ? SMFiles.find({ sub: subjectId, type: "external" }).sort(sort).lean() : [],
+            SMFiles.find(defaultQuery).sort(sort).skip(skip).limit(limit).lean(),
+            SMFiles.countDocuments(defaultQuery)
         ]);
 
         return NextResponse.json({
             success: true,
-            pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
-            data: stripKeywords(records)
+            pagination: { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) },
+            data: stripKeywords([...externalFiles, ...defaultFiles])
         }, { status: 200 });
 
     } catch (error) {
