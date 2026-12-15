@@ -32,6 +32,7 @@ export default function AnalyticsDataSection() {
           Google Analytics Opt-out Browser Add-on
         </a>.
       </p>
+      <p className="tp-plain">When signed in, Learnix records selected page visits and resource opens with your account ID, profile information, role and the time of the visit. Authorized administrators can review these records and individual activity histories. Records expire under our configured retention period.</p>
     </section>
   );
 }

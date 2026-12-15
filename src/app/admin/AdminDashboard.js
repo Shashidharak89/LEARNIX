@@ -121,6 +121,12 @@ const ADMIN_NAV_ITEMS = [
     colorTheme: "sky",
   },
   {
+    href: "/admin/user-activities",
+    title: "User Activities",
+    icon: <FiActivity size={20} />,
+    colorTheme: "sky",
+  },
+  {
     href: "/admin/page-visits",
     title: "Page Visits",
     icon: <FiActivity size={20} />,

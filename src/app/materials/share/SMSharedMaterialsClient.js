@@ -1,5 +1,6 @@
 "use client";
 
+import { recordVisit } from "@/lib/activity/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftIcon, BookOpenIcon, ChevronRightIcon, DownloadIcon, FileTextIcon } from "@animateicons/react/lucide";
@@ -88,6 +89,7 @@ export function SharedMaterialTree({ searchKey: initialSearchKey, pathname = "/m
 
     const openFile = (event) => {
         if (!requireAuth(event)) return;
+        recordVisit("/materials/" + (result.item.id || result.item._id));
         const url = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(result.item.fileurl)}`;
         window.open(url, "_blank", "noopener,noreferrer");
     };

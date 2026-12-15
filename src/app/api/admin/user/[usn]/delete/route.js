@@ -3,6 +3,8 @@
 // Subjects/Topics created by the user are intentionally NOT deleted.
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
+import { eraseHistory } from "@/lib/activity/storage.mjs";
+import { docClient } from "@/lib/dynamodb";
 import User from "@/models/User";
 import BackupUser from "@/models/BackupUser";
 import { revokeAllUserSessions } from "@/lib/authSessions";
@@ -34,6 +36,15 @@ export const DELETE = async (req, { params }) => {
       return NextResponse.json({ error: "You cannot delete your own account" }, { status: 400 });
 
     await revokeAllUserSessions(target._id, "account-deleted");
+
+    if (process.env.DYNAMODB_USER_ACTIVITIES_TABLE || process.env.ACTIVITY_TRACKING_ENABLED !== undefined) {
+      try {
+        await eraseHistory(docClient, String(target._id));
+      } catch (error) {
+        const provisioned = process.env.DYNAMODB_USER_ACTIVITIES_TABLE || process.env.ACTIVITY_TRACKING_ENABLED === "true";
+        if (provisioned || error.name !== "ResourceNotFoundException") throw error;
+      }
+    }
 
     // Backup first
     await BackupUser.create({

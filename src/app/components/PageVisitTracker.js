@@ -1,5 +1,6 @@
 "use client";
 
+import { recordVisit } from "@/lib/activity/client";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
@@ -10,6 +11,7 @@ export default function PageVisitTracker() {
   useEffect(() => {
     if (!pathname || pathname === lastTrackedPath.current || pathname === "/api" || pathname.startsWith("/api/")) return;
     lastTrackedPath.current = pathname;
+    recordVisit(pathname);
 
     fetch("/api/page-visits/track", {
       method: "POST",

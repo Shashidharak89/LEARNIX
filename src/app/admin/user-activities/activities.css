@@ -1,0 +1,74 @@
+.activities form,
+.activity-rankings {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 1.25rem 0;
+}
+.activity-rankings {
+  align-items: start;
+  justify-content: space-between;
+}
+.activities label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.88rem;
+}
+.activities input,
+.activities select,
+.activities button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #8794a4;
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.65rem;
+}
+.activities button {
+  cursor: pointer;
+}
+.activities button:disabled {
+  opacity: 0.5;
+}
+.activities section {
+  padding: 1rem;
+}
+.activity-scroll {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+.activities table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.activities td,
+.activities th {
+  padding: 0.6rem;
+  border-bottom: 1px solid #8995a455;
+}
+.activities img {
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+:is(.dark, [data-theme="dark"]) .activities {
+  color: #edf2fa;
+  color-scheme: dark;
+}
+:is(.dark, [data-theme="dark"])
+  .activities
+  :is(.pvm-table-card, .pvm-header-card, .pvm-back-link, select) {
+  background: #121a27;
+  color: #edf2fa;
+  border-color: #384657;
+}
+.activities header {
+  flex-wrap: wrap;
+}
+.activities label,
+.activities form input {
+  min-width: 0;
+  max-width: 100%;
+}

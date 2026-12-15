@@ -1,5 +1,6 @@
 "use client";
 
+import { recordVisit } from "@/lib/activity/client";
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -25,6 +26,12 @@ function QPSubjectClientInner() {
     const id = params?.id;
     
     const [images, setImages] = useState([]);
+    const [paperByImage, setPaperByImage] = useState({});
+    function openPaper(index) {
+      const paperId = paperByImage[images[index]];
+      if (paperId) recordVisit("/qp/" + paperId);
+      setLightboxIndex(index);
+    }
     const [subjectName, setSubjectName] = useState("Question Papers");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -50,7 +57,10 @@ function QPSubjectClientInner() {
                     }
                     
                     // Combine all image URLs from all records in order
-                    let allImages = [];
+                    setPaperByImage(Object.fromEntries(json.data.flatMap(record =>
+              (Array.isArray(record.imageUrls) ? record.imageUrls : []).map(url => [url, record._id])
+            )));
+            let allImages = [];
                     json.data.forEach(record => {
                         if (record.imageUrls && Array.isArray(record.imageUrls)) {
                             allImages = [...allImages, ...record.imageUrls];
@@ -198,7 +208,7 @@ function QPSubjectClientInner() {
                             </h3>
                             <button
                                 type="button"
-                                onClick={() => setLightboxIndex(0)}
+                                onClick={() => openPaper(0)}
                                 className="wtpc-slideshow-btn"
                                 title="View slideshow"
                             >
@@ -216,7 +226,7 @@ function QPSubjectClientInner() {
                                             src={url}
                                             alt={`${subjectName} - Page ${index + 1}`}
                                             className={`wtpc-topic-image ${expandedImages[index] ? 'wtpc-expanded' : ''}`}
-                                            onClick={() => setLightboxIndex(index)}
+                                            onClick={() => openPaper(index)}
                                             loading="lazy"
                                         />
                                     </div>

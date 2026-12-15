@@ -1,5 +1,6 @@
 "use client";
 
+import { recordVisit } from "@/lib/activity/client";
 import React, { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -98,6 +99,12 @@ function QPFilterClientInner() {
   const [isLearnLaterLoading, setIsLearnLaterLoading] = useState(false);
 
   const [images, setImages] = useState([]);
+    const [paperByImage, setPaperByImage] = useState({});
+    function openPaper(index) {
+      const paperId = paperByImage[images[index]];
+      if (paperId) recordVisit("/qp/" + paperId);
+      setLightboxIndex(index);
+    }
   const [paperDetails, setPaperDetails] = useState({
     subjectName: "",
     collegeName: "",
@@ -178,6 +185,7 @@ function QPFilterClientInner() {
         if (json.success && json.data) {
           if (json.data.length > 0) {
             const first = json.data[0];
+            if (json.data.length === 1) recordVisit("/qp/" + first._id);
             const subName = first.subject?.name || "";
             const collegeName = first.college?.name || "";
             const batchName = first.batch ? `${first.batch.startYear}-${first.batch.endYear}` : "";
@@ -195,7 +203,10 @@ function QPFilterClientInner() {
             });
           }
 
-          let allImages = [];
+          setPaperByImage(Object.fromEntries(json.data.flatMap(record =>
+              (Array.isArray(record.imageUrls) ? record.imageUrls : []).map(url => [url, record._id])
+            )));
+            let allImages = [];
           json.data.forEach((record) => {
             if (record.imageUrls && Array.isArray(record.imageUrls)) {
               allImages = [...allImages, ...record.imageUrls];
@@ -546,7 +557,7 @@ function QPFilterClientInner() {
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
                   <button
                     type="button"
-                    onClick={() => setLightboxIndex(0)}
+                    onClick={() => openPaper(0)}
                     className="wtpc-slideshow-btn"
                     title="View slideshow"
                   >
@@ -580,7 +591,7 @@ function QPFilterClientInner() {
                         src={imageUrl}
                         alt={`${displayTitle} - Page ${index + 1}`}
                         className={`qpd-topic-image ${expandedImages[index] ? "qpd-expanded" : ""}`}
-                        onClick={() => setLightboxIndex(index)}
+                        onClick={() => openPaper(index)}
                         loading="lazy"
                         onError={(e) => { e.currentTarget.style.display = "none"; }}
                       />

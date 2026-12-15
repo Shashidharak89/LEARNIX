@@ -13,6 +13,7 @@ import {
   ShareIcon,
   SearchIcon,
 } from "@animateicons/react/lucide";
+import { recordVisit } from "@/lib/activity/client";
 import materialsData from "./materialsData";
 import SMSearchResults from "./SMSearchResults";
 import SMBookmarkButton from "./SMBookmarkButton";
@@ -57,7 +58,7 @@ function FileItem({
         className="sm-file-link"
         title="Click to view file"
         aria-label={`View ${fileName}`}
-        onClick={(e) => requireAuth(e)}
+        onClick={(e) => requireAuth(e) && recordVisit("/materials/" + fileKey)}
       >
         <div className="sm-file-info">
           <div className="sm-file-icon">
@@ -104,7 +105,7 @@ function FileItem({
           onMouseLeave={() => eyeIconRef.current?.stopAnimation?.()}
           onClick={(e) => {
             e.stopPropagation();
-            requireAuth(e);
+            if (requireAuth(e)) recordVisit("/materials/" + fileKey);
           }}
         >
           <EyeIcon ref={eyeIconRef} size={16} />

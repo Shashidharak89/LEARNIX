@@ -1,5 +1,6 @@
 "use client";
 
+import { recordVisit } from "@/lib/activity/client";
 import { useState, useEffect, useRef } from "react";
 import {
     ChevronRightIcon,
@@ -176,7 +177,7 @@ function SMSearchDirectoryNode({
                     className="sm-file-link"
                     title="Click to view file"
                     aria-label={`View ${fileName}`}
-                    onClick={(e) => requireAuth(e)}
+                    onClick={(e) => requireAuth(e) && recordVisit("/materials/" + data._id)}
                 >
                     <div className="sm-file-info">
                         <FileTextIcon size={16} color="#7c3aed" style={{ marginRight: "6px" }} />
@@ -235,7 +236,7 @@ function SMSearchDirectoryNode({
                         aria-label={`View ${fileName}`}
                         onClick={(e) => {
                             e.stopPropagation();
-                            requireAuth(e);
+                            if (requireAuth(e)) recordVisit("/materials/" + data._id);
                         }}
                     >
                         <EyeIcon size={14} />
