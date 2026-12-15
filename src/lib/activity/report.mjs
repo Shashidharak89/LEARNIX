@@ -18,7 +18,7 @@ export function reportQuery(params) {
     ":end": end,
     ":now": Math.floor(Date.now() / 1000),
   };
-  const filters = ["expiresAt > :now"];
+  const filters = [];
   for (const key of ["resourceType", "userRole", "activityType"]) {
     if (!params.get(key)) continue;
     filters.push(key + " = :" + key);
@@ -33,8 +33,7 @@ export function reportQuery(params) {
     IndexName: user ? undefined : "recent",
     KeyConditionExpression:
       (user ? "userId" : "feed") + " = :pk AND sortKey BETWEEN :start AND :end",
-    FilterExpression:
-      filters.length > 1 ? filters.join(" AND ") : undefined,
+    FilterExpression: filters.length ? filters.join(" AND ") : undefined,
     ExpressionAttributeValues: values,
     ScanIndexForward: false,
   };
