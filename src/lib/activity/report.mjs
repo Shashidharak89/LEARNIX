@@ -24,7 +24,7 @@ export function reportQuery(params) {
     filters.push(key + " = :" + key);
     values[":" + key] = params.get(key).slice(0, 80);
   }
-  if (term) {
+  if (term && !user) {
     values[":term"] = term.slice(0, 100);
     filters.push("contains(searchText, :term)");
   }
@@ -33,7 +33,8 @@ export function reportQuery(params) {
     IndexName: user ? undefined : "recent",
     KeyConditionExpression:
       (user ? "userId" : "feed") + " = :pk AND sortKey BETWEEN :start AND :end",
-    FilterExpression: filters.join(" AND "),
+    FilterExpression:
+      filters.length > 1 ? filters.join(" AND ") : undefined,
     ExpressionAttributeValues: values,
     ScanIndexForward: false,
   };

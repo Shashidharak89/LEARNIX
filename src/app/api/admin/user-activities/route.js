@@ -4,7 +4,6 @@ import { docClient } from "@/lib/dynamodb";
 import { reportQuery, reportPage, summarize } from "@/lib/activity/report.mjs";
 
 export async function GET(req) {
-  await connectDB();
   const access = await verifyAdminOrSuperAdmin(req);
   if (!access.authorized) return access.response;
   const params = new URL(req.url).searchParams;
@@ -30,6 +29,7 @@ export async function GET(req) {
     );
   }
   try {
+    await connectDB();
     const result =
       params.get("summary") === "1"
         ? await summarize(docClient, query, today)
@@ -37,7 +37,13 @@ export async function GET(req) {
     return Response.json(result, {
       headers: { "Cache-Control": "private, no-store" },
     });
-  } catch {
+  } catch (error) {
+    console.error("User activity query failed", {
+      name: error?.name,
+      message: error?.message,
+      table: query.TableName,
+      index: query.IndexName,
+    });
     return Response.json(
       { error: "Unable to load activities" },
       { status: 503 },

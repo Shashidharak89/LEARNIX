@@ -1,8 +1,8 @@
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 import { connectDB } from "@/lib/db";
-import redis from "@/lib/redis";
 import { describeVisit } from "@/lib/activity/routes.mjs";
 import { enqueue } from "@/lib/activity/queue.mjs";
+import redis from "@/lib/redis";
 
 export async function POST(req) {
   if (process.env.ACTIVITY_TRACKING_ENABLED !== "true")
@@ -31,8 +31,8 @@ export async function POST(req) {
     )
       throw Error("Queue unavailable");
     return new Response(null, { status: 202 });
-  } catch {
-    console.warn("Activity intake unavailable");
+  } catch (error) {
+    console.error("Activity intake unavailable", error?.name, error?.message);
     return new Response(null, { status: 503 });
   }
 }
