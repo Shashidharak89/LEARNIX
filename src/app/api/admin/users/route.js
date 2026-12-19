@@ -83,9 +83,21 @@ export const GET = async (req) => {
     const activeUsers24h = await User.countDocuments({
       lastLoginAt: { $gte: past24Hours },
     });
-    const joinedLast30Days = await User.countDocuments({
-      createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
-    });
+    const joinedStartParam = searchParams.get("joinedStart");
+    const joinedEndParam = searchParams.get("joinedEnd");
+    const isValidDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || "") && !Number.isNaN(new Date(`${value}T00:00:00.000Z`).getTime());
+    const joinedStart = isValidDate(joinedStartParam)
+      ? new Date(`${joinedStartParam}T00:00:00.000Z`)
+      : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const joinedEnd = isValidDate(joinedEndParam)
+      ? new Date(`${joinedEndParam}T00:00:00.000Z`)
+      : new Date();
+    const joinedEndExclusive = new Date(joinedEnd);
+    joinedEndExclusive.setUTCDate(joinedEndExclusive.getUTCDate() + 1);
+    const joinedCountFilter = { createdAt: { $gte: joinedStart, $lt: joinedEndExclusive } };
+    const joinedLast30Days = joinedStart <= joinedEnd
+      ? await User.countDocuments(joinedCountFilter)
+      : 0;
     const activeNow = await User.countDocuments({
       lastLoginAt: { $gte: new Date(Date.now() - 5 * 60 * 1000) },
     });

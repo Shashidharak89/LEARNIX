@@ -55,6 +55,25 @@ function formatDate(dateStr) {
   });
 }
 
+function toDateInputValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatJoinedRange(startValue, endValue) {
+  if (!startValue || !endValue) return "Choose a date range";
+  const start = new Date(`${startValue}T12:00:00`);
+  const end = new Date(`${endValue}T12:00:00`);
+  const currentYear = new Date().getFullYear();
+  const startOptions = { day: "numeric", month: "short" };
+  const endOptions = { day: "numeric", month: "short" };
+  if (start.getFullYear() !== currentYear) startOptions.year = "numeric";
+  if (end.getFullYear() !== currentYear) endOptions.year = "numeric";
+  return `${start.toLocaleDateString("en-GB", startOptions)} – ${end.toLocaleDateString("en-GB", endOptions)}`;
+}
+
 function getLastSeenMeta(lastLoginAt) {
   if (!lastLoginAt) {
     return { text: "Never active", isActive: false };
@@ -110,6 +129,8 @@ export default function AdminUsers() {
   const [total, setTotal]             = useState(0);
   const [activeUsers24h, setActiveUsers24h] = useState(0);
   const [joinedLast30Days, setJoinedLast30Days] = useState(0);
+  const [joinedStartDate, setJoinedStartDate] = useState("");
+  const [joinedEndDate, setJoinedEndDate] = useState("");
   const [page, setPage]               = useState(1);
   const [totalPages, setTotalPages]   = useState(1);
   const [loading, setLoading]         = useState(false);
@@ -173,6 +194,11 @@ export default function AdminUsers() {
     }
 
     setMyRole(r); setToken(t); setMyUsn(u);
+    const today = new Date();
+    const start = new Date(today);
+    start.setDate(start.getDate() - 90);
+    setJoinedStartDate(toDateInputValue(start));
+    setJoinedEndDate(toDateInputValue(today));
     setTimeout(() => setIsLoaded(true), 80);
   }, []);
 
@@ -185,7 +211,8 @@ export default function AdminUsers() {
 
     try {
       const q = encodeURIComponent(searchVal || "");
-      const res = await fetch(`/api/admin/users?page=1&limit=${PAGE_LIMIT}&sort=${sortVal}&search=${q}`, {
+      const joinedRange = `&joinedStart=${joinedStartDate}&joinedEnd=${joinedEndDate}`;
+      const res = await fetch(`/api/admin/users?page=1&limit=${PAGE_LIMIT}&sort=${sortVal}&search=${q}${joinedRange}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -208,15 +235,15 @@ export default function AdminUsers() {
     } finally {
       setLoading(false);
     }
-  }, [token, syncUrlState]);
+  }, [token, syncUrlState, joinedStartDate, joinedEndDate]);
 
   // Trigger page 1 fetch when token is ready or sort/search changes
   useEffect(() => {
     if (!isLoaded || !token) return;
     if (myRole === "admin" || myRole === "superadmin") {
-      fetchFirstPage(sortMode, searchQuery);
+      if (joinedStartDate && joinedEndDate) fetchFirstPage(sortMode, searchQuery);
     }
-  }, [token, myRole, isLoaded, sortMode, searchQuery, fetchFirstPage]);
+  }, [token, myRole, isLoaded, sortMode, searchQuery, fetchFirstPage, joinedStartDate, joinedEndDate]);
 
   // ── load only the NEXT page and append (never fetch from page 1 again) ──
   const loadNextPage = useCallback(async () => {
@@ -232,7 +259,8 @@ export default function AdminUsers() {
     try {
       const nextPage = curPage + 1;
       const q = encodeURIComponent(searchQuery || "");
-      const res = await fetch(`/api/admin/users?page=${nextPage}&limit=${PAGE_LIMIT}&sort=${sortMode}&search=${q}`, {
+      const joinedRange = `&joinedStart=${joinedStartDate}&joinedEnd=${joinedEndDate}`;
+      const res = await fetch(`/api/admin/users?page=${nextPage}&limit=${PAGE_LIMIT}&sort=${sortMode}&search=${q}${joinedRange}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -255,7 +283,7 @@ export default function AdminUsers() {
       loadingMoreRef.current = false;
       setLoadingMore(false);
     }
-  }, [loading, token, searchQuery, sortMode, syncUrlState]);
+  }, [loading, token, searchQuery, sortMode, syncUrlState, joinedStartDate, joinedEndDate]);
 
   // Refresh the visible users' activity without reloading the list. Activity is
   // written by the server on every validated request and refreshed every 20s.
@@ -490,7 +518,15 @@ export default function AdminUsers() {
 
           <div className="au-summary-widget au-widget-blue au-joined-widget">
             <div className="au-widget-icon"><CalendarIcon size={20} /></div>
-            <div className="au-widget-content"><div className="au-widget-value">{joinedLast30Days}</div><div className="au-widget-label">Joined in last 30 days</div></div>
+            <div className="au-widget-content au-joined-content">
+              <div className="au-widget-value">{joinedLast30Days}</div>
+              <div className="au-widget-label">Joined</div>
+              <div className="au-joined-range-label">{formatJoinedRange(joinedStartDate, joinedEndDate)}</div>
+              <div className="au-joined-date-controls">
+                <label>Start <input type="date" value={joinedStartDate} max={joinedEndDate || undefined} onChange={(event) => setJoinedStartDate(event.target.value)} /></label>
+                <label>End <input type="date" value={joinedEndDate} min={joinedStartDate || undefined} max={toDateInputValue(new Date())} onChange={(event) => setJoinedEndDate(event.target.value)} /></label>
+              </div>
+            </div>
           </div>
         </section>
 

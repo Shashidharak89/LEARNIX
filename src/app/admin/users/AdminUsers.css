@@ -283,6 +283,43 @@
   margin-top: 3px;
 }
 
+.au-joined-content { min-width: 0; width: 100%; }
+.au-joined-range-label {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+.au-joined-date-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.au-joined-date-controls label {
+  display: grid;
+  gap: 3px;
+  color: #64748b;
+  font-size: 0.65rem;
+  font-weight: 650;
+}
+.au-joined-date-controls input {
+  width: 132px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 3px 6px;
+  color: #334155;
+  border: 1px solid #dbe5f1;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.68rem;
+}
+.au-joined-date-controls input:focus-visible {
+  outline: 2px solid rgba(11, 116, 255, 0.35);
+  outline-offset: 1px;
+}
+
 .au-widget-blue {
   background: #ffffff;
 }
