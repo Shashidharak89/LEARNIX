@@ -113,8 +113,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 150px;
-  padding: 18px;
+  min-height: 0;
+  padding: 14px;
   border: 1px solid var(--keep-line);
   border-radius: 16px;
   background: white;
@@ -142,11 +142,11 @@
 }
 .keep-card-actions button:hover:enabled, .keep-card-actions button.is-pinned,
 .keep-history-actions button:hover:enabled, .keep-md-toolbar button:hover { background: var(--keep-ice); color: var(--keep-blue); }
-.keep-card h2 { margin: 12px 0 10px; font-size: 1.16rem; letter-spacing: -.025em; }
+.keep-card h2 { margin: 7px 0 6px; font-size: 1.05rem; letter-spacing: -.025em; }
 .keep-item-title, .keep-text-btn { border: 0; padding: 0; background: transparent; text-align: left; }
 .keep-item-title { font: inherit; color: inherit; overflow-wrap: anywhere; }
 .keep-item-title:hover { color: var(--keep-blue); text-decoration: underline; }
-.keep-card-footer { margin-top: auto; padding-top: 16px; color: var(--keep-muted); font-size: .75rem; }
+.keep-card-footer { margin-top: auto; padding-top: 8px; color: var(--keep-muted); font-size: .75rem; }
 .keep-pin-label { color: #694d0c; background: #fff0bd; }
 .keep-markdown, .keep-link-block { min-width: 0; max-width: 100%; overflow: visible; overflow-wrap: anywhere; color: #34435a; line-height: 1.55; }
 .keep-card .keep-markdown { font-size: .89rem; }
@@ -181,6 +181,17 @@
 .keep-upload-progress-track { height: 7px; overflow: hidden; border-radius: 99px; background: #e2e8f0; }
 .keep-upload-progress-track span { display: block; height: 100%; border-radius: inherit; background: #0284c7; transition: width .18s ease; }
 .keep-upload-progress small { color: var(--keep-muted); font-size: .76rem; }
+.keep-attachments { display: grid; gap: 6px; margin: 2px 0; padding: 10px; border: 1px solid var(--keep-line); border-radius: 12px; background: #fbfcfe; }
+.keep-section-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.keep-section-label label { font-size: .8rem !important; }
+.keep-section-label label span { margin-left: 4px; font-size: .74rem; }
+.keep-attachment-add { border: 0; padding: 5px 8px; border-radius: 8px; background: var(--keep-ice); color: var(--keep-blue); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.keep-link-input-row, .keep-file-edit-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.keep-link-input-row input { flex: 1; min-width: 0; }
+.keep-file-edit-row { padding: 6px 8px; border-radius: 8px; color: var(--keep-blue); background: #f3f7fd; }
+.keep-file-edit-row span { flex: 1; overflow: hidden; color: var(--keep-ink); font-size: .82rem; text-overflow: ellipsis; white-space: nowrap; }
+.keep-attachment-remove { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; color: var(--keep-muted); background: transparent; font-size: 1.15rem; cursor: pointer; }
+.keep-attachment-remove:hover { color: #b91c1c; background: #fef2f2; }
 .keep-link-block + .keep-markdown, .keep-file-block + .keep-markdown { margin-top: 10px; }
 .keep-pagination { margin-top: 20px; color: var(--keep-muted); font-size: .83rem; }
 .keep-pagination > div { display: flex; align-items: center; gap: 6px; }
@@ -237,7 +248,7 @@ body:has(.keep-modal[open]) { overflow: hidden; }
 .keep-note-modes button { min-height: 30px; padding: 5px 11px; border: 0; border-radius: 7px; color: #475569; background: transparent; font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; transition: color .16s ease, background .16s ease, box-shadow .16s ease; }
 .keep-note-modes button:hover { color: var(--keep-ink); background: #e2e8f0; }
 .keep-note-modes button.is-active { color: var(--keep-blue); background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
-.keep-rich-editor { position: relative; min-height: 220px; padding: 15px 16px; border: 1px solid var(--keep-line); border-radius: 0 0 12px 12px; outline: 0; background: #fff; color: var(--keep-ink); font-size: .92rem; line-height: 1.6; overflow-wrap: anywhere; cursor: text; transition: border-color .16s ease, box-shadow .16s ease; }
+.keep-rich-editor { position: relative; min-height: 150px; padding: 12px 14px; border: 1px solid var(--keep-line); border-radius: 0 0 12px 12px; outline: 0; background: #fff; color: var(--keep-ink); font-size: .92rem; line-height: 1.6; overflow-wrap: anywhere; cursor: text; transition: border-color .16s ease, box-shadow .16s ease; }
 .keep-rich-editor:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, .18); }
 .keep-rich-editor:empty::before { position: absolute; top: 15px; left: 16px; color: #64748b; content: attr(data-placeholder); pointer-events: none; }
 .keep-rich-editor .markdown-content { color: inherit; font: inherit; line-height: inherit; }

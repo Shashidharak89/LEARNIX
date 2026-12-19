@@ -7,7 +7,7 @@ const key = (userId, itemId) => ({ userId, itemId });
 const cleanTitle = (value) => typeof value === "string" ? value.trim().slice(0, 180) : "";
 const contentText = (value) => typeof value === "string" ? value.slice(0, KEEP_CONTENT_LIMIT) : "";
 
-export async function listKeepItems(userId, { page, size, search = "", type = "all" } = {}) {
+export async function listKeepItems(userId, { page, size, search = "" } = {}) {
   const items = [];
   let cursor;
   do {
@@ -24,8 +24,8 @@ export async function listKeepItems(userId, { page, size, search = "", type = "a
 
   const query = search.trim().slice(0, 200).toLowerCase();
   const filtered = items
-    .filter((item) => type === "all" || item.type === type)
-    .filter((item) => !query || [item.title, item.content, item.url, item.file?.name]
+    .filter((item) => !query || [item.title, item.content, item.url, item.file?.name,
+      ...(item.links || []).map((link) => typeof link === "string" ? link : link.url), ...(item.files || []).map((file) => file.name)]
       .some((value) => String(value || "").toLowerCase().includes(query)))
     .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
       (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt) ||
@@ -67,10 +67,10 @@ export async function createKeepItem(userId, payload) {
   const item = {
     ...key(userId, `keep#${randomUUID()}`),
     title,
-    type: payload.type,
+    type: "item",
     content: contentText(payload.content),
-    url: payload.url || "",
-    file: payload.file || undefined,
+    links: payload.links || [],
+    files: payload.files || [],
     pinned: false,
     createdAt: now,
     updatedAt: now,
@@ -82,17 +82,16 @@ export async function createKeepItem(userId, payload) {
 export async function updateKeepItem(userId, itemId, changes) {
   const fields = {};
   if (typeof changes.content === "string") fields.content = contentText(changes.content);
-  if (typeof changes.url === "string") fields.url = changes.url;
+  if (Array.isArray(changes.links)) fields.links = changes.links;
   if (cleanTitle(changes.title)) fields.title = cleanTitle(changes.title);
-  if (changes.file) fields.file = changes.file;
+  if (Array.isArray(changes.files)) fields.files = changes.files;
   if (typeof changes.pinned === "boolean") fields.pinned = changes.pinned;
-  if (changes.type) fields.updatedAt = new Date().toISOString();
+  if (typeof changes.content === "string" || Array.isArray(changes.links) || Array.isArray(changes.files)) {
+    fields.updatedAt = new Date().toISOString();
+  }
 
   const entries = Object.entries(fields);
-  const retainFile = changes.type === "file" && !changes.file;
   const conditions = ["attribute_exists(itemId)"];
-  if (changes.type) conditions.push("#type = :type");
-  if (retainFile) conditions.push("attribute_exists(#file.publicId)");
   const result = await docClient.send(new UpdateCommand({
     TableName: KEEP_TABLE,
     Key: key(userId, itemId),
@@ -100,12 +99,9 @@ export async function updateKeepItem(userId, itemId, changes) {
     ConditionExpression: conditions.join(" AND "),
     ExpressionAttributeNames: {
       ...Object.fromEntries(entries.map(([name]) => [`#${name}`, name])),
-      ...(changes.type ? { "#type": "type" } : {}),
-      ...(retainFile ? { "#file": "file" } : {}),
     },
     ExpressionAttributeValues: {
       ...Object.fromEntries(entries.map(([name, value]) => [`:${name}`, value])),
-      ...(changes.type ? { ":type": changes.type } : {}),
     },
     ReturnValues: "ALL_OLD",
   }));

@@ -1,15 +1,15 @@
 export const KEEP_FILE_LIMIT = 20 * 1024 * 1024;
 export const KEEP_CONTENT_LIMIT = 30000;
 export const KEEP_PAGE_SIZE = 10;
-export const KEEP_TYPES = ["text", "link", "file"];
-
-export function keepContentError({ type, content, url, file }) {
+export function keepContentError({ content, url, file, links = [], files = [] }) {
   if (content != null && (typeof content !== "string" || content.length > KEEP_CONTENT_LIMIT)) {
     return "Keep text must be 30,000 characters or fewer.";
   }
-  if (type === "text" && !content?.trim()) return "Write something in your note before saving.";
-  if (type === "link" && !keepWebUrl(url)) return "Enter a valid HTTP or HTTPS link.";
-  if (type === "file" && !file) return "Choose a file to upload.";
+  if (links.some((link) => {
+    const value = typeof link === "string" ? link.trim() : link?.url?.trim();
+    return value && !keepWebUrl(value);
+  })) return "Enter a valid HTTP or HTTPS link for each link.";
+  if (!content?.trim() && !url && !file && !links.some((link) => typeof link === "string" ? link.trim() : link?.url?.trim()) && !files.length) return "Add a note, link, or file before saving.";
   return "";
 }
 

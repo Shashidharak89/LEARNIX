@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 import { deleteKeepItem, getKeepItem, updateKeepItem } from "@/lib/keep";
-import { KEEP_TYPES, keepContentError, keepWebUrl } from "@/lib/keepFields";
+import { keepContentError, keepWebUrl } from "@/lib/keepFields";
 import { normalizeKeepFile, ownsKeepFile, removeKeepFile } from "@/lib/keepFile";
 import cloudinary from "@/lib/cloudinary";
 
@@ -26,14 +26,25 @@ export async function PATCH(req, { params }) {
     if (error) return error;
     const body = await req.json().catch(() => null);
     let changes;
-    if (KEEP_TYPES.includes(body?.type)) {
-      const url = body.type === "link" ? keepWebUrl(body.url) : null;
-      const file = body.type === "file" && body.file ? normalizeKeepFile(userId, body.file) : null;
-      if (body.file && !file) return errorResponse("Choose a valid file to upload.", 400);
-      // An omitted attachment retains the stored file, checked in the update condition.
-      const validation = keepContentError({ ...body, file: file || body.type === "file" });
+    if (typeof body?.content === "string" && Array.isArray(body?.links) && Array.isArray(body?.files)) {
+      const links = body.links.map((link) => keepWebUrl(typeof link === "string" ? link : link?.url)?.href).filter(Boolean);
+      if (links.length !== body.links.length) return errorResponse("Enter a valid HTTP or HTTPS link for each link.", 400);
+      const files = body.files.map((file) => normalizeKeepFile(userId, file)).filter(Boolean);
+      if (files.length !== body.files.length) return errorResponse("Choose a valid file to upload.", 400);
+      const validation = keepContentError({ ...body, links, files });
       if (validation) return errorResponse(validation, 400);
-      changes = { type: body.type, title: body.title, content: body.content, url: url?.href || "", file };
+      changes = { title: body.title, content: body.content, links, files };
+    } else if (body?.type && "content" in body) {
+      const url = body.type === "link" ? keepWebUrl(body.url)?.href : "";
+      const file = body.type === "file" && body.file ? normalizeKeepFile(userId, body.file) : null;
+      if (body.type === "link" && !url) return errorResponse("Enter a valid HTTP or HTTPS link.", 400);
+      if (body.type === "file" && body.file && !file) return errorResponse("Choose a valid file to upload.", 400);
+      changes = {
+        title: body.title, content: body.content,
+        links: url ? [url] : [], files: file ? [file] : [],
+      };
+      const validation = keepContentError({ ...body, links: changes.links, files: changes.files });
+      if (validation) return errorResponse(validation, 400);
     } else if (typeof body?.pinned === "boolean") {
       changes = { pinned: body.pinned };
     } else {
@@ -41,8 +52,10 @@ export async function PATCH(req, { params }) {
     }
 
     const { previous, item } = await updateKeepItem(userId, itemId, changes);
-    if (changes.file && previous.file?.publicId !== item.file.publicId) {
-      await removeKeepFile(userId, previous.file);
+    if (Array.isArray(changes.files)) {
+      const retained = new Set(item.files.map((file) => file.publicId));
+      await Promise.all((previous.files || (previous.file ? [previous.file] : []))
+        .filter((file) => !retained.has(file.publicId)).map((file) => removeKeepFile(userId, file)));
     }
     return NextResponse.json({ success: true, item });
   } catch (error) {
@@ -57,7 +70,7 @@ export async function DELETE(req, { params }) {
     const { error, userId, itemId } = await context(req, params);
     if (error) return error;
     const item = await deleteKeepItem(userId, itemId);
-    await removeKeepFile(userId, item.file);
+    await Promise.all((item.files || (item.file ? [item.file] : [])).map((file) => removeKeepFile(userId, file)));
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error.name === "ConditionalCheckFailedException") return notFound();
@@ -75,7 +88,9 @@ export async function GET(req, { params }) {
     if (new URL(req.url).searchParams.get("view") === "1") {
       return NextResponse.json({ item }, { headers: { "Cache-Control": "private, no-store" } });
     }
-    const file = item.file;
+    const files = item.files || (item.file ? [item.file] : []);
+    const index = Number(new URL(req.url).searchParams.get("file") || 0);
+    const file = Number.isSafeInteger(index) && index >= 0 ? files[index] : null;
     if (!ownsKeepFile(userId, file)) return errorResponse("File not found.", 404);
     const preview = new URL(req.url).searchParams.get("preview") === "1";
     const safePreviewType = /^(image\/(jpeg|png|gif|webp)|application\/pdf|text\/(plain|markdown|csv))$/i;

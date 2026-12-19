@@ -3,7 +3,7 @@ import { connectDB } from "@/lib/db";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 import { createKeepItem, listKeepItems } from "@/lib/keep";
 
-import { KEEP_TYPES, keepContentError, keepWebUrl } from "@/lib/keepFields";
+import { keepContentError, keepWebUrl } from "@/lib/keepFields";
 import { normalizeKeepFile } from "@/lib/keepFile";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export async function GET(req) {
     if (!user) return NextResponse.json({ error: "Please sign in to access Keep." }, { status: 401 });
     const params = new URL(req.url).searchParams;
     const result = await listKeepItems(String(user._id || user.id || user.usn), {
-      page: params.get("page"), size: params.get("size"), search: params.get("search") || "", type: params.get("type") || "all",
+      page: params.get("page"), size: params.get("size"), search: params.get("search") || "",
     });
     return NextResponse.json({ success: true, ...result }, {
       headers: { "Cache-Control": "private, no-store" },
@@ -36,15 +36,25 @@ export async function POST(req) {
     const user = await getUser(req);
     if (!user) return NextResponse.json({ error: "Please sign in to access Keep." }, { status: 401 });
     const body = await req.json().catch(() => null);
-    if (!KEEP_TYPES.includes(body?.type)) {
-      return NextResponse.json({ error: "Choose a note, link, or file." }, { status: 400 });
-    }
     const userId = String(user._id || user.id || user.usn);
-    const url = body.type === "link" ? keepWebUrl(body.url) : null;
-    const file = body.type === "file" ? normalizeKeepFile(userId, body.file) : null;
-    const error = keepContentError({ ...body, file });
+    const links = Array.isArray(body?.links) ? body.links.map((link) => keepWebUrl(typeof link === "string" ? link : link?.url)?.href).filter(Boolean) : [];
+    if (Array.isArray(body?.links) && links.length !== body.links.length) {
+      return NextResponse.json({ error: "Enter a valid HTTP or HTTPS link for each link." }, { status: 400 });
+    }
+    const files = Array.isArray(body?.files) ? body.files.map((file) => normalizeKeepFile(userId, file)) : [];
+    if (Array.isArray(body?.files) && files.some((file) => !file)) {
+      return NextResponse.json({ error: "Choose a valid file to upload." }, { status: 400 });
+    }
+    const legacyUrl = body?.type === "link" ? keepWebUrl(body.url)?.href : "";
+    const legacyFile = body?.type === "file" ? normalizeKeepFile(userId, body.file) : null;
+    const error = keepContentError({ ...body, links, files, url: legacyUrl, file: legacyFile });
     if (error) return NextResponse.json({ error }, { status: 400 });
-    const item = await createKeepItem(userId, { ...body, url: url?.href, file });
+    const item = await createKeepItem(userId, {
+      ...body,
+      content: body?.type === "text" || body?.type === "link" || body?.type === "file" ? body.content : body?.content,
+      links: [...(legacyUrl ? [legacyUrl] : []), ...links],
+      files: [...(legacyFile ? [legacyFile] : []), ...files],
+    });
     return NextResponse.json({ success: true, item }, { status: 201 });
   } catch (error) {
     console.error("POST /api/keep error:", error);

@@ -3,10 +3,9 @@
 import { useReducer, useRef, useState } from "react";
 import { Columns3, Redo2, Rows3, Trash2, Undo2 } from "lucide-react";
 import { BoldIcon, ExternalLinkIcon, FileIcon, FileSpreadsheetIcon, HeadingIcon, ImageIcon, LinkIcon } from "@animateicons/react/lucide";
-import { KEEP_TYPES, KEEP_CONTENT_LIMIT, KEEP_FILE_LIMIT, keepContentError, keepYouTubeId } from "@/lib/keepFields";
+import { KEEP_CONTENT_LIMIT, KEEP_FILE_LIMIT, keepContentError } from "@/lib/keepFields";
 import MarkdownRenderer from "../components/MarkdownRenderer";
 import { KeepButton } from "./keepIcons";
-import { kinds } from "./keepKinds";
 import { editDraft, initialDraft } from "./keepDraft";
 
 const markdownTools = [
@@ -77,7 +76,7 @@ function htmlToMarkdown(root) {
 export default function KeepEditor({ activeItem, kind, formRef, busy, dialogError, setDialogError, onSave, uploadProgress }) {
   const [history, dispatch] = useReducer(editDraft, { item: activeItem, kind }, initialDraft);
   const draft = history.present;
-  const [preview, setPreview] = useState(() => (activeItem?.type || kind) === "text");
+  const [preview, setPreview] = useState(true);
   const [richContent, setRichContent] = useState(() => draft.content);
   const textareaRef = useRef(null);
   const previewRef = useRef(null);
@@ -87,8 +86,9 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
   const [tableSelected, setTableSelected] = useState(false);
   const validation = keepContentError({
     ...draft,
-    content: preview && draft.type === "text" ? richContent : draft.content,
-    file: draft.file || activeItem?.file,
+    content: preview ? richContent : draft.content,
+    links: draft.links,
+    files: draft.files,
   });
 
   function setField(field, value) {
@@ -114,10 +114,10 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
 
   function submit(event) {
     event.preventDefault();
-    const nextDraft = preview && draft.type === "text" && previewRef.current
+    const nextDraft = preview && previewRef.current
       ? { ...draft, content: htmlToMarkdown(previewRef.current) }
       : draft;
-    const nextValidation = keepContentError({ ...nextDraft, file: nextDraft.file || activeItem?.file });
+    const nextValidation = keepContentError(nextDraft);
     if (nextValidation) {
       setDialogError(nextValidation);
       return;
@@ -126,7 +126,7 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
   }
 
   function commitRichDraft() {
-    if (!previewRef.current || draft.type !== "text") return;
+    if (!previewRef.current) return;
     const content = htmlToMarkdown(previewRef.current);
     if (content !== draft.content) setField("content", content);
   }
@@ -247,7 +247,7 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
       return;
     }
     setDialogError("");
-    setField("file", file);
+    setField("files", [...draft.files, file]);
   }
 
   function insertMarkdown({ before = "", after = "", fallback = "", snippet }) {
@@ -269,42 +269,29 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
   return (
     <form ref={formRef} onSubmit={submit} onKeyDown={handleHistoryKey} className="keep-editor-form">
       <fieldset disabled={busy}>
-        {!activeItem && (
-          <div className="keep-create-tabs" role="group" aria-label="Item type">
-            {KEEP_TYPES.map((kind) => (
-              <KeepButton key={kind} icon={kinds[kind].icon} className={draft.type === kind ? "is-active" : ""}
-                aria-pressed={draft.type === kind} onClick={() => { commitRichDraft(); setField("type", kind); setPreview(kind === "text"); setDialogError(""); }}>
-                {kinds[kind].label}
-              </KeepButton>
-            ))}
-          </div>
-        )}
         <label htmlFor="keep-title">Title <span>Optional</span></label>
         <input id="keep-title" value={draft.title} onChange={(event) => setField("title", event.target.value)}
           placeholder="Untitled" maxLength={180} />
-        {draft.type === "link" && (
-          <>
-            <label htmlFor="keep-url">URL</label>
-            <input id="keep-url" type="url" value={draft.url} maxLength={2048} required autoComplete="off"
-              onChange={(event) => setField("url", event.target.value)} placeholder="https://…" />
-            {keepYouTubeId(draft.url) && <p className="keep-youtube-hint">This item will open with a YouTube player.</p>}
-          </>
-        )}
-        {draft.type === "file" && (
-          <>
+        <section className="keep-attachments" aria-label="Links and files">
+          <div className="keep-section-label"><label>Links <span>Optional</span></label>
+            <button type="button" className="keep-attachment-add" onClick={() => setField("links", [...draft.links, ""])}>Add link</button>
+          </div>
+          {draft.links.map((link, index) => <div className="keep-link-input-row" key={`link-${index}`}>
+            <input aria-label={`Link ${index + 1}`} type="url" value={link} maxLength={2048} autoComplete="off"
+              onChange={(event) => setField("links", draft.links.map((value, linkIndex) => linkIndex === index ? event.target.value : value))} placeholder="https://…" />
+            <button type="button" className="keep-attachment-remove" onClick={() => setField("links", draft.links.filter((_, linkIndex) => linkIndex !== index))} aria-label={`Remove link ${index + 1}`}>×</button>
+          </div>)}
+          <div className="keep-section-label"><label>Files <span>Optional · up to 20 MB each</span></label>
+            <button type="button" className="keep-attachment-add" onClick={() => fileInputRef.current?.click()}>Add file</button>
+          </div>
+          {draft.files.map((file, index) => <div className="keep-file-edit-row" key={`${file.publicId || file.name}-${index}`}>
+            <FileIcon size={16} aria-hidden="true" /><span title={file.name}>{file.name}</span>
+            <button type="button" className="keep-attachment-remove" onClick={() => setField("files", draft.files.filter((_, fileIndex) => fileIndex !== index))} aria-label={`Remove ${file.name}`}>×</button>
+          </div>)}
             <input ref={fileInputRef} type="file" hidden onChange={(event) => {
               selectFile(event.target.files?.[0]);
               event.target.value = "";
             }} />
-            <button type="button" className="keep-upload-area" onClick={() => fileInputRef.current?.click()}
-              onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
-                event.preventDefault();
-                selectFile(event.dataTransfer.files?.[0]);
-              }}>
-              <span><FileIcon aria-hidden="true" /></span>
-              <strong>{draft.file?.name || activeItem?.file?.name || "Choose a file or drop it here"}</strong>
-              <small>{draft.file || activeItem?.file ? "Choose a different file" : "Up to 20 MB"}</small>
-            </button>
             {uploadProgress && (
               <div className="keep-upload-progress" role="status" aria-live="polite">
                 <div className="keep-upload-progress-heading">
@@ -318,29 +305,26 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
                 <small>{uploadProgress.statusText || "Uploading securely…"}</small>
               </div>
             )}
-          </>
-        )}
+        </section>
         <div className="keep-note-label">
-          <label id="keep-content-label" htmlFor={draft.type === "text" && preview ? undefined : "keep-content"}>
-            {draft.type === "text" ? "Note" : "Description"} {draft.type !== "text" && <span>Optional</span>}
-          </label>
-          {draft.type === "text" && (
+          <label id="keep-content-label" htmlFor={preview ? undefined : "keep-content"}>Note <span>Optional</span></label>
+          <>
             <div className="keep-note-modes" role="tablist" aria-label="Note editor mode">
               <button type="button" role="tab" aria-selected={preview} className={preview ? "is-active" : ""}
                 onClick={() => { commitRichDraft(); setPreview(true); }}>Preview</button>
               <button type="button" role="tab" aria-selected={!preview} className={!preview ? "is-active" : ""}
                 onClick={() => { commitRichDraft(); setPreview(false); }}>Markdown</button>
             </div>
-          )}
+          </>
         </div>
-        {draft.type === "text" && (
+        <>
           <div className="keep-md-toolbar" role="group" aria-label="Formatting tools">
             {markdownTools.map((tool) => <KeepButton key={tool.label} icon={tool.icon} aria-label={tool.label}
               title={tool.label} onMouseDown={(event) => { if (preview) event.preventDefault(); }}
               onClick={() => preview ? applyPreviewTool(tool) : insertMarkdown(tool)} />)}
           </div>
-        )}
-        {draft.type === "text" && preview ? (
+        </>
+        {preview ? (
           <div ref={previewRef} className="keep-note-preview keep-markdown keep-rich-editor" contentEditable={!busy}
             suppressContentEditableWarning role="textbox" aria-multiline="true" aria-labelledby="keep-content-label"
             aria-label="Formatted note editor" data-placeholder="Start writing your note…"
@@ -363,12 +347,12 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
           </div>
         ) : (
           <>
-            <textarea id="keep-content" required={draft.type === "text"} ref={textareaRef} rows={draft.type === "text" ? 8 : 3}
+            <textarea id="keep-content" ref={textareaRef} rows={4}
               maxLength={KEEP_CONTENT_LIMIT} value={draft.content} onChange={(event) => setField("content", event.target.value)}
-              placeholder={draft.type === "text" ? "Write a note in plain text or Markdown…" : "Add context for later…"} />
+              placeholder="Write a note in plain text or Markdown…" />
           </>
         )}
-        {draft.type === "text" && preview && (
+        {preview && (
           <div className={`keep-table-tools ${tableSelected ? "has-table" : ""}`} role="toolbar" aria-label="Table editing controls">
             <span className="keep-table-tools-label">Table</span>
             <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => updateTable("add-row")} disabled={!tableSelected || busy} title="Add row">

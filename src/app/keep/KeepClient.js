@@ -11,13 +11,12 @@ import {
 } from "@animateicons/react/lucide";
 import { authFetch } from "@/lib/clientAuth";
 import { uploadFileViaWebSocket } from "@/lib/websocketUploader";
-import { KEEP_PAGE_SIZE, KEEP_TYPES, keepPageNumber, keepWebUrl, keepYouTubeId } from "@/lib/keepFields";
+import { KEEP_PAGE_SIZE, keepPageNumber, keepWebUrl, keepYouTubeId } from "@/lib/keepFields";
 import MarkdownRenderer from "../components/MarkdownRenderer";
 import ExpandableDescription from "../components/ExpandableDescription";
 import YouTubeEmbed from "../components/YouTubeEmbed";
 import { KeepButton } from "./keepIcons";
 import KeepEditor from "./KeepEditor";
-import { kinds } from "./keepKinds";
 import "./keep.css";
 
 const shortcuts = [
@@ -33,32 +32,26 @@ const itemPath = (id) => `/api/keep/${encodeURIComponent(id)}`;
 const json = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 function ItemContent({ item, full, onDownload, onPreview, busy }) {
-  const url = keepWebUrl(item.url);
-  const videoId = full && keepYouTubeId(item.url);
+  const links = item.links || (item.url ? [item.url] : []);
+  const files = item.files || (item.file ? [item.file] : []);
 
   return (
     <>
-      {item.type === "link" && url && (
-        <div className="keep-link-block">
+      {links.map((rawUrl, index) => {
+        const url = keepWebUrl(typeof rawUrl === "string" ? rawUrl : rawUrl.url);
+        if (!url) return null;
+        const videoId = full && keepYouTubeId(url.href);
+        return <div className="keep-link-block" key={`${url.href}-${index}`}>
           {videoId && <YouTubeEmbed key={videoId} ytId={videoId} wrapperClass="keep-video" />}
-          <a href={url.href} target="_blank" rel="noreferrer" className="keep-url">
-            <span>{item.url}</span><ExternalLinkIcon size={15} aria-hidden="true" />
-          </a>
-        </div>
-      )}
-      {item.type === "file" && item.file && (
-        <div className="keep-file-block">
-          <span className="keep-file-icon"><FileIcon size={18} aria-hidden="true" /></span>
-          <div className="keep-file-info">
-            <strong title={item.file.name}>{item.file.name}</strong>
-            <span>{Math.ceil(item.file.size / 1024)} KB</span>
-          </div>
-          <KeepButton icon={EyeIcon} className="keep-download" disabled={busy}
-            title="Preview" aria-label={`Preview ${item.file.name}`} onClick={() => onPreview(item)} />
-          <KeepButton icon={DownloadIcon} className="keep-download" disabled={busy}
-            title="Download" aria-label={`Download ${item.file.name}`} onClick={() => onDownload(item)} />
-        </div>
-      )}
+          <a href={url.href} target="_blank" rel="noreferrer" className="keep-url"><span>{url.href}</span><ExternalLinkIcon size={15} aria-hidden="true" /></a>
+        </div>;
+      })}
+      {files.map((file, index) => <div className="keep-file-block" key={`${file.publicId || file.name}-${index}`}>
+        <span className="keep-file-icon"><FileIcon size={18} aria-hidden="true" /></span>
+        <div className="keep-file-info"><strong title={file.name}>{file.name}</strong><span>{Math.ceil(file.size / 1024)} KB</span></div>
+        <KeepButton icon={EyeIcon} className="keep-download" disabled={busy} title="Preview" aria-label={`Preview ${file.name}`} onClick={() => onPreview(item, index)} />
+        <KeepButton icon={DownloadIcon} className="keep-download" disabled={busy} title="Download" aria-label={`Download ${file.name}`} onClick={() => onDownload(item, index)} />
+      </div>)}
       {item.content && (
         full ? (
           <div className="keep-markdown"><MarkdownRenderer content={item.content} /></div>
@@ -83,7 +76,6 @@ export default function KeepClient() {
   const [size, setSize] = useState(KEEP_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [type, setType] = useState("all");
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -91,7 +83,6 @@ export default function KeepClient() {
   const [dialogError, setDialogError] = useState("");
   const [modal, setModal] = useState(null);
   const [activeItem, setActiveItem] = useState(null);
-  const [newKind, setNewKind] = useState("text");
   const [pending, setPending] = useState("");
   const [toast, setToast] = useState("");
   const [uploadProgress, setUploadProgress] = useState(null);
@@ -124,8 +115,6 @@ export default function KeepClient() {
       const query = (params.get("search") || "").slice(0, 200);
       setSearchInput(query);
       setSearch(query.trim());
-      const filter = params.get("type");
-      setType(KEEP_TYPES.includes(filter) ? filter : "all");
     }
     readLocation();
     setSignedIn(Boolean(localStorage.getItem("token")));
@@ -144,7 +133,7 @@ export default function KeepClient() {
   useEffect(() => {
     if (!signedIn) return;
     const controller = new window.AbortController();
-    const params = new window.URLSearchParams({ page, size, search, type });
+    const params = new window.URLSearchParams({ page, size, search });
     setLoading(true);
     setLoadError("");
     request(`/api/keep?${params}`, { signal: controller.signal })
@@ -158,7 +147,7 @@ export default function KeepClient() {
       .catch((error) => { if (!controller.signal.aborted) setLoadError(error.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [page, size, search, type, signedIn, revision, request]);
+  }, [page, size, search, signedIn, revision, request]);
 
   useEffect(() => {
     if (searchInput.trim() === search) return;
@@ -175,9 +164,8 @@ export default function KeepClient() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const openEditor = useCallback((item = null, kind = "text") => {
+  const openEditor = useCallback((item = null) => {
     setActiveItem(item);
-    setNewKind(kind);
     setDialogError("");
     setModal("editor");
   }, []);
@@ -267,43 +255,34 @@ export default function KeepClient() {
 
   function save(draft, uploads) {
     runAction("save", async () => {
-      const url = draft.type === "link" ? keepWebUrl(draft.url) : null;
-      if (draft.type === "link" && !url) throw new Error("Enter a valid HTTP or HTTPS link.");
-      let file = draft.type === "file" ? draft.file : null;
-      if (draft.type === "file" && !file && !activeItem?.file) throw new Error("Choose a file to upload.");
-      if (file instanceof File && uploads.has(file)) file = uploads.get(file);
-      if (file instanceof File) {
-        const source = file;
-        const token = localStorage.getItem("token") || "";
-        const upload = await uploadFileViaWebSocket(source, {
-          token,
-          scope: "keep",
-          folder: "",
-          wsInfoUrl: "/api/updates/upload/ws-info",
-          signatureUrl: "/api/keep/upload/signature",
-          onProgress: (progress) => setUploadProgress({ filename: source.name, ...progress }),
-          onStatus: (statusText) => setUploadProgress((current) => ({
-            filename: source.name,
-            percent: current?.percent || 0,
-            statusText,
-          })),
-        });
-        file = {
-          name: source.name,
-          size: upload.file.size || source.size,
-          mimeType: source.type || "application/octet-stream",
-          publicId: upload.file.publicId,
-          resourceType: "raw",
-        };
-        uploads.set(source, file);
+      const links = draft.links.map((url) => url.trim()).filter(Boolean).map((url) => {
+        const parsed = keepWebUrl(url);
+        if (!parsed) throw new Error("Enter a valid HTTP or HTTPS link for each link.");
+        return parsed.href;
+      });
+      const files = [];
+      for (const source of draft.files) {
+        if (!(source instanceof File)) { files.push(source); continue; }
+        let file = uploads.get(source);
+        if (!file) {
+          const token = localStorage.getItem("token") || "";
+          const upload = await uploadFileViaWebSocket(source, {
+            token, scope: "keep", folder: "", wsInfoUrl: "/api/updates/upload/ws-info",
+            signatureUrl: "/api/keep/upload/signature",
+            onProgress: (progress) => setUploadProgress({ filename: source.name, ...progress }),
+            onStatus: (statusText) => setUploadProgress((current) => ({ filename: source.name, percent: current?.percent || 0, statusText })),
+          });
+          file = { name: source.name, size: upload.file.size || source.size, mimeType: source.type || "application/octet-stream", publicId: upload.file.publicId, resourceType: "raw" };
+          uploads.set(source, file);
+        }
+        files.push(file);
       }
-      const { title, type: kind, content } = draft;
-      const payload = { title, type: kind, content, url: url?.href, file };
+      const { title, content } = draft;
+      const payload = { title, content, links, files };
       await request(activeItem ? itemPath(activeItem.itemId) : "/api/keep", json(activeItem ? "PATCH" : "POST", payload));
       if (!activeItem) {
         setSearchInput("");
         setSearch("");
-        setType("all");
         setPage(1);
       }
       setModal(null);
@@ -329,13 +308,14 @@ export default function KeepClient() {
     }, setActionError);
   }
 
-  function download(item) {
+  function download(item, index = item.fileIndex ?? 0) {
+    const file = item.fileIndex != null ? item.file : (item.files || (item.file ? [item.file] : []))[index];
     runAction(item.itemId, async () => {
-      const response = await request(itemPath(item.itemId));
+      const response = await request(`${itemPath(item.itemId)}?file=${index}`);
       const objectUrl = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = item.file?.name || "saved-file";
+      anchor.download = file?.name || "saved-file";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -343,11 +323,13 @@ export default function KeepClient() {
     }, modal === "view" ? setDialogError : setActionError);
   }
 
-  function preview(item) {
+  function preview(item, index = 0) {
+    const file = (item.files || (item.file ? [item.file] : []))[index];
+    const fileItem = { ...item, file, fileIndex: index };
     runAction(item.itemId, async () => {
-      const response = await request(`${itemPath(item.itemId)}?preview=1`);
+      const response = await request(`${itemPath(item.itemId)}?preview=1&file=${index}`);
       const blob = await response.blob();
-      const mimeType = item.file?.mimeType || "application/octet-stream";
+      const mimeType = file?.mimeType || "application/octet-stream";
       let content;
       if (mimeType.startsWith("image/") && !mimeType.includes("svg")) {
         content = { kind: "image", url: URL.createObjectURL(blob) };
@@ -359,7 +341,7 @@ export default function KeepClient() {
         content = { kind: "unsupported" };
       }
       setPreviewContent(content);
-      setActiveItem(item);
+      setActiveItem(fileItem);
       setDialogError("");
       setModal("preview");
     }, setActionError);
@@ -382,7 +364,7 @@ export default function KeepClient() {
   );
 
   const { items, total, pages } = result;
-  const filtered = search || type !== "all";
+  const filtered = Boolean(search);
   return (
     <main className="keep-shell">
       {toast && <div className="keep-toast" role="status"><CheckIcon size={17} aria-hidden="true" />{toast}</div>}
@@ -416,18 +398,10 @@ export default function KeepClient() {
             searchRef.current?.focus();
           }} aria-label="Clear search" />}
         </form>
-        <div className="keep-type-tabs" role="group" aria-label="Filter items">
-          {["all", ...KEEP_TYPES].map((kind) => (
-            <button key={kind} type="button" className={type === kind ? "is-active" : ""} aria-pressed={type === kind}
-              onClick={() => { setType(kind); setPage(1); }}>
-              {kind === "all" ? "All" : kinds[kind].filter}
-            </button>
-          ))}
-        </div>
       </section>
 
       <div className="keep-library-heading">
-        <h2>{search ? "Search results" : type === "all" ? "Your collection" : kinds[type].filter}</h2>
+        <h2>{search ? "Search results" : "Your collection"}</h2>
         {!loading && !loadError && <span>{total} {total === 1 ? "item" : "items"}</span>}
       </div>
       {actionError && <p className="keep-inline-error" role="alert">{actionError}</p>}
@@ -443,11 +417,10 @@ export default function KeepClient() {
         <>
           <section className="keep-grid" aria-label="Saved items" aria-busy={loading}>
             {items.map((item) => {
-              const { icon: Icon, label } = kinds[item.type] || kinds.text;
               return (
-                <article className={`keep-card keep-card--${item.type}`} key={item.itemId}>
+                <article className="keep-card" key={item.itemId}>
                   <div className="keep-card-top">
-                    <span className={`keep-kind keep-kind--${item.type}`}><Icon size={14} aria-hidden="true" />{label}</span>
+                    <span className="keep-kind"><FolderIcon size={14} aria-hidden="true" />Keep item</span>
                     <div className="keep-card-actions">
                       <KeepButton icon={item.pinned ? PinOffIcon : PinIcon} title={item.pinned ? "Unpin" : "Pin to top"}
                         aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title} to top`}
@@ -486,14 +459,11 @@ export default function KeepClient() {
           <p>{filtered ? "Try a different search or filter." : "Save a note, link, or file to find it here later."}</p>
           {filtered ? (
             <button type="button" className="keep-secondary-btn" onClick={() => {
-              setSearchInput(""); setSearch(""); setType("all"); setPage(1);
+              setSearchInput(""); setSearch(""); setPage(1);
             }}>Clear filters</button>
           ) : (
             <div className="keep-quick-add">
-              {KEEP_TYPES.map((kind) => (
-                <KeepButton key={kind} icon={kinds[kind].icon} className={`keep-quick-tile keep-quick-${kind}`}
-                  onClick={() => openEditor(null, kind)}>{kinds[kind].action}</KeepButton>
-              ))}
+              <KeepButton icon={PlusIcon} className="keep-quick-tile keep-quick-text" onClick={() => openEditor()}>Create a Keep item</KeepButton>
             </div>
           )}
         </section>
@@ -538,7 +508,7 @@ export default function KeepClient() {
               </div>
             )}
             {modal === "editor" && (
-              <KeepEditor activeItem={activeItem} kind={newKind} formRef={formRef} busy={Boolean(pending)}
+              <KeepEditor activeItem={activeItem} formRef={formRef} busy={Boolean(pending)}
                 dialogError={dialogError} setDialogError={setDialogError} onSave={save} uploadProgress={uploadProgress}
               />
             )}

@@ -5,8 +5,9 @@ export function initialDraft({ item, kind }) {
   return {
     past: [], future: [],
     present: {
-      type: item?.type || kind, title: item?.title || "", content: item?.content || "",
-      url: item?.url || "", file: null,
+      type: "item", title: item?.title || "", content: item?.content || "",
+      links: (item?.links || (item?.url ? [item.url] : [])).map((link) => typeof link === "string" ? link : link.url),
+      files: (item?.files || (item?.file ? [item.file] : [])).map((file) => ({ ...file, existing: true })),
     },
   };
 }
