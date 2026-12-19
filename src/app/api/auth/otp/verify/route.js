@@ -52,7 +52,7 @@ export async function POST(req) {
     if (!user.role) user.role = "user";
     if (!user.plan) user.plan = "basic";
     await user.save();
-    const session = await createLoginSession(user._id, req, body);
+    const session = await createLoginSession(user._id, req, { ...body, __serverActivityType: "login" });
 
     const response = NextResponse.json(loginResponseBody(session, {
       message: "Logged in successfully",

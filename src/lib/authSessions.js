@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import UserLoginInfo from "@/models/UserLoginInfo";
 import User from "@/models/User";
 import redis from "@/lib/redis";
+import { recordUserActivity } from "@/lib/activity/record.mjs";
 
 const SECRET_KEY = process.env.SECRET_KEY;
 const ACCESS_SECONDS = 15 * 60;
@@ -135,6 +136,21 @@ export async function createLoginSession(userId, req, metadata = {}) {
   });
   try { await updateUserLoginMetrics(userId, now); }
   catch (error) { console.warn("Could not update login metrics:", error.message); }
+  try {
+    const activityUser = await User.findById(userId).select("name usn role profileimg").lean();
+    if (activityUser) {
+      const activityType = metadata.__serverActivityType === "signup" ? "signup" : "login";
+      const pageName = activityType === "signup" ? "Account sign up" : "Account login";
+      await recordUserActivity(activityUser, {
+        activityType,
+        resourceType: "Account",
+        pageName,
+        pagePath: activityType === "signup" ? "/signup" : "/login",
+      });
+    }
+  } catch (error) {
+    console.warn("Could not record account activity:", error.message);
+  }
   return { token: accessToken, refreshToken, sessionId: session.sessionId, deviceId: session.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: session.expiresAt };
 }
 

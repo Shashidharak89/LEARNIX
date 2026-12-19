@@ -100,7 +100,7 @@ export async function POST(req) {
             // it's fine, we log them into their linked email account.
 
             await user.save();
-            const session = await createLoginSession(user._id, req, { ...body, clientType: "native" });
+            const session = await createLoginSession(user._id, req, { ...body, clientType: "native", __serverActivityType: "login" });
 
             const response = NextResponse.json(loginResponseBody(session,
                 {
@@ -155,7 +155,7 @@ export async function POST(req) {
         });
 
         await user.save();
-        const session = await createLoginSession(user._id, req, { ...body, clientType: "native" });
+        const session = await createLoginSession(user._id, req, { ...body, clientType: "native", __serverActivityType: "signup" });
 
         const response = NextResponse.json(loginResponseBody(session,
             {

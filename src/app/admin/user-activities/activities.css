@@ -34,24 +34,67 @@
 .activities section {
   padding: 1rem;
 }
-.activity-scroll {
-  overflow-x: auto;
-  margin-bottom: 1rem;
-}
-.activities table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-.activities td,
-.activities th {
-  padding: 0.6rem;
-  border-bottom: 1px solid #8995a455;
-}
 .activities img {
   border-radius: 50%;
   vertical-align: middle;
-  margin-right: 0.4rem;
+}
+.activity-cards {
+  display: grid;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+.activity-card {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.2fr) minmax(150px, 1fr) auto auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+.activity-user {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0;
+  border: 0 !important;
+  text-align: left;
+  cursor: pointer;
+}
+.activity-user img,
+.activity-avatar-fallback {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #eff6ff;
+}
+.activity-avatar-fallback { display: grid; place-items: center; color: #2563eb; font-weight: 700; }
+.activity-user-copy { display: grid; min-width: 0; gap: 3px; }
+.activity-user-copy strong,
+.activity-user-copy small,
+.activity-card-details strong,
+.activity-card-details small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-user-copy strong { color: #0f172a; font-size: 0.88rem; }
+.activity-user-copy small,
+.activity-card-details small { color: #64748b; font-size: 0.75rem; }
+.activity-card-details { display: grid; min-width: 0; gap: 3px; }
+.activity-card-details strong { color: #1e293b; font-size: 0.84rem; }
+.activity-type { width: fit-content; color: #1d4ed8; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; }
+.activity-type-login { color: #047857; }
+.activity-type-signup { color: #7c3aed; }
+.activity-card time { color: #64748b; font-size: 0.75rem; white-space: nowrap; }
+.activity-open-link { color: #2563eb; font-size: 0.78rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.activity-open-link:hover { text-decoration: underline; }
+.activity-open-link.is-muted { color: #94a3b8; }
+@media (max-width: 760px) {
+  .activity-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .activity-card-details { grid-column: 1 / -1; grid-row: 2; padding-left: 52px; }
+  .activity-card time { grid-column: 1; grid-row: 3; padding-left: 52px; }
+  .activity-open-link { grid-column: 2; grid-row: 3; }
 }
 :is(.dark, [data-theme="dark"]) .activities {
   color: #edf2fa;
@@ -64,6 +107,8 @@
   color: #edf2fa;
   border-color: #384657;
 }
+.activities .activity-card { background: #121a27; border-color: #384657; }
+.activities :is(.activity-user-copy strong, .activity-card-details strong) { color: #edf2fa; }
 .activities header {
   flex-wrap: wrap;
 }

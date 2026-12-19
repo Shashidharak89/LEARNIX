@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
+import { recordUserActivity } from "@/lib/activity/record.mjs";
 
 const DEFAULT_PROFILE_IMG =
   "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp";
@@ -30,6 +31,7 @@ export async function POST(req) {
       if (!user.role) user.role = "user";
       if (!user.plan) user.plan = "basic";
       await user.save();
+      await recordUserActivity(user, { activityType: "signup", resourceType: "Account", pageName: "Account sign up", pagePath: "/signup" }).catch(() => {});
 
       return NextResponse.json({ message: "Account created", user: { name: user.name, usn: user.usn, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0 } });
     }
@@ -45,6 +47,7 @@ export async function POST(req) {
       plan: "basic",
     });
     await newUser.save();
+    await recordUserActivity(newUser, { activityType: "signup", resourceType: "Account", pageName: "Account sign up", pagePath: "/signup" }).catch(() => {});
 
     return NextResponse.json({ message: "Account created", user: { name: newUser.name, usn: newUser.usn, profileimg: newUser.profileimg, role: newUser.role, plan: newUser.plan, balance: newUser.balance || 0 } });
   } catch (error) {

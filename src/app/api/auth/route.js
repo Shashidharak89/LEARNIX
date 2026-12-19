@@ -8,8 +8,8 @@ import { attachRefreshCookie, createLoginSession, isNativeAuthRequest, loginResp
 const DEFAULT_PROFILE_IMG =
   "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp";
 
-const respondWithSession = async (req, user, fields, status = 200, body = {}, requestBody = {}) => {
-  const session = await createLoginSession(user._id, req, requestBody);
+const respondWithSession = async (req, user, fields, status = 200, body = {}, requestBody = {}, activityType = "login") => {
+  const session = await createLoginSession(user._id, req, { ...requestBody, __serverActivityType: activityType });
   const response = NextResponse.json(loginResponseBody(session, { ...body, ...fields }, isNativeAuthRequest(req, requestBody)), { status });
   return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
 };
@@ -49,7 +49,7 @@ export async function POST(req) {
         if (!user.plan) user.plan = "basic";
 
         await user.save();
-        return await respondWithSession(req, user, { user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt } }, 200, { message: "Password set successfully. You are now logged in." }, body);
+        return await respondWithSession(req, user, { user: { _id: user._id, name: user.name, usn: user.usn, email: user.email, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0, createdAt: user.createdAt } }, 200, { message: "Password set successfully. You are now logged in." }, body, "signup");
       } else {
         // Login with existing password
         const isMatch = await bcrypt.compare(password, user.password);
@@ -81,7 +81,7 @@ export async function POST(req) {
       });
 
       await newUser.save();
-      return await respondWithSession(req, newUser, { user: { _id: newUser._id, name: newUser.name, usn: newUser.usn, email: newUser.email, profileimg: newUser.profileimg, role: newUser.role, plan: newUser.plan, balance: newUser.balance || 0, createdAt: newUser.createdAt } }, 201, { message: "Account created" }, body);
+      return await respondWithSession(req, newUser, { user: { _id: newUser._id, name: newUser.name, usn: newUser.usn, email: newUser.email, profileimg: newUser.profileimg, role: newUser.role, plan: newUser.plan, balance: newUser.balance || 0, createdAt: newUser.createdAt } }, 201, { message: "Account created" }, body, "signup");
     }
   } catch (error) {
     console.error(error);

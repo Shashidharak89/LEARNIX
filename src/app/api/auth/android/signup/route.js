@@ -93,7 +93,7 @@ export async function POST(req) {
             if (requestId) sendEvent(requestId, { step: 2, message: "Existing account found" });
 
             await existingUser.save();
-            const session = await createLoginSession(existingUser._id, req, { clientType: "native" });
+            const session = await createLoginSession(existingUser._id, req, { clientType: "native", __serverActivityType: "login" });
 
             if (requestId) sendEvent(requestId, { step: 3, message: "JWT generated" });
             if (requestId) sendEvent(requestId, { step: 4, message: "Login completed" });
@@ -187,7 +187,7 @@ export async function POST(req) {
         if (requestId) sendEvent(requestId, { step: 6, message: "JWT generated" });
 
         // 7. Generate JWT
-        const session = await createLoginSession(newUser._id, req, { clientType: "native" });
+        const session = await createLoginSession(newUser._id, req, { clientType: "native", __serverActivityType: "signup" });
 
         if (requestId) sendEvent(requestId, { step: 7, message: "Registration completed" });
         if (requestId) closeConnection(requestId);

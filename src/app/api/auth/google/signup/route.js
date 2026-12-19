@@ -63,7 +63,7 @@ export async function POST(req) {
         });
 
         await newUser.save();
-        const session = await createLoginSession(newUser._id, req, body);
+    const session = await createLoginSession(newUser._id, req, { ...body, __serverActivityType: "signup" });
 
         // 6. Return success
         const response = successResponse(loginResponseBody(session, {

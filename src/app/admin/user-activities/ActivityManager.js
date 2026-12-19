@@ -6,8 +6,7 @@ import "../page-visits/PageVisitsManager.css";
 import "./activities.css";
 
 function Avatar({ row }) {
-  return (
-    /^https:\/\//i.test(row?.profileImage || "") && (
+  return /^https:\/\//i.test(row?.profileImage || "") ? (
       <img
         width="32"
         height="32"
@@ -15,8 +14,7 @@ function Avatar({ row }) {
         src={row.profileImage}
         referrerPolicy="no-referrer"
       />
-    )
-  );
+  ) : <span className="activity-avatar-fallback">{String(row?.userName || "U").slice(0, 1).toUpperCase()}</span>;
 }
 const choices = {
   resourceType: [
@@ -26,9 +24,10 @@ const choices = {
     "Updates",
     "Resources",
     "Administration",
+    "Account",
   ],
   userRole: ["user", "admin"],
-  activityType: ["visit", "open"],
+  activityType: ["visit", "open", "login", "signup"],
 };
 const labels = {
   resourceType: "Resource type",
@@ -168,45 +167,31 @@ export default function ActivityManager() {
       {error && <p role="alert">{error}</p>}
       <section className="pvm-table-card">
         <div className="activity-scroll">
-          <table>
-            <thead>
-              <tr>
-                {[
-                  "User",
-                  "User ID",
-                  "Role",
-                  "Activity",
-                  "Resource",
-                  "Type",
-                  "Resource ID",
-                  "Local time",
-                ].map((v) => (
-                  <th key={v}>{v}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {page?.items.map((row) => (
-                <tr key={row.activityId}>
-                  <td>
+          <div className="activity-cards">
+            {page?.items.map((row) => {
+              const resourceHref = typeof row.pagePath === "string" && row.pagePath.startsWith("/") && !row.pagePath.startsWith("//")
+                ? row.pagePath
+                : null;
+              return (
+                <article className="activity-card" key={row.activityId}>
+                  <button className="activity-user" type="button" onClick={() => selectUser(row.userId)}>
                     <Avatar row={row} />
-                    <button onClick={() => selectUser(row.userId)}>
-                      {row.userName || "View profile"}
-                    </button>
-                  </td>
-                  <td>{row.userId}</td>
-                  <td>{row.userRole}</td>
-                  <td>
-                    {row.activityType} · {row.pageName}
-                  </td>
-                  <td>{row.resourceTitle || "—"}</td>
-                  <td>{row.resourceType}</td>
-                  <td>{row.resourceId || "—"}</td>
-                  <td>{new Date(row.timestamp).toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    <span className="activity-user-copy">
+                      <strong>{row.userName || "Learnix user"}</strong>
+                      <small>{row.userUsn || row.userId} · {row.userRole}</small>
+                    </span>
+                  </button>
+                  <div className="activity-card-details">
+                    <span className={`activity-type activity-type-${row.activityType}`}>{row.activityType}</span>
+                    <strong>{row.pageName || row.resourceType}</strong>
+                    <small>{row.resourceTitle || row.resourceType}</small>
+                  </div>
+                  <time dateTime={row.timestamp}>{new Date(row.timestamp).toLocaleString()}</time>
+                  {resourceHref && row.resourceType !== "Account" ? <Link className="activity-open-link" href={resourceHref}>Open activity</Link> : <span className="activity-open-link is-muted">{row.resourceType === "Account" ? "Account event" : "Page visit"}</span>}
+                </article>
+              );
+            })}
+          </div>
         </div>
         {!error && !page && <p>Loading activities…</p>}
         {page && !page.items.length && (
