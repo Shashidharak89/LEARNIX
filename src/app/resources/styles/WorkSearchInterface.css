@@ -126,25 +126,26 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 700;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(29, 78, 216, 0.5);
+  border-radius: 9999px;
+  font-size: 0.88rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
   cursor: pointer;
   text-decoration: none;
-  transition: all 220ms ease;
-  border: none;
-  background: #0b74ff;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
   color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(11, 116, 255, 0.25);
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.34), 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .res-upload-btn:hover {
-  background: #0256c9;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 28px rgba(11, 116, 255, 0.35);
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  transform: translateY(-1.5px) scale(1.02);
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.42), 0 2px 6px rgba(0, 0, 0, 0.1);
   color: #ffffff !important;
 }
 
@@ -286,9 +287,9 @@
     font-size: 1.4rem;
   }
   .res-upload-btn {
-    height: 36px;
-    padding: 0 14px;
-    font-size: 0.78rem;
+    height: 44px;
+    padding: 0 20px;
+    font-size: 0.88rem;
   }
 }
 
@@ -300,8 +301,9 @@
   .res-leaderboard-btn,
   .res-upload-btn {
     padding: 0;
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
     border-radius: 50%;
   }
   .res-search-form {

@@ -178,15 +178,22 @@
 }
 
 .upd-action-btn-primary {
-  background: var(--upd-blue);
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(29, 78, 216, 0.5);
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
   color: #fff;
-  box-shadow: 0 4px 14px rgba(11, 116, 255, 0.25);
+  font-size: 0.88rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.34), 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .upd-action-btn-primary:hover {
-  background: var(--upd-blue-dark);
-  transform: translateY(-1px);
-  box-shadow: var(--upd-shadow-blue);
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  transform: translateY(-1.5px) scale(1.02);
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.42), 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
 .upd-action-btn-primary:active {
