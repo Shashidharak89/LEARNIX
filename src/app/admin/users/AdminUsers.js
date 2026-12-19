@@ -18,7 +18,6 @@ import {
   ArrowRightIcon,
   ChevronDownIcon,
   ExternalLinkIcon,
-  ActivityIcon,
 } from "@animateicons/react/lucide";
 import { FiLoader } from "react-icons/fi";
 import "../styles/AdminDashboard.css";
@@ -476,16 +475,6 @@ export default function AdminUsers() {
             <div className="au-widget-content">
               <div className="au-widget-value">{total}</div>
               <div className="au-widget-label">Total Users</div>
-            </div>
-          </div>
-
-          <div className="au-summary-widget au-widget-amber">
-            <div className="au-widget-icon">
-              <ActivityIcon size={20} />
-            </div>
-            <div className="au-widget-content">
-              <div className="au-widget-value">{users.length}</div>
-              <div className="au-widget-label">Loaded Users</div>
             </div>
           </div>
 
