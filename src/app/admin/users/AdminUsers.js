@@ -12,12 +12,10 @@ import {
   ShieldCheckIcon,
   ShieldUserIcon,
   CalendarIcon,
-  Trash2Icon,
   SearchIcon,
   XIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
-  ChevronDownIcon,
   ExternalLinkIcon,
   ActivityIcon,
 } from "@animateicons/react/lucide";
@@ -104,7 +102,7 @@ export default function AdminUsers() {
   const [token, setToken]             = useState("");
   const [myUsn, setMyUsn]             = useState("");
   const [isLoaded, setIsLoaded]       = useState(false);
-  const [sortMode, setSortMode]       = useState("activity"); // Latest active by default
+  const [sortMode, setSortMode]       = useState("activity"); // Latest activity by default
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -164,7 +162,7 @@ export default function AdminUsers() {
 
     if (typeof window !== "undefined") {
       const params = new window.URLSearchParams(window.location.search);
-      // Default to "activity" (latest active) if not explicitly set
+      // Accept only the two supported sort modes.
       const qSort = params.get("sort") === "createdAt" ? "createdAt" : "activity";
       const qSearch = (params.get("search") || "").trim();
       setSortMode(qSort);
@@ -413,7 +411,7 @@ export default function AdminUsers() {
                 </p>
               </div>
 
-              {/* Controls bar (Search, Filter, Quick Link) */}
+              {/* Search and the two user sort options */}
               <div className="au-controls-row">
                 <div className="au-search-bar">
                   <span className="au-search-icon">
@@ -438,26 +436,25 @@ export default function AdminUsers() {
                   )}
                 </div>
 
-                <div className="au-filter-row">
-                  <label htmlFor="au-sort-select" className="au-filter-label">Sort by</label>
-                  <div className="au-select-wrapper">
-                    <select
-                      id="au-sort-select"
-                      className="au-filter-select"
-                      value={sortMode}
-                      onChange={(event) => handleSortChange(event.target.value)}
-                    >
-                      <option value="activity">Latest active</option>
-                      <option value="createdAt">Newest joined</option>
-                    </select>
-                    <ChevronDownIcon size={14} className="au-select-arrow" />
-                  </div>
+                <div className="au-sort-options" role="group" aria-label="Sort users">
+                  <span className="au-filter-label">Sort by</span>
+                  <button
+                    type="button"
+                    className={`au-sort-button ${sortMode === "activity" ? "is-active" : ""}`}
+                    onClick={() => handleSortChange("activity")}
+                    aria-pressed={sortMode === "activity"}
+                  >
+                    Latest
+                  </button>
+                  <button
+                    type="button"
+                    className={`au-sort-button ${sortMode === "createdAt" ? "is-active" : ""}`}
+                    onClick={() => handleSortChange("createdAt")}
+                    aria-pressed={sortMode === "createdAt"}
+                  >
+                    New
+                  </button>
                 </div>
-
-                <Link href="/admin/users/deleted" className="au-deleted-users-link">
-                  <Trash2Icon size={15} />
-                  <span>View Deleted Users</span>
-                </Link>
               </div>
             </div>
 

@@ -146,11 +146,12 @@
   color: #0f172a;
 }
 
-/* ── Sort Dropdown ── */
-.au-filter-row {
+/* ── Two-button sort control ── */
+.au-sort-options {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex: 0 0 auto;
 }
 
 .au-filter-label {
@@ -159,60 +160,29 @@
   color: #475569;
 }
 
-.au-select-wrapper {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.au-filter-select {
-  appearance: none;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+.au-sort-button {
+  border: 1px solid rgba(0, 0, 0, 0.09);
   background: #f8fafc;
-  color: #1e293b;
+  color: #475569;
   border-radius: 9999px;
-  padding: 8px 32px 8px 14px;
+  padding: 8px 15px;
   font-size: 0.82rem;
   font-weight: 600;
-  outline: none;
   cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s, color 0.2s;
 }
 
-.au-filter-select:focus {
-  border-color: #0b74ff;
-  background: #ffffff;
+.au-sort-button:hover,
+.au-sort-button:focus-visible {
+  border-color: rgba(11, 116, 255, 0.45);
   box-shadow: 0 0 0 3px rgba(11, 116, 255, 0.12);
+  outline: none;
 }
 
-.au-select-arrow {
-  position: absolute;
-  right: 12px;
-  pointer-events: none;
-  color: #64748b;
-}
-
-/* ── Deleted Users Button Link ── */
-.au-deleted-users-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid rgba(220, 38, 38, 0.2);
-  border-radius: 9999px;
-  padding: 7px 14px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.au-deleted-users-link:hover {
-  background: #fee2e2;
-  border-color: rgba(220, 38, 38, 0.35);
-  transform: translateY(-1px);
+.au-sort-button.is-active {
+  border-color: #0b74ff;
+  background: #0b74ff;
+  color: #fff;
 }
 
 /* ── Error Banner ── */
@@ -865,20 +835,8 @@
     min-width: 0;
   }
 
-  .au-filter-row {
-    justify-content: space-between;
-  }
-
-  .au-select-wrapper {
-    flex: 1;
-  }
-
-  .au-filter-select {
-    width: 100%;
-  }
-
-  .au-deleted-users-link {
-    justify-content: center;
-    width: 100%;
+  .au-sort-options {
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
 }
