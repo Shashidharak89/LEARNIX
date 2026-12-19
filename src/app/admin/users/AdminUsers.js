@@ -196,7 +196,7 @@ export default function AdminUsers() {
     setMyRole(r); setToken(t); setMyUsn(u);
     const today = new Date();
     const start = new Date(today);
-    start.setDate(start.getDate() - 90);
+    start.setDate(start.getDate() - 30);
     setJoinedStartDate(toDateInputValue(start));
     setJoinedEndDate(toDateInputValue(today));
     setTimeout(() => setIsLoaded(true), 80);
@@ -518,13 +518,21 @@ export default function AdminUsers() {
 
           <div className="au-summary-widget au-widget-blue au-joined-widget">
             <div className="au-widget-icon"><CalendarIcon size={20} /></div>
-            <div className="au-widget-content au-joined-content">
-              <div className="au-widget-value">{joinedLast30Days}</div>
-              <div className="au-widget-label">Joined</div>
-              <div className="au-joined-range-label">{formatJoinedRange(joinedStartDate, joinedEndDate)}</div>
+            <div className="au-joined-layout">
+              <div className="au-widget-content au-joined-content">
+                <div className="au-widget-value">{joinedLast30Days}</div>
+                <div className="au-widget-label">Joined</div>
+                <div className="au-joined-range-label">{formatJoinedRange(joinedStartDate, joinedEndDate)}</div>
+              </div>
               <div className="au-joined-date-controls">
-                <label>Start <input type="date" value={joinedStartDate} max={joinedEndDate || undefined} onChange={(event) => setJoinedStartDate(event.target.value)} /></label>
-                <label>End <input type="date" value={joinedEndDate} min={joinedStartDate || undefined} max={toDateInputValue(new Date())} onChange={(event) => setJoinedEndDate(event.target.value)} /></label>
+                <label className="au-date-icon-button" title="Change start date" aria-label="Change start date">
+                  <CalendarIcon size={14} /><span>Start</span>
+                  <input type="date" value={joinedStartDate} max={joinedEndDate || undefined} onChange={(event) => setJoinedStartDate(event.target.value)} />
+                </label>
+                <label className="au-date-icon-button" title="Change end date" aria-label="Change end date">
+                  <CalendarIcon size={14} /><span>End</span>
+                  <input type="date" value={joinedEndDate} min={joinedStartDate || undefined} max={toDateInputValue(new Date())} onChange={(event) => setJoinedEndDate(event.target.value)} />
+                </label>
               </div>
             </div>
           </div>
