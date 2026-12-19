@@ -39,9 +39,9 @@ export function reportQuery(params) {
   };
 }
 
-export async function reportPage(client, query, cursor) {
+export async function reportPage(client, query, cursor, limit = 50) {
   const { Items, LastEvaluatedKey } = await client.send(
-    new QueryCommand({ ...query, Limit: 50, ExclusiveStartKey: cursor }),
+    new QueryCommand({ ...query, Limit: limit, ExclusiveStartKey: cursor }),
   );
   return {
     items: Items,
