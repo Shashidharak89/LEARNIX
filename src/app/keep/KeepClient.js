@@ -6,7 +6,7 @@ import Image from "next/image";
 import {
   CheckIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, ExternalLinkIcon,
   EyeIcon, FileIcon, FolderLockIcon, FolderIcon,
-  LockIcon, PencilIcon, PinIcon, PinOffIcon, PlusIcon, SearchIcon,
+  ArrowLeftIcon, LockIcon, PencilIcon, PinIcon, PinOffIcon, PlusIcon, SearchIcon,
   Trash2Icon, XIcon,
 } from "@animateicons/react/lucide";
 import { authFetch } from "@/lib/clientAuth";
@@ -65,6 +65,8 @@ function ItemContent({ item, full, onDownload, onPreview, busy }) {
 
 export default function KeepClient() {
   const searchRef = useRef(null);
+  const searchButtonRef = useRef(null);
+  const backIconRef = useRef(null);
   const dialogRef = useRef(null);
   const formRef = useRef(null);
   const busyRef = useRef(false);
@@ -368,36 +370,43 @@ export default function KeepClient() {
     <main className="keep-shell">
       {toast && <div className="keep-toast" role="status"><CheckIcon size={17} aria-hidden="true" />{toast}</div>}
       <header className="keep-heading">
-        <div>
-          <Link href="/workspace" className="keep-workspace-link">My Workspace</Link>
-          <h1><span className="keep-brand-icon"><FolderLockIcon size={28} aria-hidden="true" /></span>Keep</h1>
-          <p className="keep-lede">Your private notes, links, and files.</p>
+        <div className="keep-intro-header">
+          <h1><FolderLockIcon size={24} className="keep-title-icon" aria-hidden="true" />Keep</h1>
+          <div className="keep-heading-actions">
+            <KeepButton icon={PlusIcon} className="keep-action-btn keep-action-btn-primary" onClick={() => openEditor()} aria-keyshortcuts="N" aria-label="New item">
+              <span className="keep-action-text">New item</span>
+            </KeepButton>
+            <Link href="/admin" className="keep-action-btn keep-action-btn-back"
+              aria-label="Back to Admin Dashboard" title="Back to Admin Dashboard"
+              onMouseEnter={() => backIconRef.current?.startAnimation?.()}
+              onMouseLeave={() => backIconRef.current?.stopAnimation?.()}>
+              <ArrowLeftIcon ref={backIconRef} size={16} aria-hidden="true" />
+              <span className="keep-action-text">Back to Admin Dashboard</span>
+            </Link>
+          </div>
         </div>
-        <div className="keep-heading-actions">
-          <KeepButton icon={PlusIcon} className="keep-primary-btn" onClick={() => openEditor()} aria-keyshortcuts="N">
-            New item
-          </KeepButton>
-        </div>
-      </header>
-
-      <section className="keep-toolbar" aria-label="Search and filter Keep">
-        <form className="keep-search" role="search" onSubmit={(event) => {
+        <form className="keep-search-form" role="search" onSubmit={(event) => {
           event.preventDefault();
           setPage(1);
           setSearch(searchInput.trim());
         }}>
-          <SearchIcon size={17} aria-hidden="true" />
-          <input ref={searchRef} type="search" value={searchInput} maxLength={200}
-            onChange={(event) => setSearchInput(event.target.value)} placeholder="Search your Keep"
-            aria-label="Search your Keep" aria-keyshortcuts="/" />
-          {searchInput && <KeepButton icon={XIcon} onClick={() => {
-            setSearchInput("");
-            setSearch("");
-            setPage(1);
-            searchRef.current?.focus();
-          }} aria-label="Clear search" />}
+          <div className="keep-search-wrap">
+            <SearchIcon className="keep-search-icon" size={16} aria-hidden="true" />
+            <input ref={searchRef} type="text" value={searchInput} maxLength={200}
+              onChange={(event) => setSearchInput(event.target.value)} placeholder="Search your Keep..."
+              aria-label="Search your Keep" aria-keyshortcuts="/" />
+            {searchInput && <button type="button" className="keep-search-clear" onClick={() => {
+              setSearchInput(""); setSearch(""); setPage(1); searchRef.current?.focus();
+            }} aria-label="Clear search"><XIcon size={14} /></button>}
+          </div>
+          <button type="submit" className="keep-search-submit" disabled={!searchInput.trim()}
+            onMouseEnter={() => searchButtonRef.current?.startAnimation?.()}
+            onMouseLeave={() => searchButtonRef.current?.stopAnimation?.()}>
+            <SearchIcon ref={searchButtonRef} className="keep-search-submit-icon" size={16} aria-hidden="true" />
+            <span className="keep-search-submit-text">Search</span>
+          </button>
         </form>
-      </section>
+      </header>
 
       <div className="keep-library-heading">
         <h2>{search ? "Search results" : "Your collection"}</h2>
@@ -419,7 +428,6 @@ export default function KeepClient() {
               return (
                 <article className="keep-card" key={item.itemId}>
                   <div className="keep-card-top">
-                    <span className="keep-kind"><FolderIcon size={14} aria-hidden="true" />Keep item</span>
                     <div className="keep-card-actions">
                       <KeepButton icon={item.pinned ? PinOffIcon : PinIcon} title={item.pinned ? "Unpin" : "Pin to top"}
                         aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title} to top`}
