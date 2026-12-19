@@ -139,7 +139,7 @@ export default function AdminUsers() {
   const [joinedStartDate, setJoinedStartDate] = useState("");
   const [joinedEndDate, setJoinedEndDate] = useState("");
   const [page, setPage]               = useState(1);
-  const [totalPages, setTotalPages]   = useState(1);
+  const [hasMore, setHasMore]         = useState(false);
   const [loading, setLoading]         = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError]             = useState("");
@@ -157,11 +157,11 @@ export default function AdminUsers() {
   const joinedEndInputRef = useRef(null);
   const sentinelRef  = useRef(null);
   const pageRef      = useRef(page);
-  const totalPagesRef = useRef(totalPages);
   const loadingMoreRef = useRef(false);
+  const nextCursorRef = useRef(null);
+  const hasMoreRef = useRef(false);
 
   pageRef.current = page;
-  totalPagesRef.current = totalPages;
 
   const syncUrlState = useCallback((nextPage, nextSort, nextSearch) => {
     if (typeof window === "undefined") return;
@@ -216,6 +216,9 @@ export default function AdminUsers() {
     if (!token) return;
     setLoading(true);
     setLoadingMore(false);
+    loadingMoreRef.current = false;
+    nextCursorRef.current = null;
+    hasMoreRef.current = false;
     setError("");
 
     try {
@@ -231,12 +234,14 @@ export default function AdminUsers() {
 
       setUsers(data.users || []);
       setTotal(data.total || 0);
+      nextCursorRef.current = data.nextCursor || null;
+      hasMoreRef.current = Boolean(data.hasMore);
+      setHasMore(Boolean(data.hasMore));
       if (typeof data.activeUsers24h === "number") {
         setActiveUsers24h(data.activeUsers24h);
       }
       if (typeof data.joinedLast30Days === "number") setJoinedLast30Days(data.joinedLast30Days);
       setPage(1);
-      setTotalPages(data.totalPages || 1);
       syncUrlState(1, sortVal, searchVal);
     } catch (err) {
       setError(err.message || "Network error. Please try again.");
@@ -256,20 +261,20 @@ export default function AdminUsers() {
 
   // ── load only the NEXT page and append (never fetch from page 1 again) ──
   const loadNextPage = useCallback(async () => {
-    if (loading || loadingMoreRef.current || !token) return;
+    if (loading || loadingMoreRef.current || !token || !hasMoreRef.current || !nextCursorRef.current) return;
     const curPage = pageRef.current;
-    const maxPages = totalPagesRef.current;
-    if (curPage >= maxPages) return;
-
     loadingMoreRef.current = true;
     setLoadingMore(true);
     setError("");
 
     try {
       const nextPage = curPage + 1;
-      const q = encodeURIComponent(searchQuery || "");
-      const joinedRange = `&joinedStart=${joinedStartDate}&joinedEnd=${joinedEndDate}`;
-      const res = await fetch(`/api/admin/users?page=${nextPage}&limit=${PAGE_LIMIT}&sort=${sortMode}&search=${q}${joinedRange}`, {
+      const params = new URLSearchParams({
+        page: String(nextPage), limit: String(PAGE_LIMIT), sort: sortMode,
+        search: searchQuery || "", cursor: nextCursorRef.current,
+        joinedStart: joinedStartDate, joinedEnd: joinedEndDate,
+      });
+      const res = await fetch(`/api/admin/users?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -278,13 +283,15 @@ export default function AdminUsers() {
       }
 
       setUsers(prev => [...prev, ...(data.users || [])]);
-      setTotal(data.total || 0);
+      if (typeof data.total === "number") setTotal(data.total);
+      nextCursorRef.current = data.nextCursor || null;
+      hasMoreRef.current = Boolean(data.hasMore);
+      setHasMore(Boolean(data.hasMore));
       if (typeof data.activeUsers24h === "number") {
         setActiveUsers24h(data.activeUsers24h);
       }
       if (typeof data.joinedLast30Days === "number") setJoinedLast30Days(data.joinedLast30Days);
       setPage(data.page || nextPage);
-      setTotalPages(data.totalPages || maxPages);
       syncUrlState(data.page || nextPage, sortMode, searchQuery);
     } catch (err) {
       setError(err.message || "Network error while loading more users.");
@@ -337,7 +344,7 @@ export default function AdminUsers() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && !loading && !loadingMoreRef.current && pageRef.current < totalPagesRef.current) {
+        if (entries[0].isIntersecting && !loading && !loadingMoreRef.current && hasMoreRef.current && nextCursorRef.current) {
           loadNextPage();
         }
       },
@@ -686,7 +693,7 @@ export default function AdminUsers() {
             <div ref={sentinelRef} className="au-sentinel" style={{ height: "1px" }} />
 
             {/* View More Button */}
-            {page < totalPages && (
+            {hasMore && (
               <div className="au-view-more-wrap">
                 <button className="au-view-more-btn" onClick={loadNextPage} disabled={loadingMore}>
                   {loadingMore ? (
@@ -698,7 +705,7 @@ export default function AdminUsers() {
               </div>
             )}
 
-            {users.length > 0 && page >= totalPages && (
+            {users.length > 0 && !hasMore && (
               <p className="au-all-loaded">All {total} users loaded</p>
             )}
 

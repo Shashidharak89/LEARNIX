@@ -20,4 +20,8 @@ const UserSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+// Stable, index-backed keyset ordering for the admin user directory.
+UserSchema.index({ createdAt: -1, _id: -1 });
+UserSchema.index({ lastLoginAt: -1, createdAt: -1, _id: -1 });
+
 export default mongoose.models.User || mongoose.model("User", UserSchema);
