@@ -73,15 +73,22 @@ export default function ActivityManager() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [activities, setActivities] = useState([]);
+  const [batchStart, setBatchStart] = useState(0);
   const [cursor, setCursor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [retryVersion, setRetryVersion] = useState(0);
   const searchRef = useRef(search);
+  const activitiesRef = useRef(activities);
+  const cursorRef = useRef(cursor);
+  const loadingMoreRef = useRef(false);
+  const requestSequenceRef = useRef(0);
   const headingIconRef = useRef(null);
   const searchIconRef = useRef(null);
   searchRef.current = search;
+  activitiesRef.current = activities;
+  cursorRef.current = cursor;
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(searchInput.trim()), 300);
@@ -90,47 +97,64 @@ export default function ActivityManager() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const requestSequence = ++requestSequenceRef.current;
     const params = new URLSearchParams({ limit: "20" });
     if (search) params.set("search", search);
 
     setActivities([]);
+    setBatchStart(0);
+    activitiesRef.current = [];
     setCursor(null);
+    cursorRef.current = null;
     setLoadingMore(false);
+    loadingMoreRef.current = false;
     setLoading(true);
     setError("");
     load(params, controller.signal)
       .then((result) => {
+        if (requestSequence !== requestSequenceRef.current) return;
         setActivities(result.items || []);
+        activitiesRef.current = result.items || [];
         setCursor(result.cursor || null);
+        cursorRef.current = result.cursor || null;
       })
       .catch((err) => {
-        if (!controller.signal.aborted) setError(err.message);
+        if (!controller.signal.aborted && requestSequence === requestSequenceRef.current) setError(err.message);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && requestSequence === requestSequenceRef.current) setLoading(false);
       });
     return () => controller.abort();
   }, [search, retryVersion]);
 
   async function viewMore() {
-    if (loadingMore) return;
-    if (!cursor) {
-      if (error && activities.length === 0) setRetryVersion((value) => value + 1);
+    if (loadingMoreRef.current || loading) return;
+    const currentCursor = cursorRef.current;
+    if (!currentCursor) {
+      if (error && activitiesRef.current.length === 0) setRetryVersion((value) => value + 1);
       return;
     }
-    const params = new URLSearchParams({ limit: "20", cursor });
+    const params = new URLSearchParams({ limit: "20", cursor: currentCursor });
     if (search) params.set("search", search);
     const requestSearch = search;
+    const requestSequence = requestSequenceRef.current;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
     setError("");
     try {
       const result = await load(params);
-      if (searchRef.current !== requestSearch) return;
-      setActivities((current) => [...current, ...(result.items || [])]);
+      if (searchRef.current !== requestSearch || requestSequence !== requestSequenceRef.current) return;
+      const batchStartIndex = activitiesRef.current.length;
+      const appended = [...activitiesRef.current, ...(result.items || [])];
+      activitiesRef.current = appended;
+      setActivities(appended);
+      setBatchStart(batchStartIndex);
       setCursor(result.cursor || null);
+      cursorRef.current = result.cursor || null;
     } catch (err) {
       setError(err.message);
     } finally {
+      loadingMoreRef.current = false;
       setLoadingMore(false);
     }
   }
@@ -172,7 +196,7 @@ export default function ActivityManager() {
             ? row.pagePath
             : null;
           return (
-            <article className="activity-card" key={row.activityId} style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}>
+            <article className="activity-card" key={row.activityId} style={{ animationDelay: `${Math.min(index >= batchStart ? index - batchStart : index, 12) * 35}ms` }}>
               {adminProfileHref ? (
                 <Link className="activity-user" href={adminProfileHref} aria-label={`Open admin profile for ${row.userName || "user"}`}>
                   <Avatar row={row} />
