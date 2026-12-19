@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  CheckIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, ExternalLinkIcon,
+  CheckIcon, ChevronDownIcon, DownloadIcon, ExternalLinkIcon,
   EyeIcon, FileIcon, FolderLockIcon, FolderIcon, TriangleAlertIcon,
   LockIcon, PencilIcon, PinIcon, PinOffIcon, PlusIcon, SearchIcon,
   Trash2Icon, XIcon,
@@ -69,6 +69,7 @@ export default function KeepClient() {
   const dialogRef = useRef(null);
   const formRef = useRef(null);
   const busyRef = useRef(false);
+  const appendPageRef = useRef(false);
   const [signedIn, setSignedIn] = useState(null);
   const [entry, setEntry] = useState("");
   const [loginPath, setLoginPath] = useState("/keep");
@@ -135,6 +136,8 @@ export default function KeepClient() {
   useEffect(() => {
     if (!signedIn) return;
     const controller = new window.AbortController();
+    const appendPage = page > 1 && appendPageRef.current;
+    if (page === 1) appendPageRef.current = false;
     const params = new window.URLSearchParams({ page, size, search });
     setLoading(true);
     setLoadError("");
@@ -142,7 +145,10 @@ export default function KeepClient() {
       .then((response) => response.json())
       .then((data) => {
         if (!controller.signal.aborted) {
-          setResult(data);
+          setResult((previous) => appendPage
+            ? { ...data, items: [...previous.items, ...data.items.filter((item) => !previous.items.some((loaded) => loaded.itemId === item.itemId))] }
+            : data);
+          if (appendPage) appendPageRef.current = false;
           if (data.page !== page) setPage(data.page);
         }
       })
@@ -286,16 +292,20 @@ export default function KeepClient() {
         setSearchInput("");
         setSearch("");
         setPage(1);
+        if (!search) setResult((previous) => ({ ...previous, page: 1, items: [savedItem, ...previous.items.filter((item) => item.itemId !== savedItem.itemId)].slice(0, size), total: previous.total + 1, pages: Math.ceil((previous.total + 1) / size) }));
+      } else {
+        setResult((previous) => ({ ...previous, items: previous.items.map((item) => item.itemId === savedItem.itemId ? savedItem : item) }));
       }
-      setRevision((value) => value + 1);
       setToast(activeItem ? "Changes saved" : "Added to Keep");
     }, setDialogError).finally(() => setUploadProgress(null));
   }
 
   function togglePin(item) {
     runAction(item.itemId, async () => {
-      await request(itemPath(item.itemId), json("PATCH", { pinned: !item.pinned }));
-      setRevision((value) => value + 1);
+      const response = await request(itemPath(item.itemId), json("PATCH", { pinned: !item.pinned }));
+      const { item: updatedItem } = await response.json();
+      setResult((previous) => ({ ...previous, items: previous.items.map((entry) => entry.itemId === item.itemId ? updatedItem : entry)
+        .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt)) }));
       setToast(item.pinned ? "Unpinned" : "Pinned to top");
     }, setActionError);
   }
@@ -310,7 +320,12 @@ export default function KeepClient() {
     runAction(item.itemId, async () => {
       await request(itemPath(item.itemId), { method: "DELETE" });
       setDeleteTarget(null);
-      setRevision((value) => value + 1);
+      const nextPageCount = Math.ceil(Math.max(0, total - 1) / size);
+      setPage((current) => Math.max(1, Math.min(current, nextPageCount || 1)));
+      setResult((previous) => {
+        const total = Math.max(0, previous.total - 1);
+        return { ...previous, items: previous.items.filter((entry) => entry.itemId !== item.itemId), total, pages: Math.ceil(total / size), page: Math.max(1, Math.min(previous.page, Math.ceil(total / size) || 1)) };
+      });
       setToast("Item deleted");
     }, setActionError);
   }
@@ -412,7 +427,7 @@ export default function KeepClient() {
         {!loading && !loadError && <span>{total} {total === 1 ? "item" : "items"}</span>}
       </div>
       {actionError && <p className="keep-inline-error" role="alert">{actionError}</p>}
-      {loadError ? (
+      {loadError && !items.length ? (
         <section className="keep-empty">
           <h2>Your collection couldn’t load</h2>
           <p role="alert">{loadError}</p>
@@ -422,6 +437,7 @@ export default function KeepClient() {
         <div className="keep-loading" role="status" aria-label="Loading Keep" />
       ) : items.length ? (
         <>
+          {loadError && <div className="keep-load-more-error" role="alert">Couldn’t load more items. <button type="button" onClick={() => setRevision((value) => value + 1)}>Try again</button></div>}
           <section className="keep-grid" aria-label="Saved items" aria-busy={loading}>
             {items.map((item) => {
               return (
@@ -450,13 +466,16 @@ export default function KeepClient() {
             })}
           </section>
           <div className="keep-pagination">
-            <span role="status">{total} {total === 1 ? "item" : "items"}</span>
-            <div>
-              <span>Page {result.page} of {pages}</span>
-              <KeepButton icon={ChevronLeftIcon} disabled={loading || result.page <= 1} onClick={() => setPage(result.page - 1)} aria-label="Previous page" />
-              <KeepButton icon={ChevronRightIcon} disabled={loading || result.page >= pages} onClick={() => setPage(result.page + 1)} aria-label="Next page" />
-            </div>
+            <span role="status">Showing {items.length} of {total} {total === 1 ? "item" : "items"}</span>
           </div>
+          {result.page < pages && <div className="keep-load-more-container">
+            <button type="button" className="keep-load-more-btn" disabled={loading} onClick={() => {
+              appendPageRef.current = true;
+              setPage(result.page + 1);
+            }}>
+              {loading ? <><span className="keep-load-spinner" aria-hidden="true" />Loading…</> : <>View More <ChevronDownIcon size={17} aria-hidden="true" /></>}
+            </button>
+          </div>}
         </>
       ) : (
         <section className="keep-empty">

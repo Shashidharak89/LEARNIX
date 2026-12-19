@@ -203,6 +203,13 @@
 .keep-pagination { margin-top: 20px; color: var(--keep-muted); font-size: .83rem; }
 .keep-pagination > div { display: flex; align-items: center; gap: 6px; }
 .keep-pagination button, .keep-history-actions button, .keep-dialog-close { background: #f0f4fa; }
+.keep-load-more-container { display: flex; justify-content: center; margin: 18px 0 4px; }
+.keep-load-more-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 24px; border: 1px solid #dbeafe; border-radius: 999px; background: #eff6ff; color: #0b74ff; font: inherit; font-size: .88rem; font-weight: 700; transition: background .18s ease, box-shadow .18s ease, transform .18s ease; }
+.keep-load-more-btn:hover:not(:disabled) { background: #dbeafe; box-shadow: 0 5px 16px rgba(11, 116, 255, .12); transform: translateY(-1px); }
+.keep-load-more-btn:disabled { opacity: .68; cursor: wait; }
+.keep-load-spinner { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: keep-spin .7s linear infinite; }
+.keep-load-more-error { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 12px; color: #a12121; font-size: .84rem; }
+.keep-load-more-error button { padding: 0; border: 0; background: none; color: #0b74ff; font: inherit; font-weight: 700; text-decoration: underline; }
 .keep-empty, .keep-auth-card { text-align: center; padding: clamp(24px, 4vw, 48px); }
 .keep-empty { border: 1px solid var(--keep-line); border-radius: 22px; background: white; }
 .keep-empty > span { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; color: #6c4f0c; background: var(--keep-gold); }
