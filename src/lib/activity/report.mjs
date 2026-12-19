@@ -16,7 +16,6 @@ export function reportQuery(params) {
     ":pk": user || "recent",
     ":start": start,
     ":end": end,
-    ":now": Math.floor(Date.now() / 1000),
   };
   const filters = [];
   for (const key of ["resourceType", "userRole", "activityType"]) {
