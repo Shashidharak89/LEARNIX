@@ -74,6 +74,13 @@ function formatJoinedRange(startValue, endValue) {
   return `${start.toLocaleDateString("en-GB", startOptions)} – ${end.toLocaleDateString("en-GB", endOptions)}`;
 }
 
+function getDaysInRange(startValue, endValue) {
+  if (!startValue || !endValue) return 0;
+  const start = new Date(`${startValue}T00:00:00`);
+  const end = new Date(`${endValue}T00:00:00`);
+  return Math.max(1, Math.floor((end - start) / 86400000) + 1);
+}
+
 function getLastSeenMeta(lastLoginAt) {
   if (!lastLoginAt) {
     return { text: "Never active", isActive: false };
@@ -420,6 +427,9 @@ export default function AdminUsers() {
   if (myRole === null) return null;
 
   const isSuperAdmin = myRole === "superadmin";
+  const todayValue = toDateInputValue(new Date());
+  const isThroughToday = joinedEndDate === todayValue;
+  const joinedRangeDays = getDaysInRange(joinedStartDate, joinedEndDate);
 
   return (
     <div className={`adm-wrapper ${isLoaded ? "adm-loaded" : ""}`}>
@@ -530,8 +540,11 @@ export default function AdminUsers() {
             <div className="au-joined-layout">
               <div className="au-widget-content au-joined-content">
                 <div className="au-widget-value">{joinedLast30Days}</div>
-                <div className="au-widget-label">Joined</div>
-                <div className="au-joined-range-label">{formatJoinedRange(joinedStartDate, joinedEndDate)}</div>
+                {isThroughToday ? (
+                  <div className="au-widget-label">Joined in last {joinedRangeDays} days</div>
+                ) : (
+                  <div className="au-widget-label au-joined-range-label">{formatJoinedRange(joinedStartDate, joinedEndDate)}</div>
+                )}
               </div>
               <div className="au-joined-date-controls">
                 <button type="button" className="au-date-icon-button" title="Change start date" aria-label="Change start date" onClick={() => openDatePicker(joinedStartInputRef)}>
