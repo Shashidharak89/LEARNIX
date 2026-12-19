@@ -6,6 +6,7 @@ import User from "@/models/User";
 import { authenticateRequestToken } from "@/lib/authSessions";
 import bcrypt from "bcryptjs";
 import { revokeAllUserSessions } from "@/lib/authSessions";
+import { adminUserIdentifierFilter } from "@/lib/adminUserIdentifier";
 
 async function getCallerFromBearer(req) {
   const auth = req.headers.get("authorization") || "";
@@ -37,7 +38,7 @@ export const PATCH = async (req, { params }) => {
     if (newPassword.length < 6)
       return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
 
-    const target = await User.findOne({ usn: usn.toUpperCase() });
+    const target = await User.findOne(adminUserIdentifierFilter(usn));
     if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     await revokeAllUserSessions(target._id, "password-changed");

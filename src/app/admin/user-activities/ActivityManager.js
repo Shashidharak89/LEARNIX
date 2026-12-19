@@ -108,18 +108,25 @@ export default function ActivityManager() {
 
       <section className="activity-feed" aria-label="Latest user activity">
         {activities.map((row) => {
+          const adminProfileHref = row.userId
+            ? `/admin/users/profile/${encodeURIComponent(row.userId)}`
+            : null;
           const resourceHref = typeof row.pagePath === "string" && row.pagePath.startsWith("/") && !row.pagePath.startsWith("//")
             ? row.pagePath
             : null;
           return (
             <article className="activity-card" key={row.activityId}>
-              <div className="activity-user">
-                <Avatar row={row} />
-                <span className="activity-user-copy">
-                  <strong>{row.userName || "Learnix user"}</strong>
-                  <small>{row.userUsn || row.userId}</small>
-                </span>
-              </div>
+              {adminProfileHref ? (
+                <Link className="activity-user" href={adminProfileHref} aria-label={`Open admin profile for ${row.userName || "user"}`}>
+                  <Avatar row={row} />
+                  <span className="activity-user-copy">
+                    <strong>{row.userName || "Learnix user"}</strong>
+                    <small>{row.userUsn ? `${row.userUsn} · ` : ""}ID {row.userId}</small>
+                  </span>
+                </Link>
+              ) : (
+                <div className="activity-user"><Avatar row={row} /><span className="activity-user-copy"><strong>{row.userName || "Learnix user"}</strong><small>User ID unavailable</small></span></div>
+              )}
               <div className="activity-card-details">
                 <span className={`activity-type activity-type-${row.activityType}`}>{row.activityType}</span>
                 <strong>{row.resourceTitle || row.pageName || row.resourceType}</strong>

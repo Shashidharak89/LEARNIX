@@ -637,7 +637,7 @@ export default function AdminUsers() {
                     {/* Right: Actions Cluster */}
                     <div className="au-row-actions">
                       <Link
-                        href={`/admin/users/profile/${user.usn}`}
+                        href={`/admin/users/profile/${user._id}`}
                         className="au-admin-profile-btn"
                         title="Open Admin Profile"
                       >

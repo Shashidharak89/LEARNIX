@@ -7,6 +7,7 @@ import User from "@/models/User";
 import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
 import { authenticateRequestToken } from "@/lib/authSessions";
+import { adminUserIdentifierFilter } from "@/lib/adminUserIdentifier";
 
 async function getCallerFromBearer(req) {
   const auth = req.headers.get("authorization") || "";
@@ -34,7 +35,7 @@ export const GET = async (req, { params }) => {
     const { usn } = await params;
     if (!usn) return NextResponse.json({ error: "USN is required" }, { status: 400 });
 
-    const user = await User.findOne({ usn: usn.toUpperCase() })
+    const user = await User.findOne(adminUserIdentifierFilter(usn))
       .select("-password -token")
       .lean();
 

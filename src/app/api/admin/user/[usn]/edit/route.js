@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import { authenticateRequestToken } from "@/lib/authSessions";
 import { v2 as cloudinary } from "cloudinary";
+import { adminUserIdentifierFilter } from "@/lib/adminUserIdentifier";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -31,7 +32,7 @@ export const PATCH = async (req, { params }) => {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { usn } = await params;
-    const target = await User.findOne({ usn: usn.toUpperCase() });
+    const target = await User.findOne(adminUserIdentifierFilter(usn));
     if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const formData = await req.formData();

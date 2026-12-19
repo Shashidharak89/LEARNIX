@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { eraseHistory } from "@/lib/activity/storage.mjs";
+import { adminUserIdentifierFilter } from "@/lib/adminUserIdentifier";
 import { docClient } from "@/lib/dynamodb";
 import User from "@/models/User";
 import BackupUser from "@/models/BackupUser";
@@ -29,7 +30,7 @@ export const DELETE = async (req, { params }) => {
       return NextResponse.json({ error: "Unauthorized — superadmin only" }, { status: 401 });
 
     const { usn } = await params;
-    const target = await User.findOne({ usn: usn.toUpperCase() }).lean();
+    const target = await User.findOne(adminUserIdentifierFilter(usn)).lean();
     if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     if (target.usn === caller.usn)

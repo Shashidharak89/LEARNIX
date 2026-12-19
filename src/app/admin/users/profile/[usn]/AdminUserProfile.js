@@ -306,7 +306,7 @@ export default function AdminUserProfile({ params }) {
       setModal(null);
       showToast("Profile updated successfully");
       if (data.user?.usn && data.user.usn !== usn) {
-        window.history.replaceState({}, "", `/admin/users/profile/${data.user.usn}`);
+        window.history.replaceState({}, "", `/admin/users/profile/${data.user._id}`);
       }
     } catch {
       setEditError("Network error. Please try again.");

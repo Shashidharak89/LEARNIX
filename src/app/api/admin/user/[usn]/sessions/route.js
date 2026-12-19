@@ -4,6 +4,7 @@ import { verifyAdminOrSuperAdmin } from "@/lib/adminAuth";
 import User from "@/models/User";
 import UserLoginInfo from "@/models/UserLoginInfo";
 import { isActiveAuthSession, removeLoginSession } from "@/lib/authSessions";
+import { adminUserIdentifierFilter } from "@/lib/adminUserIdentifier";
 
 export async function GET(req, { params }) {
   try {
@@ -12,7 +13,7 @@ export async function GET(req, { params }) {
     if (!auth.authorized) return auth.response;
 
     const { usn } = await params;
-    const user = await User.findOne({ usn: String(usn || "").toUpperCase() }).select("_id").lean();
+    const user = await User.findOne(adminUserIdentifierFilter(usn)).select("_id").lean();
     if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
     const sessions = await UserLoginInfo.find({ userId: user._id, status: "active", expiresAt: { $gt: new Date() } })
@@ -37,7 +38,7 @@ export async function DELETE(req, { params }) {
     if (!auth.authorized) return auth.response;
 
     const { usn } = await params;
-    const user = await User.findOne({ usn: String(usn || "").toUpperCase() }).select("_id").lean();
+    const user = await User.findOne(adminUserIdentifierFilter(usn)).select("_id").lean();
     if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
     const { sessionId } = await req.json().catch(() => ({}));
