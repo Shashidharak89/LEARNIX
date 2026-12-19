@@ -139,6 +139,7 @@ export default function AdminUsers() {
   const [joinedStartDate, setJoinedStartDate] = useState("");
   const [joinedEndDate, setJoinedEndDate] = useState("");
   const [page, setPage]               = useState(1);
+  const [newBatchStart, setNewBatchStart] = useState(0);
   const [hasMore, setHasMore]         = useState(false);
   const [loading, setLoading]         = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -233,6 +234,7 @@ export default function AdminUsers() {
       }
 
       setUsers(data.users || []);
+      setNewBatchStart(0);
       setTotal(data.total || 0);
       nextCursorRef.current = data.nextCursor || null;
       hasMoreRef.current = Boolean(data.hasMore);
@@ -282,7 +284,10 @@ export default function AdminUsers() {
         throw new Error(data.error || "Failed to fetch more users");
       }
 
-      setUsers(prev => [...prev, ...(data.users || [])]);
+      setUsers(prev => {
+        setNewBatchStart(prev.length);
+        return [...prev, ...(data.users || [])];
+      });
       if (typeof data.total === "number") setTotal(data.total);
       nextCursorRef.current = data.nextCursor || null;
       hasMoreRef.current = Boolean(data.hasMore);
@@ -586,10 +591,12 @@ export default function AdminUsers() {
                 const isOpen       = openConfirmUsn === user.usn;
                 const lastSeen     = getLastSeenMeta(user.lastLoginAt);
 
+                const batchIndex = idx >= newBatchStart ? idx - newBatchStart : idx;
                 return (
                   <div
                     key={user._id || idx}
                     className="au-user-row"
+                    style={{ animationDelay: `${Math.min(batchIndex, PAGE_LIMIT - 1) * 30}ms` }}
                   >
                     {/* Left: Avatar */}
                     <Link
