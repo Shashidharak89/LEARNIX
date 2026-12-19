@@ -78,7 +78,7 @@ function getDaysInRange(startValue, endValue) {
   if (!startValue || !endValue) return 0;
   const start = new Date(`${startValue}T00:00:00`);
   const end = new Date(`${endValue}T00:00:00`);
-  return Math.max(1, Math.floor((end - start) / 86400000) + 1);
+  return Math.max(1, Math.round((end - start) / 86400000));
 }
 
 function getLastSeenMeta(lastLoginAt) {
