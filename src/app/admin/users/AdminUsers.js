@@ -146,6 +146,8 @@ export default function AdminUsers() {
 
   const confirmRef   = useRef(null);
   const btnRefs      = useRef({});
+  const joinedStartInputRef = useRef(null);
+  const joinedEndInputRef = useRef(null);
   const sentinelRef  = useRef(null);
   const pageRef      = useRef(page);
   const totalPagesRef = useRef(totalPages);
@@ -344,6 +346,13 @@ export default function AdminUsers() {
     setSortMode(safeSort);
   };
 
+  const openDatePicker = (inputRef) => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.showPicker?.();
+    if (!input.showPicker) input.focus();
+  };
+
   // ── inline confirm helpers ──
   const openConfirm = (user, newRole, usn) => {
     const btn = btnRefs.current[usn];
@@ -525,14 +534,14 @@ export default function AdminUsers() {
                 <div className="au-joined-range-label">{formatJoinedRange(joinedStartDate, joinedEndDate)}</div>
               </div>
               <div className="au-joined-date-controls">
-                <label className="au-date-icon-button" title="Change start date" aria-label="Change start date">
+                <button type="button" className="au-date-icon-button" title="Change start date" aria-label="Change start date" onClick={() => openDatePicker(joinedStartInputRef)}>
                   <CalendarIcon size={14} /><span>Start</span>
-                  <input type="date" value={joinedStartDate} max={joinedEndDate || undefined} onChange={(event) => setJoinedStartDate(event.target.value)} />
-                </label>
-                <label className="au-date-icon-button" title="Change end date" aria-label="Change end date">
+                </button>
+                <input ref={joinedStartInputRef} className="au-hidden-date-input" type="date" value={joinedStartDate} max={joinedEndDate || undefined} onChange={(event) => setJoinedStartDate(event.target.value)} aria-label="Start date" />
+                <button type="button" className="au-date-icon-button" title="Change end date" aria-label="Change end date" onClick={() => openDatePicker(joinedEndInputRef)}>
                   <CalendarIcon size={14} /><span>End</span>
-                  <input type="date" value={joinedEndDate} min={joinedStartDate || undefined} max={toDateInputValue(new Date())} onChange={(event) => setJoinedEndDate(event.target.value)} />
-                </label>
+                </button>
+                <input ref={joinedEndInputRef} className="au-hidden-date-input" type="date" value={joinedEndDate} min={joinedStartDate || undefined} max={toDateInputValue(new Date())} onChange={(event) => setJoinedEndDate(event.target.value)} aria-label="End date" />
               </div>
             </div>
           </div>
