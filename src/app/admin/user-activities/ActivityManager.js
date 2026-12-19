@@ -2,18 +2,40 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { FiActivity, FiArrowUpRight, FiSearch } from "react-icons/fi";
+import { ActivityIcon, ExternalLinkIcon, SearchIcon } from "@animateicons/react/lucide";
 import { authFetch } from "@/lib/clientAuth";
 import "../page-visits/PageVisitsManager.css";
 import "./activities.css";
 
 function Avatar({ row }) {
+  const navIconRef = useRef(null);
+  const start = () => navIconRef.current?.startAnimation?.();
+  const stop = () => navIconRef.current?.stopAnimation?.();
   return /^https:\/\//i.test(row?.profileImage || "") ? (
-    <img src={row.profileImage} alt="" referrerPolicy="no-referrer" />
-  ) : (
-    <span className="activity-avatar-fallback">
-      {String(row?.userName || "U").slice(0, 1).toUpperCase()}
+    <span className="activity-avatar-wrap" aria-hidden="true" onMouseEnter={start} onMouseLeave={stop}>
+      <img src={row.profileImage} alt="" referrerPolicy="no-referrer" />
+      <span className="activity-avatar-hint"><ExternalLinkIcon ref={navIconRef} size={11} /></span>
     </span>
+  ) : (
+    <span className="activity-avatar-wrap" aria-hidden="true" onMouseEnter={start} onMouseLeave={stop}>
+      <span className="activity-avatar-fallback">{String(row?.userName || "U").slice(0, 1).toUpperCase()}</span>
+      <span className="activity-avatar-hint"><ExternalLinkIcon ref={navIconRef} size={11} /></span>
+    </span>
+  );
+}
+
+function OpenActivityLink({ href, label }) {
+  const iconRef = useRef(null);
+  return (
+    <Link
+      className="activity-open-link"
+      href={href}
+      aria-label={`Open ${label}`}
+      onMouseEnter={() => iconRef.current?.startAnimation?.()}
+      onMouseLeave={() => iconRef.current?.stopAnimation?.()}
+    >
+      Open <ExternalLinkIcon ref={iconRef} size={13} />
+    </Link>
   );
 }
 
@@ -27,6 +49,8 @@ export default function ActivityManager() {
   const [error, setError] = useState("");
   const [retryVersion, setRetryVersion] = useState(0);
   const searchRef = useRef(search);
+  const headingIconRef = useRef(null);
+  const searchIconRef = useRef(null);
   searchRef.current = search;
 
   useEffect(() => {
@@ -85,7 +109,7 @@ export default function ActivityManager() {
     <main className="pvm-page activities">
       <Link className="pvm-back-link" href="/admin">Admin dashboard</Link>
       <header className="activity-page-heading">
-        <div className="activity-heading-icon"><FiActivity size={23} /></div>
+        <div className="activity-heading-icon" onMouseEnter={() => headingIconRef.current?.startAnimation?.()} onMouseLeave={() => headingIconRef.current?.stopAnimation?.()}><ActivityIcon ref={headingIconRef} size={23} /></div>
         <div>
           <p className="activity-eyebrow">LEARNIX ADMIN</p>
           <h1>User activity</h1>
@@ -94,13 +118,15 @@ export default function ActivityManager() {
       </header>
 
       <label className="activity-search">
-        <FiSearch size={18} aria-hidden="true" />
+        <SearchIcon ref={searchIconRef} size={18} aria-hidden="true" />
         <input
           type="search"
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
           placeholder="Search users or activity…"
           aria-label="Search users or activity"
+          onFocus={() => searchIconRef.current?.startAnimation?.()}
+          onBlur={() => searchIconRef.current?.stopAnimation?.()}
         />
       </label>
 
@@ -116,7 +142,7 @@ export default function ActivityManager() {
             ? row.pagePath
             : null;
           return (
-            <article className="activity-card" key={row.activityId}>
+            <article className="activity-card" key={row.activityId} style={{ animationDelay: `${Math.min(activities.indexOf(row), 12) * 35}ms` }}>
               {adminProfileHref ? (
                 <Link className="activity-user" href={adminProfileHref} aria-label={`Open admin profile for ${row.userName || "user"}`}>
                   <Avatar row={row} />
@@ -135,9 +161,7 @@ export default function ActivityManager() {
               </div>
               <time dateTime={row.timestamp}>{new Date(row.timestamp).toLocaleString()}</time>
               {resourceHref && row.resourceType !== "Account" ? (
-                <Link className="activity-open-link" href={resourceHref} aria-label={`Open ${row.resourceTitle || row.pageName || "activity"}`}>
-                  Open <FiArrowUpRight size={14} />
-                </Link>
+                <OpenActivityLink href={resourceHref} label={row.resourceTitle || row.pageName || "activity"} />
               ) : <span className="activity-open-link is-muted">Account event</span>}
             </article>
           );
