@@ -272,7 +272,7 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
         <label htmlFor="keep-title">Title <span>Optional</span></label>
         <input id="keep-title" value={draft.title} onChange={(event) => setField("title", event.target.value)}
           placeholder="Untitled" maxLength={180} />
-        <section className="keep-attachments" aria-label="Links and files">
+        <section className="keep-attachments keep-attachment-section" aria-label="Links">
           <div className="keep-section-label"><label>Links <span>Optional</span></label>
             <button type="button" className="keep-attachment-add" onClick={() => setField("links", [...draft.links, ""])}>Add link</button>
           </div>
@@ -281,6 +281,8 @@ export default function KeepEditor({ activeItem, kind, formRef, busy, dialogErro
               onChange={(event) => setField("links", draft.links.map((value, linkIndex) => linkIndex === index ? event.target.value : value))} placeholder="https://…" />
             <button type="button" className="keep-attachment-remove" onClick={() => setField("links", draft.links.filter((_, linkIndex) => linkIndex !== index))} aria-label={`Remove link ${index + 1}`}>×</button>
           </div>)}
+        </section>
+        <section className="keep-attachments keep-attachment-section" aria-label="Files">
           <div className="keep-section-label"><label>Files <span>Optional · up to 20 MB each</span></label>
             <button type="button" className="keep-attachment-add" onClick={() => fileInputRef.current?.click()}>Add file</button>
           </div>

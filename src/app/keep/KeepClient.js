@@ -231,11 +231,9 @@ export default function KeepClient() {
   }, [modal, openEditor, signedIn]);
 
   function closeDialog() {
-    if (!busyRef.current) {
-      setModal(null);
-      setDialogError("");
-      setPreviewContent(null);
-    }
+    setModal(null);
+    setDialogError("");
+    setPreviewContent(null);
   }
 
   async function runAction(key, action, reportError) {
@@ -279,13 +277,14 @@ export default function KeepClient() {
       }
       const { title, content } = draft;
       const payload = { title, content, links, files };
-      await request(activeItem ? itemPath(activeItem.itemId) : "/api/keep", json(activeItem ? "PATCH" : "POST", payload));
+      const response = await request(activeItem ? itemPath(activeItem.itemId) : "/api/keep", json(activeItem ? "PATCH" : "POST", payload));
+      const { item: savedItem } = await response.json();
+      setActiveItem(savedItem);
       if (!activeItem) {
         setSearchInput("");
         setSearch("");
         setPage(1);
       }
-      setModal(null);
       setRevision((value) => value + 1);
       setToast(activeItem ? "Changes saved" : "Added to Keep");
     }, setDialogError).finally(() => setUploadProgress(null));
@@ -470,14 +469,14 @@ export default function KeepClient() {
       )}
 
       <dialog ref={dialogRef} className={`keep-modal${modal === "view" ? " keep-modal-view" : ""}${modal === "editor" ? " keep-modal-editor" : ""}`}
-        aria-labelledby="keep-dialog-title" onCancel={(event) => { event.preventDefault(); closeDialog(); }}>
+        aria-labelledby="keep-dialog-title" onCancel={(event) => { event.preventDefault(); }}>
         {modal && (
           <>
             <header className="keep-modal-header">
               <h2 id="keep-dialog-title">
                 {modal === "shortcuts" ? "Keyboard shortcuts" : modal === "preview" ? `Preview · ${activeItem?.file?.name || "File"}` : modal === "view" ? activeItem?.title : activeItem ? "Edit item" : "New item"}
               </h2>
-              <KeepButton icon={XIcon} className="keep-dialog-close" onClick={closeDialog} aria-label="Close dialog" disabled={Boolean(pending)} />
+              <KeepButton icon={XIcon} className="keep-dialog-close" onClick={closeDialog} aria-label="Close dialog" />
             </header>
             {modal === "shortcuts" && (
               <dl className="keep-shortcuts">{shortcuts.map(([key, description]) => (
