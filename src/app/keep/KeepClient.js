@@ -68,7 +68,7 @@ export default function KeepClient() {
   const searchButtonRef = useRef(null);
   const dialogRef = useRef(null);
   const formRef = useRef(null);
-  const busyRef = useRef(false);
+  const pendingActionsRef = useRef(new Set());
   const appendPageRef = useRef(false);
   const [signedIn, setSignedIn] = useState(null);
   const [entry, setEntry] = useState("");
@@ -86,7 +86,7 @@ export default function KeepClient() {
   const [modal, setModal] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [activeItem, setActiveItem] = useState(null);
-  const [pending, setPending] = useState("");
+  const [pendingActions, setPendingActions] = useState({});
   const [toast, setToast] = useState("");
   const [uploadProgress, setUploadProgress] = useState(null);
   const [previewContent, setPreviewContent] = useState(null);
@@ -106,6 +106,8 @@ export default function KeepClient() {
     }
     return response;
   }, []);
+
+  const isPending = (key) => Boolean(pendingActions[key]);
 
   useEffect(() => {
     function readLocation() {
@@ -217,7 +219,7 @@ export default function KeepClient() {
       if (event.defaultPrevented || event.isComposing || event.repeat) return;
       if (modal === "editor" && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
-        if (!busyRef.current) formRef.current?.requestSubmit();
+        if (!pendingActionsRef.current.has("save")) formRef.current?.requestSubmit();
         return;
       }
       if (modal || event.ctrlKey || event.metaKey || event.altKey ||
@@ -245,17 +247,21 @@ export default function KeepClient() {
   }
 
   async function runAction(key, action, reportError) {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setPending(key);
+    if (pendingActionsRef.current.has(key)) return;
+    pendingActionsRef.current.add(key);
+    setPendingActions((current) => ({ ...current, [key]: true }));
     reportError("");
     try {
       await action();
     } catch (error) {
       reportError(error.message);
     } finally {
-      busyRef.current = false;
-      setPending("");
+      pendingActionsRef.current.delete(key);
+      setPendingActions((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
     }
   }
 
@@ -317,9 +323,9 @@ export default function KeepClient() {
   function confirmRemove() {
     if (!deleteTarget) return;
     const item = deleteTarget;
+    setDeleteTarget(null);
     runAction(item.itemId, async () => {
       await request(itemPath(item.itemId), { method: "DELETE" });
-      setDeleteTarget(null);
       const nextPageCount = Math.ceil(Math.max(0, total - 1) / size);
       setPage((current) => Math.max(1, Math.min(current, nextPageCount || 1)));
       setResult((previous) => {
@@ -438,7 +444,7 @@ export default function KeepClient() {
       ) : items.length ? (
         <>
           {loadError && <div className="keep-load-more-error" role="alert">Couldn’t load more items. <button type="button" onClick={() => setRevision((value) => value + 1)}>Try again</button></div>}
-          <section className="keep-grid" aria-label="Saved items" aria-busy={loading}>
+          <section className="keep-grid" aria-label="Saved items" aria-busy={loading && !appendPageRef.current}>
             {items.map((item) => {
               return (
                 <article className="keep-card" key={item.itemId}>
@@ -447,14 +453,14 @@ export default function KeepClient() {
                     <div className="keep-card-actions">
                       <KeepButton icon={item.pinned ? PinOffIcon : PinIcon} title={item.pinned ? "Unpin" : "Pin to top"}
                         aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title} to top`}
-                        className={item.pinned ? "is-pinned" : ""} disabled={Boolean(pending)} onClick={() => togglePin(item)} />
+                        className={item.pinned ? "is-pinned" : ""} disabled={isPending(item.itemId)} onClick={() => togglePin(item)} />
                       <KeepButton icon={PencilIcon} title="Edit" aria-label={`Edit ${item.title}`}
-                        disabled={Boolean(pending)} onClick={() => openEditor(item)} />
+                        disabled={isPending(item.itemId)} onClick={() => openEditor(item)} />
                       <KeepButton icon={Trash2Icon} title="Delete" aria-label={`Delete ${item.title}`}
-                        disabled={Boolean(pending)} onClick={() => remove(item)} />
+                        disabled={isPending(item.itemId)} onClick={() => remove(item)} />
                     </div>
                   </div>
-                  <ItemContent item={item} onDownload={download} onPreview={preview} busy={Boolean(pending)} />
+                  <ItemContent item={item} onDownload={download} onPreview={preview} busy={isPending(item.itemId)} />
                   <footer className="keep-card-footer">
                     <time dateTime={item.updatedAt || item.createdAt}>
                       {new Date(item.updatedAt || item.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
@@ -511,10 +517,10 @@ export default function KeepClient() {
             )}
             {modal === "view" && activeItem && (
               <>
-                <ItemContent item={activeItem} full onDownload={download} onPreview={preview} busy={Boolean(pending)} />
+                <ItemContent item={activeItem} full onDownload={download} onPreview={preview} busy={isPending(activeItem.itemId)} />
                 {dialogError && <p className="keep-form-error" role="alert">{dialogError}</p>}
                 <footer className="keep-editor-footer">
-                  <KeepButton icon={PencilIcon} className="keep-secondary-btn" onClick={() => openEditor(activeItem)} disabled={Boolean(pending)}>Edit item</KeepButton>
+                  <KeepButton icon={PencilIcon} className="keep-secondary-btn" onClick={() => openEditor(activeItem)} disabled={isPending(activeItem.itemId)}>Edit item</KeepButton>
                 </footer>
               </>
             )}
@@ -528,12 +534,12 @@ export default function KeepClient() {
                 {!previewContent && <div className="keep-loading" role="status" aria-label="Loading preview" />}
                 {dialogError && <p className="keep-form-error" role="alert">{dialogError}</p>}
                 <footer className="keep-editor-footer">
-                  <KeepButton icon={DownloadIcon} className="keep-secondary-btn" onClick={() => download(activeItem)} disabled={Boolean(pending)}>Download file</KeepButton>
+                  <KeepButton icon={DownloadIcon} className="keep-secondary-btn" onClick={() => download(activeItem)} disabled={isPending(activeItem.itemId)}>Download file</KeepButton>
                 </footer>
               </div>
             )}
             {modal === "editor" && (
-              <KeepEditor activeItem={activeItem} formRef={formRef} busy={Boolean(pending)}
+              <KeepEditor activeItem={activeItem} formRef={formRef} busy={isPending("save")}
                 dialogError={dialogError} setDialogError={setDialogError} onSave={save} uploadProgress={uploadProgress}
               />
             )}
@@ -541,22 +547,22 @@ export default function KeepClient() {
         )}
       </dialog>
       {deleteTarget && (
-        <div className="keep-delete-overlay" onClick={() => !pending && setDeleteTarget(null)}>
+        <div className="keep-delete-overlay" onClick={() => !isPending(deleteTarget.itemId) && setDeleteTarget(null)}>
           <section className="keep-delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="keep-delete-title" aria-describedby="keep-delete-description" onClick={(event) => event.stopPropagation()}>
             <header className="keep-delete-header">
               <div className="keep-delete-heading">
                 <span className="keep-delete-icon"><TriangleAlertIcon size={21} aria-hidden="true" /></span>
                 <h2 id="keep-delete-title">Delete Keep item</h2>
               </div>
-              <KeepButton icon={XIcon} className="keep-delete-close" onClick={() => setDeleteTarget(null)} aria-label="Close delete dialog" disabled={Boolean(pending)} />
+              <KeepButton icon={XIcon} className="keep-delete-close" onClick={() => setDeleteTarget(null)} aria-label="Close delete dialog" disabled={isPending(deleteTarget.itemId)} />
             </header>
             <div className="keep-delete-body">
               <p id="keep-delete-description">Are you sure you want to delete <strong>“{deleteTarget.title}”</strong>?</p>
               <p className="keep-delete-note">This action cannot be undone.</p>
             </div>
             <footer className="keep-delete-actions">
-              <button type="button" className="keep-delete-cancel" onClick={() => setDeleteTarget(null)} disabled={Boolean(pending)}><XIcon size={16} aria-hidden="true" />Cancel</button>
-              <button type="button" className="keep-delete-confirm" onClick={confirmRemove} disabled={Boolean(pending)}><Trash2Icon size={16} aria-hidden="true" />{pending ? "Deleting…" : "Delete"}</button>
+              <button type="button" className="keep-delete-cancel" onClick={() => setDeleteTarget(null)} disabled={isPending(deleteTarget.itemId)}><XIcon size={16} aria-hidden="true" />Cancel</button>
+              <button type="button" className="keep-delete-confirm" onClick={confirmRemove} disabled={isPending(deleteTarget.itemId)}><Trash2Icon size={16} aria-hidden="true" />{isPending(deleteTarget.itemId) ? "Deleting…" : "Delete"}</button>
             </footer>
           </section>
         </div>
