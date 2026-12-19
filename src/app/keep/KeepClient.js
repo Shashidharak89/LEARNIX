@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   CheckIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, ExternalLinkIcon,
-  EyeIcon, FileIcon, FolderLockIcon, FolderIcon,
+  EyeIcon, FileIcon, FolderLockIcon, FolderIcon, TriangleAlertIcon,
   LockIcon, PencilIcon, PinIcon, PinOffIcon, PlusIcon, SearchIcon,
   Trash2Icon, XIcon,
 } from "@animateicons/react/lucide";
@@ -83,6 +83,7 @@ export default function KeepClient() {
   const [actionError, setActionError] = useState("");
   const [dialogError, setDialogError] = useState("");
   const [modal, setModal] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [activeItem, setActiveItem] = useState(null);
   const [pending, setPending] = useState("");
   const [toast, setToast] = useState("");
@@ -300,9 +301,15 @@ export default function KeepClient() {
   }
 
   function remove(item) {
-    if (!window.confirm(`Delete “${item.title}”?`)) return;
+    setDeleteTarget(item);
+  }
+
+  function confirmRemove() {
+    if (!deleteTarget) return;
+    const item = deleteTarget;
     runAction(item.itemId, async () => {
       await request(itemPath(item.itemId), { method: "DELETE" });
+      setDeleteTarget(null);
       setRevision((value) => value + 1);
       setToast("Item deleted");
     }, setActionError);
@@ -419,7 +426,8 @@ export default function KeepClient() {
             {items.map((item) => {
               return (
                 <article className="keep-card" key={item.itemId}>
-                  <div className="keep-card-top">
+                  <div className="keep-card-title-row">
+                    <h2><button type="button" className="keep-item-title" onClick={() => openItem(item)}>{item.title}</button></h2>
                     <div className="keep-card-actions">
                       <KeepButton icon={item.pinned ? PinOffIcon : PinIcon} title={item.pinned ? "Unpin" : "Pin to top"}
                         aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title} to top`}
@@ -430,7 +438,6 @@ export default function KeepClient() {
                         disabled={Boolean(pending)} onClick={() => remove(item)} />
                     </div>
                   </div>
-                  <h2><button type="button" className="keep-item-title" onClick={() => openItem(item)}>{item.title}</button></h2>
                   <ItemContent item={item} onDownload={download} onPreview={preview} busy={Boolean(pending)} />
                   <footer className="keep-card-footer">
                     <time dateTime={item.updatedAt || item.createdAt}>
@@ -514,6 +521,27 @@ export default function KeepClient() {
           </>
         )}
       </dialog>
+      {deleteTarget && (
+        <div className="keep-delete-overlay" onClick={() => !pending && setDeleteTarget(null)}>
+          <section className="keep-delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="keep-delete-title" aria-describedby="keep-delete-description" onClick={(event) => event.stopPropagation()}>
+            <header className="keep-delete-header">
+              <div className="keep-delete-heading">
+                <span className="keep-delete-icon"><TriangleAlertIcon size={21} aria-hidden="true" /></span>
+                <h2 id="keep-delete-title">Delete Keep item</h2>
+              </div>
+              <KeepButton icon={XIcon} className="keep-delete-close" onClick={() => setDeleteTarget(null)} aria-label="Close delete dialog" disabled={Boolean(pending)} />
+            </header>
+            <div className="keep-delete-body">
+              <p id="keep-delete-description">Are you sure you want to delete <strong>“{deleteTarget.title}”</strong>?</p>
+              <p className="keep-delete-note">This action cannot be undone.</p>
+            </div>
+            <footer className="keep-delete-actions">
+              <button type="button" className="keep-delete-cancel" onClick={() => setDeleteTarget(null)} disabled={Boolean(pending)}><XIcon size={16} aria-hidden="true" />Cancel</button>
+              <button type="button" className="keep-delete-confirm" onClick={confirmRemove} disabled={Boolean(pending)}><Trash2Icon size={16} aria-hidden="true" />{pending ? "Deleting…" : "Delete"}</button>
+            </footer>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
