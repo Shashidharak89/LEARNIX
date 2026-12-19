@@ -177,7 +177,7 @@ export default function ActivityManager() {
               <time dateTime={row.timestamp}>{formatActivityTime(row.timestamp)}</time>
               {resourceHref && row.resourceType !== "Account" ? (
                 <OpenActivityLink href={resourceHref} label={row.resourceTitle || row.pageName || "activity"} />
-              ) : <span className="activity-open-link is-muted">Account event</span>}
+              ) : <button className="activity-open-link is-muted" type="button" disabled>Visit</button>}
             </article>
           );
         })}
