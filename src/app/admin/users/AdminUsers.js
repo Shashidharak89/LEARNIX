@@ -16,6 +16,7 @@ import {
   XIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
+  ChevronDownIcon,
   ExternalLinkIcon,
   ActivityIcon,
 } from "@animateicons/react/lucide";
