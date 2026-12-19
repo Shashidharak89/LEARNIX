@@ -24,6 +24,21 @@ function Avatar({ row }) {
   );
 }
 
+function formatActivityTime(timestamp) {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return "";
+  const now = new Date();
+  const dateOptions = { day: "numeric", month: "short" };
+  if (date.getFullYear() !== now.getFullYear()) dateOptions.year = "numeric";
+  const datePart = date.toLocaleDateString("en-GB", dateOptions);
+  const timePart = date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).toLowerCase();
+  return `${datePart} · ${timePart}`;
+}
+
 function OpenActivityLink({ href, label }) {
   const iconRef = useRef(null);
   return (
@@ -159,7 +174,7 @@ export default function ActivityManager() {
                 <strong>{row.resourceTitle || row.pageName || row.resourceType}</strong>
                 <small>{row.resourceType}</small>
               </div>
-              <time dateTime={row.timestamp}>{new Date(row.timestamp).toLocaleString()}</time>
+              <time dateTime={row.timestamp}>{formatActivityTime(row.timestamp)}</time>
               {resourceHref && row.resourceType !== "Account" ? (
                 <OpenActivityLink href={resourceHref} label={row.resourceTitle || row.pageName || "activity"} />
               ) : <span className="activity-open-link is-muted">Account event</span>}
