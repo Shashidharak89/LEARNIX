@@ -53,8 +53,6 @@
 .keep-action-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 16px; border: 0; border-radius: 999px; font-size: .82rem; font-weight: 700; text-decoration: none; cursor: pointer; transition: all 220ms cubic-bezier(.22, 1, .36, 1); white-space: nowrap; }
 .keep-action-btn-primary { color: white; background: #0b74ff; box-shadow: 0 4px 14px rgba(11, 116, 255, .25); }
 .keep-action-btn-primary:hover { background: #0256c9; box-shadow: 0 8px 28px rgba(11, 116, 255, .18); transform: translateY(-1px); }
-.keep-action-btn-back { color: #0b74ff; border: 1.5px solid rgba(11, 116, 255, .2); background: rgba(11, 116, 255, .08); }
-.keep-action-btn-back:hover { border-color: #0b74ff; background: rgba(11, 116, 255, .14); transform: translateY(-1px); }
 .keep-action-text { display: inline; }
 .keep-search-form { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 18px; flex-direction: row; flex-wrap: nowrap; }
 .keep-search-wrap { position: relative; flex: 1; min-width: 0; border: 1.5px solid #e2e8f0; border-radius: 999px; background: #fff; transition: border-color .2s ease, box-shadow .2s ease; }

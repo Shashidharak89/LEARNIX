@@ -6,7 +6,7 @@ import Image from "next/image";
 import {
   CheckIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, ExternalLinkIcon,
   EyeIcon, FileIcon, FolderLockIcon, FolderIcon,
-  ArrowLeftIcon, LockIcon, PencilIcon, PinIcon, PinOffIcon, PlusIcon, SearchIcon,
+  LockIcon, PencilIcon, PinIcon, PinOffIcon, PlusIcon, SearchIcon,
   Trash2Icon, XIcon,
 } from "@animateicons/react/lucide";
 import { authFetch } from "@/lib/clientAuth";
@@ -66,7 +66,6 @@ function ItemContent({ item, full, onDownload, onPreview, busy }) {
 export default function KeepClient() {
   const searchRef = useRef(null);
   const searchButtonRef = useRef(null);
-  const backIconRef = useRef(null);
   const dialogRef = useRef(null);
   const formRef = useRef(null);
   const busyRef = useRef(false);
@@ -376,13 +375,6 @@ export default function KeepClient() {
             <KeepButton icon={PlusIcon} className="keep-action-btn keep-action-btn-primary" onClick={() => openEditor()} aria-keyshortcuts="N" aria-label="New item">
               <span className="keep-action-text">New item</span>
             </KeepButton>
-            <Link href="/admin" className="keep-action-btn keep-action-btn-back"
-              aria-label="Back to Admin Dashboard" title="Back to Admin Dashboard"
-              onMouseEnter={() => backIconRef.current?.startAnimation?.()}
-              onMouseLeave={() => backIconRef.current?.stopAnimation?.()}>
-              <ArrowLeftIcon ref={backIconRef} size={16} aria-hidden="true" />
-              <span className="keep-action-text">Back to Admin Dashboard</span>
-            </Link>
           </div>
         </div>
         <form className="keep-search-form" role="search" onSubmit={(event) => {
