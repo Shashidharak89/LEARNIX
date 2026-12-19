@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ActivityIcon, ExternalLinkIcon, SearchIcon } from "@animateicons/react/lucide";
+import { ActivityIcon, ArrowLeftIcon, ExternalLinkIcon, SearchIcon } from "@animateicons/react/lucide";
 import { authFetch } from "@/lib/clientAuth";
 import "../page-visits/PageVisitsManager.css";
 import "./activities.css";
@@ -50,6 +50,21 @@ function OpenActivityLink({ href, label }) {
       onMouseLeave={() => iconRef.current?.stopAnimation?.()}
     >
       Open <ExternalLinkIcon ref={iconRef} size={13} />
+    </Link>
+  );
+}
+
+function AdminDashboardLink() {
+  const iconRef = useRef(null);
+  return (
+    <Link
+      className="pvm-back-link activity-back-link"
+      href="/admin"
+      onMouseEnter={() => iconRef.current?.startAnimation?.()}
+      onMouseLeave={() => iconRef.current?.stopAnimation?.()}
+    >
+      <ArrowLeftIcon ref={iconRef} size={16} />
+      <span>Admin dashboard</span>
     </Link>
   );
 }
@@ -122,7 +137,7 @@ export default function ActivityManager() {
 
   return (
     <main className="pvm-page activities">
-      <Link className="pvm-back-link" href="/admin">Admin dashboard</Link>
+      <AdminDashboardLink />
       <header className="activity-page-heading">
         <div className="activity-heading-icon" onMouseEnter={() => headingIconRef.current?.startAnimation?.()} onMouseLeave={() => headingIconRef.current?.stopAnimation?.()}><ActivityIcon ref={headingIconRef} size={23} /></div>
         <div>
@@ -148,7 +163,7 @@ export default function ActivityManager() {
       {error && <p className="activity-error" role="alert">{error}</p>}
 
       <section className="activity-feed" aria-label="Latest user activity">
-        {activities.map((row) => {
+        {activities.map((row, index) => {
           const profileIdentifier = row.userUsn || row.userId;
           const adminProfileHref = profileIdentifier
             ? `/admin/users/profile/${encodeURIComponent(profileIdentifier)}`
@@ -157,7 +172,7 @@ export default function ActivityManager() {
             ? row.pagePath
             : null;
           return (
-            <article className="activity-card" key={row.activityId} style={{ animationDelay: `${Math.min(activities.indexOf(row), 12) * 35}ms` }}>
+            <article className="activity-card" key={row.activityId} style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}>
               {adminProfileHref ? (
                 <Link className="activity-user" href={adminProfileHref} aria-label={`Open admin profile for ${row.userName || "user"}`}>
                   <Avatar row={row} />
@@ -170,9 +185,11 @@ export default function ActivityManager() {
                 <div className="activity-user"><Avatar row={row} /><span className="activity-user-copy"><strong>{row.userName || "Learnix user"}</strong></span></div>
               )}
               <div className="activity-card-details">
-                <span className={`activity-type activity-type-${row.activityType}`}>{row.activityType}</span>
+                <div className="activity-card-meta">
+                  <span className={`activity-type activity-type-${row.activityType}`}>{row.activityType}</span>
+                  <small>{row.resourceType}</small>
+                </div>
                 <strong>{row.resourceTitle || row.pageName || row.resourceType}</strong>
-                <small>{row.resourceType}</small>
               </div>
               <time dateTime={row.timestamp}>{formatActivityTime(row.timestamp)}</time>
               {resourceHref && row.resourceType !== "Account" ? (
@@ -181,7 +198,7 @@ export default function ActivityManager() {
             </article>
           );
         })}
-        {loading && <p className="activity-empty">Loading latest activity…</p>}
+        {loading && <p className="activity-empty" role="status">Loading latest activity…</p>}
         {!loading && !error && activities.length === 0 && <p className="activity-empty">No matching activity found.</p>}
       </section>
 
