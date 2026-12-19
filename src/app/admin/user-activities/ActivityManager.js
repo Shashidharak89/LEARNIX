@@ -69,6 +69,31 @@ function AdminDashboardLink() {
   );
 }
 
+function ActivitySkeleton() {
+  return (
+    <div className="activity-skeleton-list" role="status" aria-label="Loading user activities">
+      {Array.from({ length: 5 }, (_, index) => (
+        <div className="activity-skeleton-card" key={index} aria-hidden="true">
+          <span className="activity-skeleton-user">
+            <span className="activity-skeleton-avatar" />
+            <span className="activity-skeleton-copy">
+              <span className="activity-skeleton-line activity-skeleton-name" />
+              <span className="activity-skeleton-line activity-skeleton-usn" />
+            </span>
+          </span>
+          <span className="activity-skeleton-details">
+            <span className="activity-skeleton-line activity-skeleton-type" />
+            <span className="activity-skeleton-line activity-skeleton-title" />
+          </span>
+          <span className="activity-skeleton-line activity-skeleton-time" />
+          <span className="activity-skeleton-action" />
+        </div>
+      ))}
+      <span className="activity-skeleton-live">Loading latest activity…</span>
+    </div>
+  );
+}
+
 export default function ActivityManager() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -187,7 +212,7 @@ export default function ActivityManager() {
       {error && <p className="activity-error" role="alert">{error}</p>}
 
       <section className="activity-feed" aria-label="Latest user activity">
-        {activities.map((row, index) => {
+        {loading && activities.length === 0 ? <ActivitySkeleton /> : activities.map((row, index) => {
           const profileIdentifier = row.userUsn || row.userId;
           const adminProfileHref = profileIdentifier
             ? `/admin/users/profile/${encodeURIComponent(profileIdentifier)}`
