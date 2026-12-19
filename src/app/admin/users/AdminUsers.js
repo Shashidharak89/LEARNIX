@@ -301,9 +301,8 @@ export default function AdminUsers() {
     }
   }, [loading, token, searchQuery, sortMode, syncUrlState, joinedStartDate, joinedEndDate]);
 
-  // Refresh the visible users' activity without reloading the list. Activity is
-  // written by the server on every validated request and refreshed every 20s.
-  const visibleUserIds = users.map((user) => user._id).filter(Boolean).join(",");
+  // Match the activity endpoint’s 100-user limit so the request stays bounded.
+  const visibleUserIds = users.slice(0, 100).map((user) => user._id).filter(Boolean).join(",");
   useEffect(() => {
     if (!isLoaded || !token || !visibleUserIds || !["admin", "superadmin"].includes(myRole)) return;
 
@@ -591,11 +590,11 @@ export default function AdminUsers() {
                   <div
                     key={user._id || idx}
                     className="au-user-row"
-                    style={{ animationDelay: `${idx * 0.03}s` }}
                   >
                     {/* Left: Avatar */}
                     <Link
                       href={`/users/${user.usn}`}
+                      prefetch={false}
                       className="au-row-avatar-link"
                       title={`View ${user.name}'s profile`}
                     >
@@ -617,6 +616,7 @@ export default function AdminUsers() {
                       <div className="au-row-name-line">
                         <Link
                           href={`/users/${user.usn}`}
+                          prefetch={false}
                           className="au-row-name-link"
                           title="View profile"
                         >
@@ -645,6 +645,7 @@ export default function AdminUsers() {
                     <div className="au-row-actions">
                       <Link
                         href={`/admin/users/profile/${user._id}`}
+                        prefetch={false}
                         className="au-admin-profile-btn"
                         title="Open Admin Profile"
                       >
