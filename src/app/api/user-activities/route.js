@@ -8,13 +8,12 @@ export async function POST(req) {
   const path = req.headers.get("x-learnix-page");
   const visit = describeVisit(path);
   if (!visit) return new Response(null, { status: 400 });
-  const auth = req.headers.get("authorization") || "";
-  if (!auth.startsWith("Bearer ")) return new Response(null, { status: 401 });
   try {
     await connectDB();
     const identity = await resolveAuthenticatedUser(req);
-    if (!identity?._id) return new Response(null, { status: 401 });
-    const isAdmin = ["admin", "superadmin"].includes(identity.role);
+    const activityUser = identity;
+    if (!activityUser?._id) return new Response(null, { status: 401 });
+    const isAdmin = ["admin", "superadmin"].includes(activityUser.role);
     if (visit.resourceType === "Administration" && !isAdmin)
       return new Response(null, { status: 403 });
     const activity = { ...visit };
@@ -50,7 +49,7 @@ export async function POST(req) {
         }
       }
     }
-    await recordUserActivity(identity, activity);
+    await recordUserActivity(activityUser, activity);
     return new Response(null, { status: 202 });
   } catch (error) {
     console.error("Activity intake unavailable", error?.name, error?.message);
