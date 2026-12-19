@@ -10,16 +10,16 @@ export default function WhatsNew() {
 
   const latestUpdates = [
     {
+      title: "Keep Everything Together in One Private Item",
+      date: "Dec 19, 2026",
+      description:
+        "Keep notes, links, and files together in one private item. Write and format notes with Markdown, add tables and other structures, attach multiple links or files, then search and pin the item for quick access. Your Keep collection remains private to your account.",
+    },
+    {
       title: "Share Study Material Folders and Files",
       date: "Nov 27, 2026",
       description:
         "Share any Study Materials location—from a university down to a subject—or an individual file using the three-dot menu. Each link opens a dedicated page with the shared location, a clickable breadcrumb trail, and a browsable folder tree. Shared files can be opened or downloaded directly.",
-    },
-    {
-      title: "Keep your notes, links, and files in one private space",
-      date: "Nov 24, 2026",
-      description:
-        "Sign in and open Keep from My Workspace to write a Markdown note, save a link, or upload a file. Titles are optional. Search your collection, pin items you use often, and download your files anytime. Press N in Keep to add an item or ? to see all keyboard shortcuts.",
     },
     {
       title: "Top Contributors Leaderboard on Resources & Updates",
