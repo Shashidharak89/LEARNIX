@@ -89,11 +89,19 @@ export async function GET(req, { params }) {
       return NextResponse.json({ item }, { headers: { "Cache-Control": "private, no-store" } });
     }
     const files = item.files || (item.file ? [item.file] : []);
-    const index = Number(new URL(req.url).searchParams.get("file") || 0);
+    const params = new URL(req.url).searchParams;
+    const index = Number(params.get("file") || 0);
     const file = Number.isSafeInteger(index) && index >= 0 ? files[index] : null;
     if (!ownsKeepFile(userId, file)) return errorResponse("File not found.", 404);
-    const preview = new URL(req.url).searchParams.get("preview") === "1";
-    const safePreviewType = /^(image\/(jpeg|png|gif|webp)|application\/pdf|text\/(plain|markdown|csv))$/i;
+    if (params.get("signed") === "1") {
+      const url = cloudinary.utils.private_download_url(file.publicId, "", {
+        resource_type: "raw", type: "authenticated", attachment: false,
+        expires_at: Math.floor(Date.now() / 1000) + 900,
+      });
+      return NextResponse.json({ url }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    const preview = params.get("preview") === "1";
+    const safePreviewType = /^(image\/(jpeg|png|gif|webp|svg\+xml|bmp|avif|tiff?)|application\/pdf|text\/(plain|markdown|csv))$/i;
     const mimeType = preview && safePreviewType.test(file.mimeType || "") ? file.mimeType : "application/octet-stream";
 
     // Raw Cloudinary public IDs already include the original extension.

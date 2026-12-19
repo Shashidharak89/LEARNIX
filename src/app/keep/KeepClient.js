@@ -354,21 +354,44 @@ export default function KeepClient() {
   function preview(item, index = 0) {
     const file = (item.files || (item.file ? [item.file] : []))[index];
     const fileItem = { ...item, file, fileIndex: index };
+    const filename = file?.name || "";
+    const isImage = /\.(jpe?g|png|gif|webp|svg|bmp|ico|avif|heic|heif|tiff?)$/i.test(filename) || /^image\//i.test(file?.mimeType || "");
+    const isArchive = /\.(zip|rar|7z|tar|gz)$/i.test(filename);
+
+    if (!isImage) {
+      if (pendingActionsRef.current.has(item.itemId)) return;
+      const viewerWindow = window.open("about:blank", "_blank");
+      if (!viewerWindow) {
+        setActionError("Allow pop-ups to open this file in the document viewer.");
+        return;
+      }
+      viewerWindow.opener = null;
+      runAction(item.itemId, async () => {
+        try {
+          const response = await request(`${itemPath(item.itemId)}?file=${index}&signed=1`);
+          const { url } = await response.json();
+          const destination = isArchive ? url : `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
+          viewerWindow.location.replace(destination);
+        } catch (error) {
+          viewerWindow.close();
+          throw error;
+        }
+      }, setActionError);
+      return;
+    }
+
     runAction(item.itemId, async () => {
       const response = await request(`${itemPath(item.itemId)}?preview=1&file=${index}`);
       const blob = await response.blob();
       const mimeType = file?.mimeType || "application/octet-stream";
-      let content;
-      if (mimeType.startsWith("image/") && !mimeType.includes("svg")) {
-        content = { kind: "image", url: URL.createObjectURL(blob) };
-      } else if (mimeType === "application/pdf") {
-        content = { kind: "pdf", url: URL.createObjectURL(blob) };
-      } else if (/^(text\/plain|text\/markdown|text\/csv)$/.test(mimeType)) {
-        content = { kind: "text", text: await blob.text() };
-      } else {
-        content = { kind: "unsupported" };
-      }
-      setPreviewContent(content);
+      const imageMimeByExtension = {
+        jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp",
+        svg: "image/svg+xml", bmp: "image/bmp", ico: "image/x-icon", avif: "image/avif", tif: "image/tiff", tiff: "image/tiff",
+      };
+      const extension = filename.split(".").pop()?.toLowerCase();
+      const imageMime = mimeType.startsWith("image/") ? mimeType : imageMimeByExtension[extension] || "image/jpeg";
+      const imageUrl = URL.createObjectURL(new Blob([blob], { type: imageMime }));
+      setPreviewContent({ kind: "image", url: imageUrl });
       setActiveItem(fileItem);
       setDialogError("");
       setModal("preview");
