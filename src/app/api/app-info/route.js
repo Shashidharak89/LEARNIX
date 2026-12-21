@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const latestVersion = "1.4.16";
-  const validVersion = "1.4.16";
+  const latestVersion = "1.4.17";
+  const validVersion = "1.4.17";
   const appLink = "https://play.google.com/store/apps/details?id=com.shashidharak.learnix";
 
   return NextResponse.json({
