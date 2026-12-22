@@ -35,6 +35,7 @@ const NavbarContent = ({ searchParams }) => {
   }, [pathname, searchParams]);
 
   const [isOpen, setIsOpen] = useState(false);
+  const menuButtonRef = useRef(null);
   const [hasUSN, setHasUSN] = useState(false);
   const [userRole, setUserRole] = useState("");
   const [account, setAccount] = useState({ name: "", usn: "", profileimg: "" });
@@ -207,6 +208,7 @@ const NavbarContent = ({ searchParams }) => {
   const closeSidebar = () => {
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     setIsOpen(false);
+    menuButtonRef.current?.focus();
   };
 
   const handleMenuMouseEnter = () => {
@@ -301,12 +303,15 @@ const NavbarContent = ({ searchParams }) => {
 
           {/* Menu Toggle Button */}
           <button
+            ref={menuButtonRef}
             className={`learnix-menu-toggle-btn ${isOpen ? "learnix-menu-open" : ""}`}
             onClick={toggleSidebar}
             onMouseEnter={handleMenuMouseEnter}
             onMouseLeave={handleMenuMouseLeave}
             aria-label="Toggle navigation menu"
             aria-expanded={isOpen}
+            aria-controls="learnix-navigation-drawer"
+            aria-haspopup="dialog"
           >
             <span className="learnix-menu-icon">
               {isOpen ? (

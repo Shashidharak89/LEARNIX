@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { FiChevronDown, FiSettings } from "react-icons/fi";
@@ -140,8 +140,28 @@ export default function AppSidebar({
   onMouseLeave,
 }) {
   const closeIconRef = useRef(null);
+  const drawerRef = useRef(null);
   const logoutIconRef = useRef(null);
   const profileFallback = "https://res.cloudinary.com/dihocserl/image/upload/v1758109403/profile-blue-icon_w3vbnt.webp";
+
+  useEffect(() => {
+    if (isOpen) closeIconRef.current?.focus?.();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key !== "Tab") return;
+      const items = drawerRef.current?.querySelectorAll('a[href], button:not([disabled])');
+      if (!items?.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
 
   return (
     <>
@@ -150,14 +170,20 @@ export default function AppSidebar({
         <div
           className="learnix-sidebar-backdrop"
           onClick={onClose}
-          aria-label="Close navigation menu"
+          aria-hidden="true"
         />
       )}
 
       {/* Navigation Sidebar Drawer */}
       <aside
+        id="learnix-navigation-drawer"
+        ref={drawerRef}
         className={`learnix-navigation-sidebar ${isOpen ? "learnix-sidebar-active" : ""}`}
         aria-hidden={!isOpen}
+        role="dialog"
+        aria-modal={isOpen ? "true" : undefined}
+        aria-label="Navigation menu"
+        inert={!isOpen}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >

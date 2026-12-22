@@ -27,7 +27,7 @@ export default function Home() {
   });
 
   return (
-    <div className="learnix-hero-root">
+    <main className="learnix-hero-root">
       {/* Hero Banner */}
       <HeroSection />
 
@@ -87,6 +87,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

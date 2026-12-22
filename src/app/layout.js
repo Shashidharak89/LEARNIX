@@ -48,7 +48,7 @@ export default function RootLayout({ children }) {
         <meta name="google-adsense-account" content="ca-pub-4934238485595915" />
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4934238485595915" crossOrigin="anonymous"></script>
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4934238485595915" crossOrigin="anonymous"></script>
-        
+
         {/* Google Analytics */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-BWQ2CZRBZE"
@@ -84,9 +84,12 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
+        <a className="skip-to-main" href="#main-content">Skip to main content</a>
         <ThemeProvider>
           <SmoothScroll>
+            <div id="main-content" tabIndex={-1}>
             {children}
+            </div>
             <AuthSessionMonitor />
             <PageVisitTracker />
             <Footer />
