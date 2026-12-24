@@ -37,14 +37,17 @@ export async function GET(req) {
     const search = searchParams.get("q") || searchParams.get("search") || "";
     const sort = searchParams.get("sort") || "newest";
     const limitParam = searchParams.get("limit");
-    const limit = limitParam ? parseInt(limitParam, 10) : null;
+    const limit = limitParam ? Number(limitParam) : null;
 
-    const data = await getLearnLaterItems(userId, { type, search, sort, limit });
+    const page = Number(searchParams.get("page") || 1);
+    if (!Number.isSafeInteger(page) || page < 1 || (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 100)) || search.length > 200)
+      return NextResponse.json({error:"Invalid search or pagination"}, {status:400});
+    const data = await getLearnLaterItems(userId, { type, search, sort, limit, page });
 
     return NextResponse.json({
       success: true,
       ...data,
-    });
+    }, {headers: {"Cache-Control":"private, no-store"}});
   } catch (err) {
     console.error("GET /api/learn-later error:", err);
     return NextResponse.json(

@@ -812,3 +812,18 @@
   min-width: 0;
   margin-bottom: 0;
 }
+
+.ll-dashboard {display:grid;gap:1rem;color:var(--ll-text)}
+.ll-dashboard h1 {display:flex;align-items:center;gap:.65rem}
+.ll-dashboard header p,.ll-entry small {color:var(--ll-text-secondary)}
+.ll-controls,.ll-results {display:flex;gap:.6rem;flex-wrap:wrap}
+.ll-results {display:grid}
+.ll-dashboard :is(button,select,summary) {cursor:pointer;min-height:44px;padding:.55rem .8rem;border:1px solid var(--ll-border);border-radius:.65rem;background:var(--ll-surface);color:inherit}
+.ll-dashboard button[aria-pressed=true] {border-color:var(--ll-blue);font-weight:700}
+.ll-entry {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.8rem;padding:1rem;border:1px solid var(--ll-border);border-radius:.8rem;background:var(--ll-surface);overflow-wrap:anywhere}
+.ll-entry h2 {font-size:1.05rem;margin:.3rem 0}.ll-entry p:empty {display:none}
+.ll-entry details {position:relative}.ll-entry details[open] button {display:block}
+.ll-dashboard :focus-visible {outline:3px solid var(--ll-blue);outline-offset:2px}
+.ll-grid-toggle {display:none}
+@media(min-width:800px){.ll-grid-toggle{display:block}.ll-results.ll-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.ll-dashboard *{animation:none!important;transition:none!important}}

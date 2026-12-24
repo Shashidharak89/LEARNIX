@@ -121,20 +121,31 @@ export async function toggleLearnLater(userId, payload) {
 /**
  * Fetch all Learn Later items for a user with search and type filter
  */
-export async function getLearnLaterItems(userId, { type, search, sort = "newest", limit } = {}) {
+function words(value) {
+  return String(value || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+}
+
+function oneEdit(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i+1) === b.slice(i+1);
+  return a.length > b.length ? a.slice(i+1) === b.slice(i) : a.slice(i) === b.slice(i+1);
+}
+
+export async function getLearnLaterItems(userId, { type, search, sort = "newest", limit, page = 1 } = {}) {
   if (!userId) return { items: [], total: 0, counts: {} };
 
-  const queryRes = await docClient.send(
-    new QueryCommand({
-      TableName: LEARN_LATER_TABLE,
-      KeyConditionExpression: "userId = :uid",
-      ExpressionAttributeValues: {
-        ":uid": String(userId),
-      },
-    })
-  );
-
-  let allItems = queryRes.Items || [];
+  const allItems = [];
+  let cursor;
+  do {
+    const batch = await docClient.send(new QueryCommand({
+      TableName: LEARN_LATER_TABLE, KeyConditionExpression: "userId = :uid",
+      ExpressionAttributeValues: { ":uid": String(userId) }, ExclusiveStartKey: cursor,
+    }));
+    allItems.push(...(batch.Items || []));
+    cursor = batch.LastEvaluatedKey;
+  } while (cursor);
 
   // Sort by createdAt
   allItems.sort((a, b) => {
@@ -166,27 +177,28 @@ export async function getLearnLaterItems(userId, { type, search, sort = "newest"
     filtered = filtered.filter((it) => normalizeItemType(it.type) === normType);
   }
 
-  // Filter by search keyword if requested
-  if (search && search.trim()) {
-    const q = search.toLowerCase().trim();
-    filtered = filtered.filter((it) => {
-      const titleMatch = (it.title || "").toLowerCase().includes(q);
-      const subMatch = (it.subtitle || "").toLowerCase().includes(q);
-      const descMatch = (it.description || "").toLowerCase().includes(q);
-      const typeMatch = (it.type || "").toLowerCase().includes(q);
-      const metaSubject = (it.metadata?.subjectName || "").toLowerCase().includes(q);
-      const metaExam = (it.metadata?.examName || "").toLowerCase().includes(q);
-      return titleMatch || subMatch || descMatch || typeMatch || metaSubject || metaExam;
-    });
-  }
-
-  let result = filtered;
-  if (limit && Number(limit) > 0) {
-    result = result.slice(0, Number(limit));
-  }
-
+  const terms = words(search);
+  const ranks = new Map();
+  if (terms.length) filtered = filtered.filter(item => {
+    const title = words(item.title);
+    const fields = [...title, ...words([item.subtitle, item.description, item.type,
+      ...["subject","subjectName","keywords","course","courseName","semester","examName","fileType"].map(k => item.metadata?.[k])].join(" "))];
+    let score = 0;
+    for (const term of terms) {
+      if (title.includes(term)) score += 4;
+      else if (fields.some(w => w.includes(term))) score += 2;
+      else if (term.length >= 3 && fields.some(w => oneEdit(term, w))) score++;
+      else return false;
+    }
+    ranks.set(item.itemId, score);
+    return true;
+  });
+  if (sort === "az" || sort === "za") filtered.sort((a,b) =>
+    (sort === "az" ? 1 : -1) * String(a.title || "").localeCompare(String(b.title || "")));
+  if (sort === "relevance" && terms.length) filtered.sort((a,b) => ranks.get(b.itemId)-ranks.get(a.itemId));
+  const start = limit ? (page - 1) * limit : 0;
   return {
-    items: result,
+    items: limit ? filtered.slice(start,start + limit) : filtered,
     total: filtered.length,
     counts,
   };

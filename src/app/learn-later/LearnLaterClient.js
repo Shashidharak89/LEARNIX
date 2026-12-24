@@ -1,507 +1,84 @@
 "use client";
-
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  FiSearch,
-  FiX,
-  FiExternalLink,
-  FiTrash2,
-  FiCalendar,
-  FiClock,
-  FiFolder,
-  FiBell,
-  FiBookOpen,
-  FiFileText,
-  FiCheck,
-} from "react-icons/fi";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Search, Folder, BookOpen, FileText, Bell } from "lucide-react";
 import { authFetch } from "@/lib/clientAuth";
-import {
-  getSavedLearnLaterFromStorage,
-  syncLearnLaterToStorage,
-  removeItemFromLearnLaterStorage,
-  showLearnLaterToast,
-} from "@/lib/clientLearnLater";
-import { UpdateCard, useIsLargeScreen } from "../updates/UpdatesPage";
-import EditUpdateModal from "../upload/updates/EditUpdateModal";
-import { SharedMaterialTree } from "../materials/share/SMSharedMaterialsClient";
+import { removeItemFromLearnLaterStorage } from "@/lib/clientLearnLater";
 import "./styles/LearnLater.css";
 
-const TYPE_CONFIG = {
-  resource: {
-    label: "Resource",
-    icon: FiFolder,
-    stripeColor: "#0b74ff",
-    badgeClass: "ll-badge--resource",
-  },
-  update: {
-    label: "Update",
-    icon: BellIconWrapper,
-    stripeColor: "#f59e0b",
-    badgeClass: "ll-badge--update",
-  },
-  "study-material": {
-    label: "Study Material",
-    icon: FiBookOpen,
-    stripeColor: "#2563eb",
-    badgeClass: "ll-badge--study",
-  },
-  "question-paper": {
-    label: "Question Paper",
-    icon: FiFileText,
-    stripeColor: "#d97706",
-    badgeClass: "ll-badge--qp",
-  },
-};
-
-function BellIconWrapper(props) {
-  return <FiBell {...props} />;
+const categories = {all:"All", "study-material":"Study Materials", "question-paper":"Question Papers", resource:"Resources", update:"Updates"};
+const icons = {resource:Folder, update:Bell, "study-material":BookOpen, "question-paper":FileText};
+const size = 20;
+function safePath(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value, location.origin);
+    return url.origin === location.origin && /^\/(resources|works|updates|materials|qp)(\/|$)/.test(url.pathname)
+      ? url.pathname.replace(/^\/works\b/, "/resources") + url.search : null;
+  } catch { return null; }
 }
-
-function normalizeItemType(type) {
-  const t = String(type || "").toLowerCase().trim();
-  if (t.includes("resource") || t.includes("topic") || t.includes("work")) {
-    return "resource";
-  }
-  if (t.includes("update")) {
-    return "update";
-  }
-  if (t.includes("material") || t.includes("sm")) {
-    return "study-material";
-  }
-  if (t.includes("paper") || t.includes("qp")) {
-    return "question-paper";
-  }
-  return "resource";
+function highlight(text, query) {
+  const terms = query.toLowerCase().match(/[\p{L}\p{N}]+/gu);
+  if (!terms?.length) return text;
+  return String(text).split(new RegExp("(" + terms.join("|") + ")", "ig")).map((part,i) =>
+    i % 2 ? <mark key={i}>{part}</mark> : part);
 }
-
-function getMaterialSearchKey(item) {
-  const [path, query] = (item.url || "").split("?");
-  if (path === "/materials/share" && query) return query;
-  if (item.targetId && item.metadata?.fileurl) {
-    return `file=${encodeURIComponent(item.targetId)}`;
-  }
-  return "";
-}
-
 export default function LearnLaterClient() {
-  const [items, setItems] = useState(() => getSavedLearnLaterFromStorage());
-  const [isLoading, setIsLoading] = useState(true);
-  const [isDeletingId, setIsDeletingId] = useState(null);
-  const [searchInput, setSearchInput] = useState("");
-  const [activeQuery, setActiveQuery] = useState("");
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
-  const [toastMessage, setToastMessage] = useState("");
-  const isLargeScreen = useIsLargeScreen();
-  const requestedUpdates = useRef(new Set());
-  const [editingUpdate, setEditingUpdate] = useState(null);
-  const [updateDetails, setUpdateDetails] = useState({});
-
-  const showToast = useCallback((msg) => {
-    setToastMessage(msg);
-    const timer = setTimeout(() => {
-      setToastMessage("");
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const fetchItems = useCallback(async (query = "") => {
-    setIsLoading(true);
-    try {
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      if (!token) {
-        setIsLoggedIn(false);
-        setIsLoading(false);
-        return;
-      }
-      setIsLoggedIn(true);
-
-      const params = new window.URLSearchParams();
-      params.set("sort", "newest");
-      if (query.trim()) {
-        params.set("q", query.trim());
-      }
-
-      const res = await authFetch(`/api/learn-later?${params.toString()}`);
-      if (res.status === 401) {
-        setIsLoggedIn(false);
-        setIsLoading(false);
-        return;
-      }
-
-      const data = await res.json();
-      if (data.success) {
-        const records = Array.isArray(data.items) ? data.items : [];
-        setItems(records);
-
-        // Update localStorage when viewing all items (not a specific search query):
-        // "when user visits his learn later also, the localstorage gets updated, if all are cleared or something, so when there is less than 20 cards then you can directly update the localstorage, otherwise dont"
-        if (!query.trim()) {
-          if (records.length < 20) {
-            syncLearnLaterToStorage(records);
-          }
-        }
-      }
-    } catch (err) {
-      console.error("Error fetching learn later items:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  // Initial load
-  useEffect(() => {
-    fetchItems(activeQuery);
-  }, [activeQuery, fetchItems]);
-
-  useEffect(() => {
-    const updates = items.filter((item) => normalizeItemType(item.type) === "update" && item.targetId);
-    updates.forEach(async (item) => {
-      const id = item.targetId;
-      if (requestedUpdates.current.has(id)) return;
-      requestedUpdates.current.add(id);
+  const [query,Q]=useState(""), [term,T]=useState(""), [type,F]=useState("all"), [sort,S]=useState(""), [page,P]=useState(1);
+  const [grid,G]=useState(false), [revision,R]=useState(0), [data,D]=useState(null), [status,A]=useState("loading"), [notice,N]=useState("");
+  useEffect(()=>{const timer=setTimeout(()=>{T(query.trim());P(1)},300);return ()=>clearTimeout(timer)},[query]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    async function load(){
+      A("loading");
       try {
-        const response = await authFetch(`/api/updates/${encodeURIComponent(id)}?countView=false`, { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (data?.update) setUpdateDetails((current) => ({ ...current, [id]: data.update }));
-      } catch { /* Keep the saved item snapshot as a fallback. */ }
-    });
-  }, [items]);
-
-  // Listen for cross-component sync
-  useEffect(() => {
-    const handleSync = () => {
-      fetchItems(activeQuery);
-    };
-    window.addEventListener("learnix:learn-later-updated", handleSync);
-    return () => window.removeEventListener("learnix:learn-later-updated", handleSync);
-  }, [activeQuery, fetchItems]);
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    setActiveQuery(searchInput.trim());
-  };
-
-  const handleClearSearch = () => {
-    setSearchInput("");
-    setActiveQuery("");
-  };
-
-  const handleDeleteItem = async (e, item) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    const idToDelete = item.itemId || item.id;
-    if (!idToDelete) return;
-
-    setIsDeletingId(idToDelete);
-    try {
-      const res = await authFetch(`/api/learn-later/${encodeURIComponent(idToDelete)}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-      if (data.success) {
-        setItems((prev) => {
-          const nextItems = prev.filter((it) => (it.itemId || it.id) !== idToDelete);
-          removeItemFromLearnLaterStorage(item.type, item.targetId || item.id, idToDelete);
-          if (nextItems.length < 20) {
-            syncLearnLaterToStorage(nextItems);
-          }
-          return nextItems;
-        });
-        showToast("Removed from Learn Later");
-        showLearnLaterToast("Removed from Learn Later", "removed");
-        window.dispatchEvent(
-          new window.CustomEvent("learnix:learn-later-updated", {
-            detail: { itemId: idToDelete, isSaved: false },
-          })
-        );
-      } else {
-        showToast("Could not remove item. Please try again.");
-      }
-    } catch (err) {
-      console.error("Failed to delete item:", err);
-      showToast("Could not remove item. Please try again.");
-    } finally {
-      setIsDeletingId(null);
+        const params=new URLSearchParams({q:term,type,sort:sort || (term?"relevance":"newest"),page,limit:size});
+        const res=await authFetch("/api/learn-later?"+params,{signal:controller.signal,cache:"no-store"});
+        if(controller.signal.aborted)return;
+        if(res.status===401){D(null);A("auth");return}
+        if(!res.ok)throw Error();
+        const body=await res.json();
+        if(controller.signal.aborted)return;
+        if(page>1 && !body.items.length){P(Math.max(1,Math.ceil(body.total/size)));return}
+        D(body);A("ready");
+      }catch{if(!controller.signal.aborted)A("error")}
     }
-  };
-
-  const formatDate = (isoString) => {
-    if (!isoString) return "";
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    } catch {
-      return "";
-    }
-  };
-
-  const shareUpdate = async (updateId, title) => {
-    const url = `${window.location.origin}/updates/${updateId}`;
-    try {
-      if (navigator.share) await navigator.share({ title: title || "Update", url });
-      else { await navigator.clipboard.writeText(url); showToast("Update link copied"); }
-    } catch (error) {
-      if (error?.name !== "AbortError") showToast("Could not share this update");
-    }
-  };
-
-  return (
-    <div className="ll-page-container">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="ll-toast" role="status" aria-live="polite">
-          <FiCheck className="ll-toast-icon" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      <main className="ll-main">
-        {/* Intro Card - Refactored to match Updates Page Header */}
-        <div className="ll-intro-card">
-          <div className="ll-intro-header">
-            <h1 className="ll-title">
-              <Bookmark className="ll-title-icon" size={24} />
-              <span>Learn Later</span>
-            </h1>
-          </div>
-
-          {/* Search Form - exact Updates Page searchbar design */}
-          <form className="ll-search-form" onSubmit={handleSearchSubmit}>
-            <div className="ll-search-wrap">
-              <FiSearch className="ll-search-icon" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="ll-search-input"
-                placeholder="Search saved items by title, subject, or keywords..."
-                aria-label="Search saved items"
-              />
-              {searchInput && (
-                <button
-                  type="button"
-                  className="ll-search-clear-inline"
-                  onClick={handleClearSearch}
-                  aria-label="Clear search"
-                >
-                  <FiX size={14} />
-                </button>
-              )}
-            </div>
-            <button
-              type="submit"
-              className="ll-search-btn"
-              disabled={!searchInput.trim()}
-            >
-              <FiSearch className="ll-search-btn-icon" />
-              <span className="ll-search-btn-text">Search</span>
-            </button>
-          </form>
-        </div>
-
-        {/* Content List Area */}
-        <div className="ll-content">
-          {!isLoggedIn ? (
-            <div className="ll-auth-card">
-              <div className="ll-auth-icon-wrap">
-                <Bookmark size={30} />
-              </div>
-              <h3 className="ll-auth-title">Authentication Required</h3>
-              <p className="ll-auth-desc">
-                Sign in with your Learnix account to view and access your saved Learn Later queue.
-              </p>
-              <Link href="/login?redirect=/learn-later" className="ll-auth-btn">
-                Sign In to Continue
-              </Link>
-            </div>
-          ) : isLoading ? (
-            <div className="ll-list">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="ll-card ll-card--skeleton">
-                  <div className="ll-skeleton-header">
-                    <div className="ll-skeleton-pill" />
-                    <div className="ll-skeleton-date" />
-                  </div>
-                  <div className="ll-skeleton-line ll-skeleton-title" />
-                  <div className="ll-skeleton-line ll-skeleton-text" />
-                  <div className="ll-skeleton-actions" />
-                </div>
-              ))}
-            </div>
-          ) : items.length === 0 ? (
-            <div className="ll-empty-state">
-              <FiClock className="ll-empty-icon" />
-              <p className="ll-empty-text">
-                {activeQuery
-                  ? `No saved items found matching "${activeQuery}".`
-                  : "Your Learn Later queue is empty."}
-              </p>
-              <p className="ll-empty-subtext">
-                {activeQuery
-                  ? "Try searching with a different keyword."
-                  : "Bookmark updates, resources, study materials, or question papers to review them anytime."}
-              </p>
-              {!activeQuery && (
-                <div className="ll-empty-actions">
-                  <Link href="/updates" className="ll-empty-btn ll-empty-btn-primary">
-                    <FiBell size={14} />
-                    <span>View Updates</span>
-                  </Link>
-                  <Link href="/resources" className="ll-empty-btn">
-                    <FiFolder size={14} />
-                    <span>Explore Resources</span>
-                  </Link>
-                  <Link href="/materials" className="ll-empty-btn">
-                    <FiBookOpen size={14} />
-                    <span>Study Materials</span>
-                  </Link>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="ll-list">
-              {items.map((item) => {
-                const normType = normalizeItemType(item.type);
-                const config = TYPE_CONFIG[normType] || TYPE_CONFIG.resource;
-                const IconComponent = config.icon;
-                const itemId = item.itemId || item.id;
-                const materialSearchKey = normType === "study-material" ? getMaterialSearchKey(item) : "";
-                const isDeleting = isDeletingId === itemId;
-                const rawUrl = item.url || "/resources";
-                const targetUrl = rawUrl.startsWith("/works") ? rawUrl.replace("/works", "/resources") : rawUrl;
-                if (normType === "update" && item.targetId) {
-                  const update = updateDetails[item.targetId] || {
-                    _id: item.targetId,
-                    title: item.title,
-                    content: item.description,
-                    name: item.metadata?.userName || item.subtitle,
-                    usn: item.metadata?.usn,
-                    createdAt: item.createdAt,
-                  };
-                  return (
-                    <UpdateCard
-                      key={itemId}
-                      u={update}
-                      isLoggedIn={isLoggedIn}
-                      isLargeScreen={isLargeScreen}
-                      handleShareUpdate={shareUpdate}
-                      currentUserId={update.isOwner ? update.userId : null}
-                      onOpenEdit={setEditingUpdate}
-                      onRemoveSaved={(event) => handleDeleteItem(event, item)}
-                      removing={isDeleting}
-                      tag={<div className="ll-update-tag"><span className="ll-type-pill ll-badge--update"><FiBell size={13} />Update</span></div>}
-                    />
-                  );
-                }
-
-                return (
-                  <article
-                    key={itemId}
-                    className={`ll-card ${materialSearchKey ? "ll-material-card" : ""} ${isDeleting ? "is-removing" : ""}`}
-                    style={{ "--ll-card-accent": config.stripeColor }}
-                  >
-                    {/* Card Top Accent Stripe */}
-                    <div className="ll-card-stripe" />
-
-                    {/* Card Header Row: Badge & Timestamp */}
-                    <div className="ll-card-header">
-                      <div className="ll-card-header-left">
-                        <span className={`ll-type-pill ${config.badgeClass}`}>
-                          <IconComponent size={13} className="ll-pill-icon" />
-                          <span>{config.label}</span>
-                        </span>
-                        {item.subtitle && (
-                          <span className="ll-subject-tag" title={item.subtitle}>
-                            {item.subtitle}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="ll-card-date">
-                        <FiCalendar size={13} />
-                        <span>{formatDate(item.createdAt)}</span>
-                      </div>
-                    </div>
-
-                    {/* Card Body: Title & Content */}
-                    <div className="ll-card-body">
-                      <h2 className="ll-card-title">
-                        <a
-                          href={targetUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="ll-card-title-link"
-                          title={item.title}
-                        >
-                          {item.title}
-                        </a>
-                      </h2>
-
-                      {item.description && (
-                        <p className="ll-card-desc">{item.description}</p>
-                      )}
-                    </div>
-
-                    {materialSearchKey && (
-                      <SharedMaterialTree key={materialSearchKey} searchKey={materialSearchKey} embedded />
-                    )}
-
-                    {/* Card Footer Actions */}
-                    <div className="ll-card-footer">
-                      <a
-                        href={targetUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="ll-action-visit"
-                        title="Open saved item in a new tab"
-                      >
-                        <span>Open Item</span>
-                        <FiExternalLink size={13} />
-                      </a>
-
-                      <button
-                        type="button"
-                        className="ll-action-delete"
-                        onClick={(e) => handleDeleteItem(e, item)}
-                        disabled={isDeleting}
-                        title="Remove from Learn Later"
-                        aria-label="Remove from Learn Later"
-                      >
-                        <FiTrash2 size={14} />
-                        <span>Remove</span>
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </main>
-      {editingUpdate && (
-        <EditUpdateModal
-          isOpen
-          update={editingUpdate}
-          currentUserId={editingUpdate.userId}
-          onClose={() => setEditingUpdate(null)}
-          onSaveSuccess={(updated) => {
-            setUpdateDetails((current) => ({
-              ...current,
-              [editingUpdate._id]: { ...editingUpdate, ...updated },
-            }));
-            setEditingUpdate(null);
-          }}
-          showToast={showToast}
-        />
-      )}
-    </div>
-  );
+    load();return ()=>controller.abort();
+  },[term,type,sort,page,revision]);
+  async function remove(item){
+    D(old=>({...old,items:old.items.filter(it=>it.itemId!==item.itemId)}));
+    try{
+      const res=await authFetch("/api/learn-later/"+encodeURIComponent(item.itemId),{method:"DELETE"});
+      if(!res.ok)throw Error();
+      removeItemFromLearnLaterStorage(item.type,item.targetId,item.itemId);
+      N("Bookmark removed");
+    }catch{N("Could not remove bookmark")}
+    finally{R(v=>v+1)}
+  }
+  return <main className="ll-page-container"><section className="ll-main ll-dashboard">
+    <header><h1><Bookmark aria-hidden="true"/> Learn Later</h1><p>Your saved resources, ready when you are.</p>
+    {data && <span>{data.counts.all} saved</span>}</header>
+    <div className="ll-search-wrap"><Search aria-hidden="true"/><input className="ll-search-input" aria-label="Search saved resources" placeholder="Search saved materials, subjects, question papers..." maxLength={200} value={query} onChange={e=>Q(e.target.value)}/>{query && <button onClick={()=>Q("")}>Clear</button>}</div>
+    <div className="ll-controls">{Object.entries(categories).map(([key,label])=><button key={key} aria-pressed={type===key} onClick={()=>{F(key);P(1)}}>{label}</button>)}
+    <select aria-label="Sort saved resources" value={sort || (term?"relevance":"newest")} onChange={e=>{S(e.target.value);P(1)}}>
+    {term && <option value="relevance">Relevance</option>}<option value="newest">Recently saved</option><option value="oldest">Oldest saved</option><option value="az">Title A–Z</option><option value="za">Title Z–A</option></select>
+    <button className="ll-grid-toggle" aria-pressed={grid} onClick={()=>G(!grid)}>Grid view</button></div>
+    <div role="status">{notice}</div>
+    {status==="auth"?<Link href="/login?redirect=/learn-later">Sign in to view saved resources</Link>:status==="error"?<p>Could not load saved resources. <button onClick={()=>R(v=>v+1)}>Retry</button></p>:status==="loading"?<div aria-label="Loading saved resources" aria-busy="true" className="ll-skeleton-line"/>:<>
+    {term && <p role="status">{data.total} results</p>}
+    {!data.items.length && <p>{term || type!=="all"?"No matching saved resources.":"Your saved list is empty."} <Link href="/resources">Explore Resources</Link></p>}
+    <div className={grid?"ll-results ll-grid":"ll-results"}>{data.items.map(item=>{
+      const Icon=icons[item.type] || Folder, path=safePath(item.url), meta=item.metadata || {};
+      return <article key={item.itemId} className="ll-entry"><Icon aria-hidden="true" color={item.type==="question-paper"?"#b77908":"var(--ll-blue)"}/><div>
+      <small>{categories[item.type]} {item.createdAt && " · "+new Date(item.createdAt).toLocaleDateString()}</small>
+      <h2>{path?<Link href={path}>{highlight(item.title,term)}</Link>:item.title}</h2>
+      {!path && <span>Resource unavailable</span>}
+      <p>{[item.subtitle,meta.subjectName,meta.courseName,meta.semester,meta.fileType].filter(x=>typeof x==="string" || typeof x==="number").join(" · ")}</p>
+      {item.description && <p>{highlight(item.description,term)}</p>}
+      </div><details><summary aria-label={"Actions for "+item.title}>•••</summary>
+      {path && <button onClick={async()=>{try{await navigator.clipboard.writeText(new URL(path,location.origin).href);N("Link copied")}catch{N("Could not copy link")}}}>Copy share link</button>}
+      <button onClick={()=>remove(item)}>Remove bookmark</button></details></article>
+    })}</div>
+    {data.total>size && <nav aria-label="Saved resource pages"><button disabled={page===1} onClick={()=>P(page-1)}>Previous</button> {page} / {Math.ceil(data.total/size)} <button disabled={page*size>=data.total} onClick={()=>P(page+1)}>Next</button></nav>}</>}
+  </section></main>
 }
