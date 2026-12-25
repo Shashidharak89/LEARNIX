@@ -20,7 +20,8 @@ import {
   FiCopy,
   FiCheck,
   FiLayers,
-  FiSearch
+  FiSearch,
+  FiClipboard
 } from "react-icons/fi";
 import { exportDatabaseViaWebSocket } from "@/lib/databaseWsExporter";
 import { DATABASE_SCHEMAS, getCopyableSchemaJSON, getCopyableHeadersCSV } from "@/lib/databaseSchemas";
@@ -78,6 +79,19 @@ const COLLECTIONS_CONFIG = [
     borderColor: "#a7f3d0",
     columnsCount: DATABASE_SCHEMAS.users.headers.length,
     previewColumns: ["name", "usn", "email", "total_subjects", "total_updates"]
+  },
+  {
+    id: "question-papers",
+    title: "Question Papers",
+    shortName: "Question Papers",
+    badge: "Question Papers",
+    badgeClass: "badge-blue",
+    icon: <FiClipboard size={24} />,
+    color: "#0e7490",
+    bgColor: "#ecfeff",
+    borderColor: "#a5f3fc",
+    columnsCount: DATABASE_SCHEMAS["question-papers"].headers.length,
+    previewColumns: ["subject_name", "college_name", "university_name", "batch_start_year", "exam_type_name", "image_urls_count"]
   },
   {
     id: "searches",
@@ -203,7 +217,7 @@ export default function DatabaseManagement() {
     }
   };
 
-  // Trigger sequential export of all 4 collections
+  // Trigger sequential export of all collections
   const handleExportAll = async () => {
     if (exportingCollection) return;
 
@@ -247,13 +261,13 @@ export default function DatabaseManagement() {
         percent: 100,
         processed: totalCollections,
         total: totalCollections,
-        status: "All 4 collections downloaded successfully with nested attributes!",
+        status: `All ${totalCollections} collections downloaded successfully with nested attributes!`,
         method: wsOnline ? "websocket" : "http"
       });
 
       setExportResult({
         success: true,
-        filename: "All 4 Comprehensive CSV Datasets Exported",
+        filename: `All ${totalCollections} Comprehensive CSV Datasets Exported`,
         rowCount: results.reduce((acc, r) => acc + (r.rowCount || 0), 0),
         sizeBytes: results.reduce((acc, r) => acc + (r.sizeBytes || 0), 0),
         isBundle: true
@@ -368,7 +382,7 @@ export default function DatabaseManagement() {
             className="dbm-export-all-btn"
           >
             <FiDownload size={18} />
-            <span>Download All 5 Collections</span>
+            <span>Download All {COLLECTIONS_CONFIG.length} Collections</span>
           </button>
         </div>
       </header>
@@ -441,6 +455,17 @@ export default function DatabaseManagement() {
               {loadingStats ? "..." : stats?.searchesCount ?? 0}
             </div>
             <span className="dbm-stat-sub">Tracked queries in DynamoDB across all sources</span>
+          </div>
+        </div>
+
+        <div className="dbm-stat-card">
+          <div className="dbm-stat-icon-wrap" style={{ background: "#ecfeff", color: "#0e7490" }}>
+            <FiClipboard size={22} />
+          </div>
+          <div className="dbm-stat-info">
+            <span className="dbm-stat-label">Question Papers</span>
+            <div className="dbm-stat-number">{loadingStats ? "..." : stats?.questionPapersCount ?? 0}</div>
+            <span className="dbm-stat-sub">Stored question paper records</span>
           </div>
         </div>
       </section>

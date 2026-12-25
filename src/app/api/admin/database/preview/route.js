@@ -12,7 +12,7 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const collection = searchParams.get("collection") || "resources";
 
-    const allowed = ["resources", "study-materials", "updates", "users", "searches"];
+    const allowed = ["resources", "study-materials", "updates", "users", "searches", "question-papers"];
     if (!allowed.includes(collection)) {
       return NextResponse.json(
         { error: `Invalid collection: ${collection}. Must be one of: ${allowed.join(", ")}` },

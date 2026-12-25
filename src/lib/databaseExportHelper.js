@@ -13,6 +13,14 @@ import Update from "@/models/Update";
 import Work from "@/models/Work";
 import { DATABASE_SCHEMAS } from "@/lib/databaseSchemas";
 import { getAllSearchesForExport } from "@/lib/searchTracker";
+import QPImages from "@/models/QPImages";
+import QPSubjects from "@/models/QPSubjects";
+import QPColleges from "@/models/QPColleges";
+import QPUniversities from "@/models/QPUniversities";
+import QPCourse from "@/models/QPCourse";
+import QPSemesters from "@/models/QPSemesters";
+import QPBatches from "@/models/QPBatches";
+import QPExamType from "@/models/QPExamType";
 
 /**
  * Filter that matches all documents with public visibility:
@@ -68,7 +76,8 @@ export async function getDatabaseStats() {
     smSubjectsCount,
     publicUpdatesCount,
     usersCount,
-    searchesCount
+    searchesCount,
+    questionPapersCount
   ] = await Promise.all([
     Topic.countDocuments(PUBLIC_VISIBILITY_FILTER).catch(() => 0),
     Subject.countDocuments(PUBLIC_VISIBILITY_FILTER).catch(() => 0),
@@ -76,7 +85,8 @@ export async function getDatabaseStats() {
     SMSubject.countDocuments({}).catch(() => 0),
     Update.countDocuments(PUBLIC_VISIBILITY_FILTER).catch(() => 0),
     User.countDocuments({}).catch(() => 0),
-    getAllSearchesForExport().then((items) => items.length).catch(() => 0)
+    getAllSearchesForExport().then((items) => items.length).catch(() => 0),
+    QPImages.countDocuments({}).catch(() => 0)
   ]);
 
   return {
@@ -88,6 +98,7 @@ export async function getDatabaseStats() {
     publicUpdatesCount,
     usersCount,
     searchesCount,
+    questionPapersCount,
     timestamp: new Date().toISOString()
   };
 }
@@ -823,6 +834,50 @@ export async function buildSearchesCSV(onProgress = () => {}) {
   };
 }
 
+/** Export question paper records with their academic taxonomy references. */
+export async function buildQuestionPapersCSV(onProgress = () => {}) {
+  await connectDB();
+  onProgress({ percent: 10, processed: 0, total: 100, status: "Querying question papers and academic metadata..." });
+  const papers = await QPImages.find({})
+    .populate({ path: "subject", model: QPSubjects, populate: [
+      { path: "college", model: QPColleges, populate: { path: "university", model: QPUniversities } },
+      { path: "course", model: QPCourse },
+      { path: "semester", model: QPSemesters }
+    ] })
+    .populate({ path: "college", model: QPColleges, populate: { path: "university", model: QPUniversities } })
+    .populate({ path: "batch", model: QPBatches })
+    .populate({ path: "examtype", model: QPExamType })
+    .sort({ createdAt: -1 }).lean();
+
+  const headers = DATABASE_SCHEMAS["question-papers"].headers;
+  const rows = [headers.join(",")];
+  for (let i = 0; i < papers.length; i++) {
+    const paper = papers[i];
+    const subject = paper.subject && typeof paper.subject === "object" ? paper.subject : {};
+    const college = paper.college && typeof paper.college === "object" ? paper.college : (subject.college || {});
+    const university = college.university && typeof college.university === "object" ? college.university : {};
+    const course = subject.course && typeof subject.course === "object" ? subject.course : {};
+    const semester = subject.semester && typeof subject.semester === "object" ? subject.semester : {};
+    const batch = paper.batch && typeof paper.batch === "object" ? paper.batch : {};
+    const examtype = paper.examtype && typeof paper.examtype === "object" ? paper.examtype : {};
+    const imageUrls = Array.isArray(paper.imageUrls) ? paper.imageUrls : [];
+    const keywords = Array.isArray(paper.keywords) ? paper.keywords : [];
+    rows.push([
+      paper._id, imageUrls.length, imageUrls.join("; "), JSON.stringify(imageUrls), paper.visitLink || "", keywords.join("; "), JSON.stringify(keywords), formatDate(paper.createdAt), formatDate(paper.updatedAt), paper.__v ?? 0,
+      subject._id || paper.subject || "", subject.name || "", JSON.stringify(subject.keywords || []),
+      college._id || paper.college || "", college.name || "", college.location || "",
+      university._id || "", university.name || "", university.city || "", university.state || "", university.district || "",
+      course._id || "", course.name || "", semester._id || "", semester.semesterNumber ?? "", batch._id || paper.batch || "", batch.startYear ?? "", batch.endYear ?? "", examtype._id || paper.examtype || "", examtype.name || ""
+    ].map(escapeCSV).join(","));
+    if ((i + 1) % 50 === 0 || i + 1 === papers.length) {
+      onProgress({ percent: Math.min(95, 20 + Math.round(((i + 1) / (papers.length || 1)) * 75)), processed: i + 1, total: papers.length, status: `Formatting question papers (${i + 1}/${papers.length})...` });
+    }
+  }
+  const csvContent = rows.join("\r\n");
+  onProgress({ percent: 100, processed: papers.length, total: papers.length, status: "Complete" });
+  return { filename: DATABASE_SCHEMAS["question-papers"].filename, csvContent, rowCount: papers.length, sizeBytes: Buffer.byteLength(csvContent, "utf8") };
+}
+
 /**
  * 6. Master export function dispatching by collection name
  */
@@ -838,6 +893,8 @@ export async function generateCollectionCSV(collectionType, onProgress = () => {
       return buildUsersCSV(onProgress);
     case "searches":
       return buildSearchesCSV(onProgress);
+    case "question-papers":
+      return buildQuestionPapersCSV(onProgress);
     default:
       throw new Error(`Unknown export collection type: "${collectionType}"`);
   }

@@ -340,6 +340,52 @@ export const DATABASE_SCHEMAS = {
       { name: "uploads_summary_json", type: "JSON", sourceModel: "Calculated", description: "Structured JSON breakdown of user's upload footprint" }
     ]
   },
+  "question-papers": {
+    id: "question-papers",
+    title: "Question Papers",
+    filename: "Question_Papers.csv",
+    entity: "QPImages with subject, college, university, course, semester, batch, and exam type",
+    description: "Question-paper image records with their stored URLs, keywords, and linked academic taxonomy records.",
+    headers: [
+      "question_paper_id", "image_urls_count", "image_urls", "image_urls_json", "visit_link", "keywords", "keywords_json", "created_at", "updated_at", "version_v",
+      "subject_id", "subject_name", "subject_keywords_json",
+      "college_id", "college_name", "college_location",
+      "university_id", "university_name", "university_city", "university_state", "university_district",
+      "course_id", "course_name", "semester_id", "semester_number", "batch_id", "batch_start_year", "batch_end_year", "exam_type_id", "exam_type_name"
+    ],
+    attributes: [
+      { name: "question_paper_id", type: "ObjectId", sourceModel: "QPImages._id", description: "Question paper record identifier" },
+      { name: "image_urls_count", type: "Number", sourceModel: "QPImages.imageUrls.length", description: "Number of stored page image URLs" },
+      { name: "image_urls", type: "String", sourceModel: "QPImages.imageUrls", description: "Semicolon-separated page image URLs" },
+      { name: "image_urls_json", type: "JSON", sourceModel: "QPImages.imageUrls", description: "Page image URLs as a JSON array" },
+      { name: "visit_link", type: "String", sourceModel: "QPImages.visitLink", description: "Optional linked visit URL" },
+      { name: "keywords", type: "String", sourceModel: "QPImages.keywords", description: "Semicolon-separated search keywords" },
+      { name: "keywords_json", type: "JSON", sourceModel: "QPImages.keywords", description: "Search keywords as a JSON array" },
+      { name: "created_at", type: "ISO Date", sourceModel: "QPImages.createdAt", description: "Record creation time" },
+      { name: "updated_at", type: "ISO Date", sourceModel: "QPImages.updatedAt", description: "Record update time" },
+      { name: "version_v", type: "Number", sourceModel: "QPImages.__v", description: "MongoDB document version" },
+      { name: "subject_id", type: "ObjectId", sourceModel: "QPSubjects._id", description: "Subject identifier" },
+      { name: "subject_name", type: "String", sourceModel: "QPSubjects.name", description: "Subject name" },
+      { name: "subject_keywords_json", type: "JSON", sourceModel: "QPSubjects.keywords", description: "Subject search keywords" },
+      { name: "college_id", type: "ObjectId", sourceModel: "QPColleges._id", description: "College identifier" },
+      { name: "college_name", type: "String", sourceModel: "QPColleges.name", description: "College name" },
+      { name: "college_location", type: "String", sourceModel: "QPColleges.location", description: "College location" },
+      { name: "university_id", type: "ObjectId", sourceModel: "QPUniversities._id", description: "University identifier" },
+      { name: "university_name", type: "String", sourceModel: "QPUniversities.name", description: "University name" },
+      { name: "university_city", type: "String", sourceModel: "QPUniversities.city", description: "University city" },
+      { name: "university_state", type: "String", sourceModel: "QPUniversities.state", description: "University state" },
+      { name: "university_district", type: "String", sourceModel: "QPUniversities.district", description: "University district" },
+      { name: "course_id", type: "ObjectId", sourceModel: "QPCourse._id", description: "Course identifier" },
+      { name: "course_name", type: "String", sourceModel: "QPCourse.name", description: "Course name" },
+      { name: "semester_id", type: "ObjectId", sourceModel: "QPSemesters._id", description: "Semester identifier" },
+      { name: "semester_number", type: "Number", sourceModel: "QPSemesters.semesterNumber", description: "Semester number" },
+      { name: "batch_id", type: "ObjectId", sourceModel: "QPBatches._id", description: "Academic batch identifier" },
+      { name: "batch_start_year", type: "Number", sourceModel: "QPBatches.startYear", description: "Batch start year" },
+      { name: "batch_end_year", type: "Number", sourceModel: "QPBatches.endYear", description: "Batch end year" },
+      { name: "exam_type_id", type: "ObjectId", sourceModel: "QPExamType._id", description: "Exam type identifier" },
+      { name: "exam_type_name", type: "String", sourceModel: "QPExamType.name", description: "Exam type name" }
+    ]
+  },
   searches: {
     id: "searches",
     title: "Searches",
