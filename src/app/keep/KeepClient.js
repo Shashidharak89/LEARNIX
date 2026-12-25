@@ -47,8 +47,12 @@ function ItemContent({ item, full, onDownload, onPreview, busy }) {
         </div>;
       })}
       {files.map((file, index) => <div className="keep-file-block" key={`${file.publicId || file.name}-${index}`}>
-        <span className="keep-file-icon"><FileIcon size={18} aria-hidden="true" /></span>
-        <div className="keep-file-info"><strong title={file.name}>{file.name}</strong><span>{Math.ceil(file.size / 1024)} KB</span></div>
+        <button type="button" className="keep-file-open" disabled={busy}
+          aria-label={`Open ${file.name} in preview`} title={`Open ${file.name}`}
+          onClick={() => onPreview(item, index)}>
+          <span className="keep-file-icon"><FileIcon size={18} aria-hidden="true" /></span>
+          <span className="keep-file-info"><strong title={file.name}>{file.name}</strong><span>{Math.ceil((file.size || 0) / 1024)} KB</span></span>
+        </button>
         <KeepButton icon={EyeIcon} className="keep-download" disabled={busy} title="Preview" aria-label={`Preview ${file.name}`} onClick={() => onPreview(item, index)} />
         <KeepButton icon={DownloadIcon} className="keep-download" disabled={busy} title="Download" aria-label={`Download ${file.name}`} onClick={() => onDownload(item, index)} />
       </div>)}
@@ -390,7 +394,7 @@ export default function KeepClient() {
       };
       const extension = filename.split(".").pop()?.toLowerCase();
       const imageMime = mimeType.startsWith("image/") ? mimeType : imageMimeByExtension[extension] || "image/jpeg";
-      const imageUrl = URL.createObjectURL(new Blob([blob], { type: imageMime }));
+      const imageUrl = window.URL.createObjectURL(new window.Blob([blob], { type: imageMime }));
       setPreviewContent({ kind: "image", url: imageUrl });
       setActiveItem(fileItem);
       setDialogError("");
