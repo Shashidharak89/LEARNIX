@@ -851,6 +851,13 @@ export async function buildQuestionPapersCSV(onProgress = () => {}) {
 
   const headers = DATABASE_SCHEMAS["question-papers"].headers;
   const rows = [headers.join(",")];
+  const idValue = (value) => {
+    if (!value) return "";
+    if (typeof value === "string") return value;
+    if (typeof value.toHexString === "function") return value.toHexString();
+    if (value._id) return idValue(value._id);
+    return String(value);
+  };
   for (let i = 0; i < papers.length; i++) {
     const paper = papers[i];
     const subject = paper.subject && typeof paper.subject === "object" ? paper.subject : {};
@@ -863,11 +870,11 @@ export async function buildQuestionPapersCSV(onProgress = () => {}) {
     const imageUrls = Array.isArray(paper.imageUrls) ? paper.imageUrls : [];
     const keywords = Array.isArray(paper.keywords) ? paper.keywords : [];
     rows.push([
-      paper._id, imageUrls.length, imageUrls.join("; "), JSON.stringify(imageUrls), paper.visitLink || "", keywords.join("; "), JSON.stringify(keywords), formatDate(paper.createdAt), formatDate(paper.updatedAt), paper.__v ?? 0,
-      subject._id || paper.subject || "", subject.name || "", JSON.stringify(subject.keywords || []),
-      college._id || paper.college || "", college.name || "", college.location || "",
-      university._id || "", university.name || "", university.city || "", university.state || "", university.district || "",
-      course._id || "", course.name || "", semester._id || "", semester.semesterNumber ?? "", batch._id || paper.batch || "", batch.startYear ?? "", batch.endYear ?? "", examtype._id || paper.examtype || "", examtype.name || ""
+      idValue(paper._id), imageUrls.length, imageUrls.join("; "), JSON.stringify(imageUrls), paper.visitLink || "", keywords.join("; "), JSON.stringify(keywords), formatDate(paper.createdAt), formatDate(paper.updatedAt), paper.__v ?? 0,
+      idValue(subject._id || paper.subject), subject.name || "", JSON.stringify(subject.keywords || []),
+      idValue(college._id || paper.college), college.name || "", college.location || "",
+      idValue(university._id), university.name || "", university.city || "", university.state || "", university.district || "",
+      idValue(course._id), course.name || "", idValue(semester._id), semester.semesterNumber ?? "", idValue(batch._id || paper.batch), batch.startYear ?? "", batch.endYear ?? "", idValue(examtype._id || paper.examtype), examtype.name || ""
     ].map(escapeCSV).join(","));
     if ((i + 1) % 50 === 0 || i + 1 === papers.length) {
       onProgress({ percent: Math.min(95, 20 + Math.round(((i + 1) / (papers.length || 1)) * 75)), processed: i + 1, total: papers.length, status: `Formatting question papers (${i + 1}/${papers.length})...` });
