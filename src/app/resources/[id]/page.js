@@ -23,7 +23,9 @@ const loadPage = cache(async (id) => {
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
   const caller = token && verifyAccessToken(token)
     ? await resolveAuthenticatedUser({ headers: { get: (name) => name === "authorization" ? authorization : null } }) : null;
-  const member = caller ? await presentMemberResource(resource, caller) : null;
+  const isPrefetch = requestHeaders.has("next-router-prefetch") ||
+    requestHeaders.get("purpose") === "prefetch";
+  const member = caller ? await presentMemberResource(resource, caller, { countView: !isPrefetch }) : null;
   if (member && member.status !== 200) notFound();
   if (!member && (!isPublishedResource(resource.topic) || !isPublishedResource(resource.subject))) notFound();
 

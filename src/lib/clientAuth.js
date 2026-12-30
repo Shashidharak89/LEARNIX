@@ -44,6 +44,11 @@ async function refreshAccessToken(rejectedToken) {
   return refreshInFlight;
 }
 
+export async function restoreResourceSession() {
+  const token = getStoredToken();
+  return Boolean(token && await refreshAccessToken(token));
+}
+
 function syncAuthStorageFromUser(user, token = "") {
   if (typeof window === "undefined") return;
   if (!user || !user.usn) {

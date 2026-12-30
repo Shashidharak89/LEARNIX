@@ -1,71 +1,46 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "../../components/Navbar";
 import WorkTopicPage, { FullPageSkeleton } from "./WorkTopicPage";
 import ShareToUsersModal from "./ShareToUsersModal";
-import { authFetch } from "@/lib/clientAuth";
+import { restoreResourceSession } from "@/lib/clientAuth";
 import { LockIcon } from "@animateicons/react/lucide";
 
 const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFound = false }) => {
   const pathname = usePathname();
   const id = pathname?.match(/^\/resources\/([a-f\d]{24})$/i)?.[1];
-  const [android, setAndroid] = useState(isAndroid ?? false);
-  const [data, setData] = useState(initialData ?? null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const router = useRouter();
+  const recoveryAttempt = useRef(null);
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const data = sessionEnded ? null : initialData;
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [sharePayload, setSharePayload] = useState({ url: "", text: "" });
 
   useEffect(() => {
-    const controller = new window.AbortController();
-    const clear = () => {
-      setData(null);
-      setLoading(false);
-    };
-    const load = async () => {
-      if (!id || !window.localStorage.getItem("token")) return;
-      if (isAndroid === undefined) setAndroid(/android/i.test(window.navigator.userAgent));
-      if (!initialData) setLoading(true);
-      try {
-        const response = await authFetch(`/api/work/getbytopicid/${id}`, {
-          signal: controller.signal, cache: "no-store",
-        });
-        if (controller.signal.aborted) return;
-        if (!response.ok) {
-          clear();
-          if (!recoveringNotFound && response.status !== 401) setError("Failed to fetch data");
-          return;
-        }
-        const next = await response.json();
-        if (!controller.signal.aborted) setData(next);
-      } catch {
-        if (!controller.signal.aborted && !initialData && !recoveringNotFound) setError("Failed to fetch data");
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    };
+    if (initialData || !id || recoveryAttempt.current === id) return;
+    recoveryAttempt.current = id;
+    restoreResourceSession().then((restored) => {
+      if (restored) router.refresh();
+    }).catch(() => {});
+  }, [id, initialData, router]);
+
+  useEffect(() => {
+    const handleExpiry = () => setSessionEnded(true);
     const handleStorage = (event) => {
       if ((event.key === "token" || event.key === null) && !window.localStorage.getItem("token")) {
-        controller.abort();
-        clear();
+        handleExpiry();
       }
     };
-    const handleExpiry = () => {
-      controller.abort();
-      clear();
-    };
-    load();
     window.addEventListener("storage", handleStorage);
     window.addEventListener("learnix:auth-expired", handleExpiry);
     return () => {
-      controller.abort();
       window.removeEventListener("storage", handleStorage);
       window.removeEventListener("learnix:auth-expired", handleExpiry);
     };
-  }, [id, initialData, isAndroid, recoveringNotFound]);
+  }, []);
 
   const downloadTopicAsPDF = async (data, options = {}) => {
     const customDownloadLink = data?.topic?.downloadlink?.trim();
@@ -251,9 +226,7 @@ const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFo
   return (
     <div className="wtp-page-wrapper">
       <Navbar />
-      {loading ? (
-        <FullPageSkeleton />
-      ) : !data && recoveringNotFound ? (
+      {!data && recoveringNotFound ? (
         <main className="wtp-access-area">
           <section className="wtp-access-card">
             <h1>Resource unavailable</h1>
@@ -261,7 +234,7 @@ const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFo
             <Link href="/resources" className="wtp-access-action">Browse resources</Link>
           </section>
         </main>
-      ) : !data && !error ? (
+      ) : !data ? (
         <div className="wtp-locked-shell">
           <FullPageSkeleton />
           <div className="wtp-locked-overlay" role="dialog" aria-labelledby="wtp-login-title">
@@ -296,12 +269,11 @@ const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFo
           <WorkTopicPage
             data={data}
             loading={false}
-            error={error}
             onDownload={downloadTopicAsPDF}
             onShare={handleShare}
             topicId={id}
             usingCachedData={false}
-            isAndroid={android}
+            isAndroid={isAndroid ?? false}
           />
 
           <ShareToUsersModal
