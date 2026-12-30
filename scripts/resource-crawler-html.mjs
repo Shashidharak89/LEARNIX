@@ -15,8 +15,10 @@ function date(label, value) {
 export function renderCrawlerHtml(id, resource) {
   const media = `/resources/${encodeURIComponent(id)}/media`;
   const facts = resourcePreviewFacts({ ...resource.metadata, subject: resource.subject });
-  const images = resource.imageIndexes.map((index) =>
-    `<figure><img src="${media}/image-${index}" alt="Page ${index + 1}"></figure>`).join("");
+  const images = resource.imageUrls.map((source, index) => {
+    const url = escape(source);
+    return `<figure><img src="${url}" alt="Page ${index + 1}"><figcaption><a href="${url}">${url}</a></figcaption></figure>`;
+  }).join("");
   const text = resource.extractedText.split("\f").map((page, index) => page.trim() ?
     `<section><h3>Page ${index + 1}</h3><pre>${escape(page)}</pre></section>` : "").join("");
   return `<!doctype html>
@@ -53,7 +55,7 @@ export async function sendCrawlerHtml(res, id, crawler) {
   if (process.env.RESOURCE_LOG_VERIFIED_CRAWLERS === "true") {
     console.info("Resource crawler response", {
       branch: "standalone-html", resourceId: id, status,
-      imageCount: resource?.imageIndexes.length ?? 0,
+      imageCount: resource?.imageUrls.length ?? 0,
       extractedTextLength: resource?.extractedText.length ?? 0,
     });
   }

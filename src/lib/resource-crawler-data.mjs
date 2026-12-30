@@ -43,8 +43,8 @@ export async function loadCrawlerResource(resource, crawler) {
     subject: subject.subject,
     description: approval?.description || `${topic.topic} — ${subject.subject}`,
     content: typeof topic.content === "string" && !topic.content.startsWith("data:application/pdf;base64,") ? topic.content : "",
-    imageIndexes: Array.isArray(topic.images)
-      ? topic.images.flatMap((source, index) => isAllowedResourceUrl(source) ? [index] : []) : [],
+    imageUrls: Array.isArray(topic.images)
+      ? topic.images.filter(isPublicCloudinaryImage) : [],
     hasDocument: isAllowedDocumentSource(topic.downloadlink?.trim()) ||
       (typeof topic.content === "string" && topic.content.startsWith("data:application/pdf;base64,")),
     published: topic.timestamp,
@@ -53,6 +53,13 @@ export async function loadCrawlerResource(resource, crawler) {
     extractedText: typeof extraction?.text === "string" ? extraction.text : "",
     revision,
   };
+}
+
+function isPublicCloudinaryImage(value) {
+  if (!isAllowedResourceUrl(value)) return false;
+  const url = new URL(value);
+  return url.origin === "https://res.cloudinary.com" && !url.search && !url.hash &&
+    /^\/[\w-]+\/image\/upload\/(?!s--)[^/]/.test(url.pathname);
 }
 
 export function isAllowedResourceUrl(value) {
