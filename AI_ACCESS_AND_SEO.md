@@ -185,6 +185,12 @@ For deployment verification, build with `npm run build -- --webpack`, start the 
 
 ## AI client search integration
 
+### Local verification status (2026-12-30)
+
+The webpack production build passed after adding `/openapi.json` and the MCP tool metadata. Targeted ESLint on the MCP route passed. The global-search and resource-access regression suites passed (2 test files). MCP search IDs are now type-qualified (`resource:<id>`, `article:<id>`, etc.); fetch accepts that stable ID and checks its public visibility independently.
+
+The homepage `/api/hero-search` route and server-rendered `/search` page still use different search implementations. Live MongoDB comparisons for Java, DSA, AIML, MERN, and category terms; Redis cache and invalidation tests; p50/p95 latency measurements; and MCP Inspector execution are not verified locally. Do not claim search consistency or production crawler ingress behavior until those checks pass on the deployed architecture. No production deployment was performed.
+
 LEARNIX exposes read-only search over the same catalog matching service used by the homepage search bar and results modal. It covers public resources, updates, study materials, question paper subjects, and the site's published article catalog. Android endpoints are not involved.
 
 ## HTTP API

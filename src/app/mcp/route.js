@@ -32,12 +32,16 @@ async function callSearch(args, request) {
   target.searchParams.set("page", String(args.page || 1));
   target.searchParams.set("limit", String(args.limit || 20));
   const response = await publicSearch(new NextRequest(target));
-  return response.json();
+  const data = await response.json();
+  if (Array.isArray(data.results)) data.results = data.results.map((item) => ({ ...item, id: `${item.resourceType}:${item.id}` }));
+  return data;
 }
 async function callFetch(args, request) {
-  for (const type of args.resourceType ? [args.resourceType] : ["resource", "update", "material", "question_paper", "article"]) {
+  const match = /^(resource|update|material|question_paper|article):(.+)$/.exec(args.id);
+  if (!match || (args.resourceType && args.resourceType !== match[1])) return { ok: false, data: { error: "Use the stable ID returned by the MCP search tool." } };
+  for (const type of [match[1]]) {
     const target = new URL("/api/public/fetch", request.url);
-    target.searchParams.set("id", args.id);
+    target.searchParams.set("id", match[2]);
     target.searchParams.set("resourceType", type);
     const response = await publicFetch(new NextRequest(target));
     const data = await response.json();

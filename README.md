@@ -52,7 +52,7 @@ These are the primary navigation routes shown in the left sidebar of the app. Us
 
 - `/dashboard` — Dashboard (home for authenticated users)
 - `/login` — Login / Register
-- `/search` — Search (users, works, topics)
+- `/search` — Server-rendered public catalog search (resources, study materials, question papers, updates and articles)
 - `/learn` — Learn (structured study content)
 - `/works` — Uploaded Works (browse uploaded student works)
 - `/upload` — Upload (add new subjects/topics/works; includes Updates banner)
@@ -111,7 +111,8 @@ Visit `http://localhost:3000`
 
 **Developer Notes**
 
-- Auth model currently relies on a localStorage `usn` value to resolve a server-side `userId` through `GET /api/user/id?usn=`. Consider adding JWT/session-based auth for production.
+- Authentication uses the existing JWT and server-side session flow. Browser storage is only a client-side convenience; protected resource and account APIs verify authorization on the server.
+- The homepage search bar uses `/api/hero-search`; `/search` is an indexed server-rendered public search page. External clients can use `/api/public/search` or the read-only MCP endpoint at `/mcp`. See `AI_ACCESS_AND_SEO.md` for access rules and integration details.
 - Chunked upload backend endpoints are planned but not yet implemented. Frontend chunk splitting exists.
 - Form styling and components use standard CSS files under `src/app/.../styles`. A recent addition: `AddUpdateForm.css` (for the Updates manager) — ensure `AddUpdateForm.js` imports it.
 
