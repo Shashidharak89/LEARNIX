@@ -9,6 +9,7 @@ const tools = [
     name: "search",
     title: "Search LEARNIX",
     description: "Search LEARNIX's public question papers, study materials, resources, and updates using the same keyword matching and relevance ranking as its homepage search. Use category to narrow results; omit it for all categories. Results include canonical URLs and public metadata only.",
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: { type: "object", properties: { query: { type: "string", minLength: 1, maxLength: 200, description: "Keywords as entered in LEARNIX homepage search. Prefixes such as QP, question paper, study material, resource, update, or article select a category." }, category: { type: "string", enum: ["all", "questionPapers", "materials", "works", "updates", "articles"], description: "Optional category restriction." }, page: { type: "integer", minimum: 1, default: 1 }, limit: { type: "integer", minimum: 1, maximum: 50, default: 20 } }, required: ["query"], additionalProperties: false },
     outputSchema: { type: "object", properties: { query: { type: "string" }, category: { type: "string" }, results: { type: "array", items: { type: "object", properties: { id: { type: "string" }, title: { type: "string" }, resourceType: { type: "string" }, canonicalUrl: { type: "string", format: "uri" }, description: { type: "string" }, subject: { type: "string" }, metadata: { type: "object" }, publicationDate: {} }, required: ["id", "title", "resourceType", "canonicalUrl"] } }, total: { type: "integer" }, categoryCounts: { type: "object" }, pagination: { type: "object" } }, required: ["query", "results", "total", "categoryCounts", "pagination"] },
   },
@@ -16,7 +17,8 @@ const tools = [
     name: "fetch",
     title: "Fetch LEARNIX search results",
     description: "Fetch eligible public metadata for one result using its returned ID and resourceType. Call search first and pass both values from a matching result. Private and unlisted content is never returned.",
-    inputSchema: { type: "object", properties: { id: { type: "string", minLength: 1, maxLength: 128, description: "ID from a LEARNIX search result." }, resourceType: { type: "string", enum: ["resource", "update", "material", "question_paper", "article"], description: "resourceType from that same result." } }, required: ["id", "resourceType"], additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    inputSchema: { type: "object", properties: { id: { type: "string", minLength: 1, maxLength: 128, description: "ID from a LEARNIX search result." }, resourceType: { type: "string", enum: ["resource", "update", "material", "question_paper", "article"], description: "Optional resourceType from that same result." } }, required: ["id"], additionalProperties: false },
     outputSchema: { type: "object", properties: { id: { type: "string" }, title: { type: "string" }, resourceType: { type: "string" }, canonicalUrl: { type: "string", format: "uri" }, description: { type: "string" }, subject: { type: "string" }, metadata: { type: "object" }, publicationDate: {} }, required: ["id", "title", "resourceType", "canonicalUrl"] },
   },
 ];
@@ -33,11 +35,15 @@ async function callSearch(args, request) {
   return response.json();
 }
 async function callFetch(args, request) {
-  const target = new URL("/api/public/fetch", request.url);
-  target.searchParams.set("id", args.id);
-  target.searchParams.set("resourceType", args.resourceType);
-  const response = await publicFetch(new NextRequest(target));
-  return { ok: response.ok, data: await response.json() };
+  for (const type of args.resourceType ? [args.resourceType] : ["resource", "update", "material", "question_paper", "article"]) {
+    const target = new URL("/api/public/fetch", request.url);
+    target.searchParams.set("id", args.id);
+    target.searchParams.set("resourceType", type);
+    const response = await publicFetch(new NextRequest(target));
+    const data = await response.json();
+    if (response.ok || response.status !== 404) return { ok: response.ok, data };
+  }
+  return { ok: false, data: { error: "Public record not found." } };
 }
 
 export async function POST(request) {
@@ -55,7 +61,7 @@ export async function POST(request) {
     const name = body.params?.name;
     const args = body.params?.arguments || {};
     if (name === "search" && !args.query?.trim()) payload = failure(id, -32602, "Search requires a non-empty query.");
-    else if (name === "fetch" && (!args.id?.trim() || !args.resourceType)) payload = failure(id, -32602, "Fetch requires a search result ID and resourceType.");
+    else if (name === "fetch" && !args.id?.trim()) payload = failure(id, -32602, "Fetch requires a search result ID.");
     else if (!["search", "fetch"].includes(name)) payload = failure(id, -32602, "Unknown read-only tool.");
     else {
       try {
