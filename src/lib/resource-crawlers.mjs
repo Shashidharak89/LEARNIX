@@ -16,7 +16,6 @@ const sources = {
 };
 
 export const searchEngines = new Set(["Googlebot", "bingbot"]);
-export const trainingAllowed = () => process.env.RESOURCE_ALLOW_GPTBOT === "true";
 const contextKey = Symbol.for("learnix.resource-crawler-context");
 export const crawlerContext = globalThis[contextKey] ?? new AsyncLocalStorage();
 globalThis[contextKey] = crawlerContext;
@@ -108,7 +107,9 @@ export async function verifyCrawler(userAgent, socketIp) {
   const matches = [...userAgent.matchAll(candidates)];
   if (matches.length !== 1 || /(?:^|[\s;(])ClaudeBot(?:\/|[\s;)]|$)/i.test(userAgent)) return null;
   const name = Object.keys(sources).find((key) => key.toLowerCase() === matches[0][1].toLowerCase());
-  if (name === "GPTBot" && !trainingAllowed()) return null;
+  if (name === "GPTBot") return null;
+  const configuredAgents = process.env.RESOURCE_CRAWLER_AGENTS;
+  if (configuredAgents !== undefined && !configuredAgents.split(",").map((agent) => agent.trim()).includes(name)) return null;
   const ranges = await rangesFor(sources[name]);
   if (ranges) return ranges.check(ip, family === 4 ? "ipv4" : "ipv6") ? name : null;
   if (process.env.RESOURCE_CRAWLER_DNS_FALLBACK === "true" && reverseDomains[name]) {

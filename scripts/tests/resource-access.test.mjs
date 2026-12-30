@@ -117,3 +117,129 @@ test("resource API requires Bearer auth, preserves status and disables caching",
     delete globalThis.learnixResourceFixture;
   }
 });
+
+test("existing NGINX ingress uses a single authenticated client IP and strips internal headers", async () => {
+  const { createCrawlerIngress } = await import("../../src/lib/resource-ingress.mjs");
+  const secret = "z".repeat(43);
+  const viaNginx = createCrawlerIngress("nginx", "127.0.0.1", secret);
+  const viaDirect = createCrawlerIngress("direct", "0.0.0.0");
+  const req = (peer, address, token) => ({
+    socket: { remoteAddress: peer },
+    headers: { "x-learnix-client-ip": address, "x-learnix-proxy-token": token, "x-forwarded-for": "203.0.113.2" },
+  });
+  const trusted = req("::ffff:127.0.0.1", "2001:db8::123", secret);
+  trusted.rawHeaders = ["X-Learnix-Client-IP", "2001:db8::123", "X-Learnix-Proxy-Token", secret, "Host", "example.test"];
+  assert.equal(viaNginx(trusted), "2001:db8::123");
+  assert.deepEqual(trusted.rawHeaders, ["Host", "example.test"]);
+  assert.deepEqual(trusted.headers, { "x-forwarded-for": "203.0.113.2" });
+  assert.equal(viaNginx(req("192.0.2.1", "192.0.2.2", secret)), null);
+  assert.equal(viaNginx(req("127.0.0.1", "192.0.2.2", undefined)), null);
+  assert.equal(viaNginx(req("127.0.0.1", "192.0.2.2, 192.0.2.1", secret)), null);
+  assert.equal(viaDirect(req("127.0.0.1", "192.0.2.2", secret)), "127.0.0.1");
+  assert.throws(() => createCrawlerIngress("nginx", "0.0.0.0", secret));
+});
+
+test("reviews require rights and text, reject training and keep private text out of public metadata", async () => {
+  const { reviewedApproval, resourcePreviewFacts, publicApprovalFields } = await import("../../src/lib/resource-approval.mjs");
+  const draft = { description: "Public preview", text: "Reviewed document", crawlers: ["ChatGPT-User", "OAI-SearchBot"], distributionApproved: true };
+  assert.equal(reviewedApproval({ ...draft, distributionApproved: false }), null);
+  assert.equal(reviewedApproval({ ...draft, text: "" }), null);
+  assert.equal(reviewedApproval({ ...draft, crawlers: ["GPTBot"] }), null);
+  const approval = reviewedApproval({ ...draft, semester: "4", examType: "Midterm", batch: "2026", paperCode: "PHY-4" });
+  assert.deepEqual(approval.crawlers, draft.crawlers);
+  assert.deepEqual(resourcePreviewFacts({ ...approval, subject: "Physics" }), [
+    ["Subject", "Physics"], ["Semester", "4"], ["Exam type", "Midterm"], ["Batch", "2026"], ["Paper code", "PHY-4"],
+  ]);
+  assert.equal(publicApprovalFields.text, undefined);
+  assert.equal(publicApprovalFields.crawlers, undefined);
+});
+
+test("Google web sign-in sets the scoped SSR cookie and Android keeps native refresh credentials", async () => {
+  const jwt = (await import("jsonwebtoken")).default;
+  const secret = "test-only-session-signing-secret";
+  const originalClientId = process.env.CLIENT_ID;
+  const originalSecret = process.env.SECRET_KEY;
+  process.env.CLIENT_ID = "fixture-client";
+  process.env.SECRET_KEY = secret;
+  const user = {
+    _id: "a".repeat(24), email: "fixture@example.test", name: "Fixture", usn: "FIXTURE",
+    role: "user", plan: "basic", save: async () => {},
+  };
+  const query = (value) => ({
+    select: () => query(value), lean: () => query(value), sort: () => query(value),
+    then: (resolve) => Promise.resolve(value).then(resolve),
+  });
+  const googleCalls = [];
+  globalThis.learnixGoogleFixture = {
+    userModel: {
+      findOne: async ({ email }) => email === user.email ? user : null,
+      findById: () => query(user),
+    },
+    sessionModel: {
+      updateMany: async () => {},
+      find: () => query([]),
+      create: async (record) => record,
+    },
+    redis: {
+      status: "ready",
+      set: async () => "OK",
+      eval: async () => 1,
+    },
+    verifyIdToken: async (input) => {
+      googleCalls.push(input.audience);
+      assert.ok([input.audience].flat().includes("fixture-client"));
+      return { getPayload: () => ({ email: user.email, email_verified: true }) };
+    },
+  };
+  const modules = {
+    "google-auth-library": "export class OAuth2Client { verifyIdToken(input) { return globalThis.learnixGoogleFixture.verifyIdToken(input); } }",
+    "@/models/User": "export default globalThis.learnixGoogleFixture.userModel;",
+    "@/models/UserLoginInfo": "export default globalThis.learnixGoogleFixture.sessionModel;",
+    "@/lib/redis": "export default globalThis.learnixGoogleFixture.redis;",
+    "@/lib/db": "export async function connectDB() {}",
+    "@/lib/activity/record.mjs": "export async function recordUserActivity() {}",
+    "@/lib/firebaseAdmin": "export function getFirebaseAdminApp() { throw new Error('Unexpected Firebase request'); }",
+  };
+  const hook = registerHooks({
+    resolve(specifier, context, next) {
+      if (modules[specifier]) {
+        return { url: "data:text/javascript," + encodeURIComponent(modules[specifier]), shortCircuit: true };
+      }
+      if (specifier === "@/lib/authSessions") return next(new URL("../../src/lib/authSessions.js", import.meta.url).href, context);
+      if (specifier === "next/server") return next("next/server.js", context);
+      return next(specifier, context);
+    },
+  });
+  try {
+    const web = await import("../../src/app/api/auth/google-login/route.js");
+    const android = await import("../../src/app/api/auth/app-google/route.js");
+    const signIn = (path, credential, native = false) => new Request(`https://example.test/api/auth/${path}`, {
+      method: "POST", body: JSON.stringify({ credential }),
+      headers: { "Content-Type": "application/json", ...(native ? { "X-Client-Type": "native" } : {}) },
+    });
+    const webResponse = await web.POST(signIn("google-login", "web-credential"));
+    assert.equal(webResponse.status, 200);
+    const webBody = await webResponse.json();
+    assert.equal(jwt.verify(webBody.accessToken, secret).userId, user._id);
+    assert.equal(webBody.refreshToken, undefined);
+    assert.ok(webResponse.headers.getSetCookie().some((cookie) =>
+      cookie.startsWith("learnix_resource_access=") && /Path=\/resources/.test(cookie) && /HttpOnly/.test(cookie),
+    ));
+
+    const androidCredential = jwt.sign({ iss: "https://accounts.google.com", aud: "fixture-client", email: user.email }, secret);
+    const androidResponse = await android.POST(signIn("app-google", androidCredential, true));
+    assert.equal(androidResponse.status, 200);
+    const androidBody = await androidResponse.json();
+    assert.equal(jwt.verify(androidBody.accessToken, secret).userId, user._id);
+    assert.ok(androidBody.refreshToken);
+    assert.ok(androidBody.deviceId);
+    assert.equal(googleCalls.length, 2);
+  } finally {
+    hook.deregister();
+    delete globalThis.learnixGoogleFixture;
+    if (originalClientId === undefined) delete process.env.CLIENT_ID;
+    else process.env.CLIENT_ID = originalClientId;
+    if (originalSecret === undefined) delete process.env.SECRET_KEY;
+    else process.env.SECRET_KEY = originalSecret;
+  }
+});

@@ -2,6 +2,7 @@ import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { readFile } from "node:fs/promises";
 import next from "next";
+import { consumeInternalHeader, createCrawlerIngress } from "../src/lib/resource-ingress.mjs";
 import { crawlerContext, verifyCrawler } from "../src/lib/resource-crawlers.mjs";
 
 async function start() {
@@ -11,6 +12,9 @@ async function start() {
   const app = next({ dev: false, hostname, port });
   await app.prepare();
   const handle = app.getRequestHandler();
+  const crawlerClientIp = createCrawlerIngress(
+    process.env.RESOURCE_CRAWLER_INGRESS || "direct", hostname, process.env.RESOURCE_CRAWLER_PROXY_SECRET,
+  );
   const certPath = process.env.LEARNIX_TLS_CERT;
   const keyPath = process.env.LEARNIX_TLS_KEY;
   if (Boolean(certPath) !== Boolean(keyPath)) throw new Error("Configure both TLS file paths");
@@ -29,12 +33,21 @@ async function start() {
 
   server.on("request", async (req, res) => {
     try {
-      // No inbound HTTP header supplies the identity or source address.
+      const ip = crawlerClientIp(req);
       const path = req.url?.split("?", 1)[0];
       const eligible = process.env.RESOURCE_CRAWLERS_ENABLED === "true" &&
         req.method === "GET" && /^\/resources\/[a-f\d]{24}$/i.test(path ?? "") &&
         !req.headers.rsc && !req.headers["next-router-prefetch"];
-      const crawler = eligible ? await verifyCrawler(req.headers["user-agent"], req.socket.remoteAddress) : null;
+      const crawler = eligible ? await verifyCrawler(req.headers["user-agent"], ip) : null;
+      const probe = process.env.RESOURCE_INGRESS_PROBE_TOKEN;
+      const providedProbe = consumeInternalHeader(req, "x-learnix-ingress-probe");
+      if (probe && providedProbe === probe &&
+          req.method === "GET" && /^\/resources\/[a-f\d]{24}$/i.test(path ?? "")) {
+        console.info("Resource ingress probe", { peer: req.socket.remoteAddress, crawlerSource: ip, verifiedCrawler: crawler });
+      }
+      if (crawler && process.env.RESOURCE_LOG_VERIFIED_CRAWLERS === "true") {
+        console.info("Verified resource crawler", { agent: crawler, path });
+      }
       if (crawler) {
         const now = Date.now();
         let bucket = counters.get(crawler);

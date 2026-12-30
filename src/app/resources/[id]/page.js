@@ -6,6 +6,7 @@ import { resourceAccessCookie, verifyAccessToken } from "@/lib/authSessions";
 import { loadApprovedPreview, loadApprovedText, loadResource, presentMemberResource } from "@/lib/resource-detail";
 import { crawlerContext, searchEngines } from "@/lib/resource-crawlers.mjs";
 import { isPublishedResource, resourceIdPattern } from "@/lib/resource-policy.mjs";
+import { resourcePreviewFacts } from "@/lib/resource-approval.mjs";
 import { siteUrl } from "@/lib/site-url.mjs";
 import WorkTopicClient from "./WorkTopicClient";
 
@@ -38,7 +39,11 @@ export async function generateMetadata({ params }) {
   const { preview, text } = await loadPage(id);
   if (!preview) return { title: "Resource | Learnix", robots: { index: false, follow: false } };
 
-  const description = preview.description;
+  const details = [
+    preview.semester && `Semester ${preview.semester}`, preview.examType,
+    preview.batch && `Batch ${preview.batch}`, preview.paperCode,
+  ].filter(Boolean).join(" · ");
+  const description = [details, preview.description].filter(Boolean).join(" — ");
   const title = `${preview.title} - ${preview.subject} | Learnix`;
   const url = siteUrl(`/resources/${id.toLowerCase()}`);
   return {
@@ -56,6 +61,7 @@ export default async function Page({ params }) {
   const url = siteUrl(`/resources/${id.toLowerCase()}`);
   const publishedAt = preview?.published instanceof Date ? preview.published.toISOString() : null;
   const modifiedAt = preview?.modified instanceof Date ? preview.modified.toISOString() : null;
+  const facts = preview ? resourcePreviewFacts(preview) : [];
   const structuredData = preview && {
     "@context": "https://schema.org",
     "@graph": [
@@ -63,6 +69,10 @@ export default async function Page({ params }) {
         "@type": ["LearningResource", "DigitalDocument"],
         name: preview.title, description: preview.description, about: preview.subject,
         datePublished: preview.published, dateModified: preview.modified, url,
+        educationalLevel: preview.semester ? `Semester ${preview.semester}` : undefined,
+        learningResourceType: preview.category || undefined,
+        identifier: preview.paperCode || undefined,
+        keywords: [preview.title, ...facts.map(([, value]) => value)].join(", "),
         isAccessibleForFree: false,
         hasPart: { "@type": "WebPageElement", isAccessibleForFree: false, cssSelector: ".wtp-member-content" },
       },
@@ -86,11 +96,7 @@ export default async function Page({ params }) {
             <h1>{preview.title}</h1>
             <p>{preview.description}</p>
             <dl>
-              {Object.entries({
-                Subject: preview.subject, Course: preview.course, Semester: preview.semester,
-                "Academic year": preview.academicYear, Category: preview.category,
-                Topics: preview.topics?.join(", "),
-              }).filter(([, value]) => value).map(([label, value]) => (
+              {facts.map(([label, value]) => (
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
               ))}
             </dl>
@@ -109,8 +115,8 @@ export default async function Page({ params }) {
           </article>
         </main>
       ) : (
-        <WorkTopicClient key={id} isAndroid={isAndroid} initialData={member?.data}
-          preview={preview ? { title: preview.title, description: preview.description } : null} />
+        <WorkTopicClient key={`${id}:${member?.data.viewer._id ?? "guest"}`} isAndroid={isAndroid} initialData={member?.data}
+          preview={preview ? { title: preview.title, description: preview.description, facts } : null} />
       )}
     </>
   );

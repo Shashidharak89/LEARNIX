@@ -4,12 +4,9 @@ import { pathToFileURL } from "node:url";
 import mongoose from "mongoose";
 import { isPublishedResource, resourceIdPattern, resourceRevision } from "../src/lib/resource-policy.mjs";
 
-const [action, id, file] = process.argv.slice(2);
-const allowedCrawlers = new Set([
-  "ChatGPT-User", "OAI-SearchBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User", "GPTBot",
-]);
-const maxTextLength = 240000;
+import { approvalCollectionName, maxResourceTextLength, reviewedApproval } from "../src/lib/resource-approval.mjs";
 
+const [action, id, file] = process.argv.slice(2);
 async function boundedFile(path, maxBytes) {
   if (!path) throw new Error("Provide a local input file");
   const file = await open(path, "r");
@@ -39,11 +36,7 @@ export async function extractPdfText(file) {
   });
   // Strip control bytes while preserving tabs, line breaks and PDF page separators.
   // eslint-disable-next-line no-control-regex
-  return stdout.replace(/[\u0000-\u0008\u000b\u000e-\u001f\u007f]/g, "").trim().slice(0, maxTextLength);
-}
-
-function reviewedString(value, maxLength) {
-  return typeof value === "string" && value.trim().length <= maxLength ? value.trim() : "";
+  return stdout.replace(/[\u0000-\u0008\u000b\u000e-\u001f\u007f]/g, "").trim().slice(0, maxResourceTextLength);
 }
 
 async function run() {
@@ -56,7 +49,7 @@ async function run() {
   const oid = new mongoose.Types.ObjectId(id);
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
 
-  const approvals = mongoose.connection.collection("resource_crawl_approvals");
+  const approvals = mongoose.connection.collection(approvalCollectionName);
   if (action === "revoke") {
     await approvals.deleteOne({ _id: oid });
     console.log("Approval removed");
@@ -78,26 +71,19 @@ async function run() {
       }
     }
     console.log(JSON.stringify({
-      id, revision, description: "", course: "", semester: "", academicYear: "", category: "", topics: [],
+      id, revision, description: "", course: "", semester: "", academicYear: "", category: "", examType: "", batch: "", paperCode: "", topics: [],
       text, crawlers: [], distributionApproved: false,
     }, null, 2));
     return;
   }
   const input = JSON.parse(await boundedFile(file, 1024 * 1024));
-  const description = reviewedString(input.description, 300);
-  const text = reviewedString(input.text, maxTextLength);
-  if (input.id?.toLowerCase() !== id.toLowerCase() || input.revision !== revision ||
-      input.distributionApproved !== true || !description ||
-      !Array.isArray(input.crawlers) || !input.crawlers.every((name) => allowedCrawlers.has(name)) ||
-      (input.crawlers.length > 0 && !text)) {
+  const approval = reviewedApproval(input);
+  if (typeof input?.id !== "string" || input.id.toLowerCase() !== id.toLowerCase() ||
+      input.revision !== revision || !approval) {
     throw new Error("Review the current revision, distribution rights, public description, text and crawler allowlist");
   }
   await approvals.replaceOne({ _id: oid }, {
-    _id: oid, revision, published: true, description, text, crawlers: [...new Set(input.crawlers)],
-    course: reviewedString(input.course, 120), semester: reviewedString(input.semester, 60),
-    academicYear: reviewedString(input.academicYear, 60), category: reviewedString(input.category, 100),
-    topics: Array.isArray(input.topics) ? input.topics.slice(0, 20).map((value) => reviewedString(value, 100)).filter(Boolean) : [],
-    modified: new Date(),
+    ...approval, _id: oid, revision, modified: new Date(),
   }, { upsert: true });
   console.log("Approval published");
 }

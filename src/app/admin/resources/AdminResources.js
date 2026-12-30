@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { authFetch } from "@/lib/clientAuth";
 import { formatGithubRawUrl } from "@/lib/githubUrlHelper";
 import TransferModal from "./TransferModal";
+import ResourceApprovalDialog from "./ResourceApprovalDialog";
 import {
   FiBook,
   FiFileText,
@@ -68,6 +69,7 @@ export default function AdminResources({ defaultTab = "subjects" }) {
 
   // ── Topics Tab States ──
   const [topics, setTopics] = useState([]);
+  const [reviewTopicId, setReviewTopicId] = useState(null);
   const [topLoading, setTopLoading] = useState(true);
   const [topPage, setTopPage] = useState(1);
   const [topSize, setTopSize] = useState(20);
@@ -658,6 +660,14 @@ export default function AdminResources({ defaultTab = "subjects" }) {
       {/* ═══════════════════════════════════════════════════════════════════════
           TAB 2: TOPICS EXPLORER
           ═══════════════════════════════════════════════════════════════════════ */}
+      {reviewTopicId && (
+        <ResourceApprovalDialog topicId={reviewTopicId} onClose={() => setReviewTopicId(null)}
+          onSaved={(message) => {
+            showToast(message);
+            fetchTopics(topPage, topSize, activeSearch, selectedUser, selectedSubjectFilter);
+          }} />
+      )}
+
       {activeTab === "topics" && (
         <div className="ar-table-card">
           {topLoading ? (
@@ -679,7 +689,7 @@ export default function AdminResources({ defaultTab = "subjects" }) {
                     <th>Visibility</th>
                     <th>Download Link</th>
                     <th>Updated</th>
-                    <th style={{ textAlign: "right" }}>View</th>
+                    <th style={{ textAlign: "right" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -797,6 +807,10 @@ export default function AdminResources({ defaultTab = "subjects" }) {
                           <span>Open</span>
                           <FiExternalLink size={12} />
                         </Link>
+                        <button type="button" className="ar-btn-view-topics"
+                          onClick={() => setReviewTopicId(t._id)}>
+                          {t.approvalStatus || "Review AI access"}
+                        </button>
                       </td>
                     </tr>
                   ))}

@@ -6,6 +6,8 @@ import Subject from "@/models/Subject";
 import User from "@/models/User";
 import { verifyAdminOrSuperAdmin } from "@/lib/adminAuth";
 import { formatGithubRawUrl } from "@/lib/githubUrlHelper";
+import { approvalCollectionName } from "@/lib/resource-approval.mjs";
+import { isPublishedResource, resourceRevision } from "@/lib/resource-policy.mjs";
 import { normalizeVisibility } from "@/lib/visibility";
 
 // GET /api/admin/resources/topics?page=1&size=20&search=""&userId=""&usn=""&subjectId=""
@@ -99,20 +101,35 @@ export async function GET(req) {
     const subjectIds = [...new Set(topics.map((t) => t.subjectId?.toString()).filter(Boolean))];
     const userIds = [...new Set(topics.map((t) => t.userId?.toString()).filter(Boolean))];
 
-    const [subjects, users] = await Promise.all([
-      Subject.find({ _id: { $in: subjectIds } }).select("_id subject visibility").lean(),
+    const [subjects, users, approvals] = await Promise.all([
+      Subject.find({ _id: { $in: subjectIds } }).select("_id subject visibility userId").lean(),
       User.find({ _id: { $in: userIds } }).select("_id name usn email profileimg role").lean(),
+      mongoose.connection.collection(approvalCollectionName).find(
+        { _id: { $in: topics.map((item) => item._id) }, published: true },
+        { projection: { revision: 1, crawlers: 1 }, maxTimeMS: 3000 },
+      ).toArray(),
     ]);
 
     const subjectMap = new Map(subjects.map((s) => [s._id.toString(), s]));
     const userMap = new Map(users.map((u) => [u._id.toString(), u]));
 
+    const approvalMap = new Map(approvals.map((approval) => [String(approval._id), approval]));
+
     const enrichedTopics = topics.map((t) => {
       const subjectDoc = subjectMap.get(t.subjectId?.toString());
       const userDoc = userMap.get(t.userId?.toString());
 
+      const approval = approvalMap.get(String(t._id));
+      let approvalStatus = null;
+      if (approval) {
+        approvalStatus = !isPublishedResource(t) || !isPublishedResource(subjectDoc) ||
+          approval.revision !== resourceRevision(t, subjectDoc)
+          ? "Review changes" : approval.crawlers?.length ? "Edit AI access" : "Edit public preview";
+      }
+
       return {
         ...t,
+        approvalStatus,
         subject: subjectDoc ? subjectDoc.subject : null,
         subjectId: subjectDoc ? subjectDoc._id : t.subjectId,
         subjectVisibility: subjectDoc ? subjectDoc.visibility : null,

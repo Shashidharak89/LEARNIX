@@ -45,9 +45,8 @@ export default function RootLayout({ children }) {
       <head>
         <meta name="2bbd1296af2eb5ebd68ec42b6afb506d0261227a" content="2bbd1296af2eb5ebd68ec42b6afb506d0261227a" />
         <meta name="referrer" content="no-referrer-when-downgrade" />
-        <meta name="google-adsense-account" content="ca-pub-4934238485595915" />
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4934238485595915" crossOrigin="anonymous"></script>
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4934238485595915" crossOrigin="anonymous"></script>
+        <meta name="google-adsense-account" content="ca-pub-6122578326084125" />
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122578326084125" crossOrigin="anonymous"></script>
 
         {/* Google Analytics */}
         <Script

@@ -844,3 +844,38 @@
     align-items: center;
   }
 }
+
+.ar-approval-modal {
+  padding: 0;
+  border: 0;
+  max-width: min(560px, calc(100vw - 32px));
+  max-height: 90vh;
+  overflow: auto;
+}
+
+.ar-approval-modal::backdrop {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.ar-approval-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ar-approval-fields label {
+  display: block;
+}
+
+.ar-approval-fields input:not([type="checkbox"]),
+.ar-approval-fields textarea {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font: inherit;
+}

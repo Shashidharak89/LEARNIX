@@ -272,6 +272,16 @@ const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFo
               <p className="wtp-access-eyebrow">RESOURCE ACCESS</p>
               <h1 id="wtp-login-title">{preview?.title || "Login required"}</h1>
               {preview?.description && <p className="wtp-access-copy">{preview.description}</p>}
+              {preview?.facts?.length > 0 && (
+                <dl className="wtp-access-copy">
+                  {preview.facts.map(([label, value]) => (
+                    <div key={label} style={{ overflowWrap: "anywhere" }}>
+                      <dt style={{ display: "inline", fontWeight: 700 }}>{label} </dt>
+                      <dd style={{ display: "inline", margin: 0 }}>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
               <p className="wtp-access-copy">
                 Please log in to access this resource.
               </p>

@@ -16,16 +16,18 @@ Anonymous visitors see the sign-in card. A reviewed, public resource can show it
 | Bingbot | Search indexing of public preview | [Bingbot IP ranges](https://www.bing.com/toolbox/bingbot.json) |
 | Claude-User and Claude-SearchBot | User-directed retrieval and AI search | [Anthropic shared bot ranges](https://claude.com/crawling/bots.json) |
 | PerplexityBot and Perplexity-User | AI search and user-directed retrieval | [Perplexity crawler documentation and IP ranges](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) |
-| GPTBot | OpenAI model training | [GPTBot IP ranges](https://openai.com/gptbot.json) when enabled globally and on the specific resource |
+| GPTBot | OpenAI model training | Blocked by application policy and robots.txt |
 | ClaudeBot | Anthropic model training | Blocked by policy and robots.txt |
 
-The production entry point runs inside the existing Node web process. It matches the exact agent name and the TCP peer address against that provider's official IPv4 or IPv6 ranges. It does not read forwarded IP headers. It passes the result through request-local Node context with no HTTP identity header or service credential. Provider lists are fetched on demand and refreshed at most once per hour per source. Failed refreshes disable IP-based verification until a retry after one minute. Enable `RESOURCE_CRAWLER_DNS_FALLBACK=true` to permit forward-confirmed reverse DNS for Googlebot and Bingbot during list outages using their documented hostname suffixes. Verification failure yields the public preview or login gate. Verified requests share a per-agent limit of 120 document requests per minute per web process, with `Retry-After` on 429.
+The production entry point runs inside the existing Node web process. It matches the exact agent name and the verified source address against that provider's official IPv4 or IPv6 ranges. Direct mode uses the TCP socket peer. Existing NGINX mode first requires a loopback TCP peer and the dedicated proxy secret, then checks a single IP that NGINX overwrote with its public socket peer. The server discards the internal headers and passes the verified bot identity through request-local Node context. Provider lists are fetched on demand and refreshed at most once per hour per source. Failed refreshes disable IP-based verification until a retry after one minute. Enable `RESOURCE_CRAWLER_DNS_FALLBACK=true` to permit forward-confirmed reverse DNS for Googlebot and Bingbot during list outages using their documented hostname suffixes. Verification failure yields the public preview or login gate. Verified requests share a per-agent limit of 120 document requests per minute per web process, with `Retry-After` on 429.
 
 Official behavior and framework references. [Next.js App Router docs](https://nextjs.org/docs), [Next.js custom server](https://nextjs.org/docs/pages/guides/custom-server), [OpenAI crawler roles](https://developers.openai.com/api/docs/bots), [Anthropic crawler roles](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Google verification](https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot), [Bing verification](https://www.bing.com/webmasters/help/how-to-verify-bingbot-3905dc26)
 
 ## Approving resources
 
-The existing Topic and Subject collections remain the source of truth. Existing resources are unapproved by default. The new MongoDB collection `resource_crawl_approvals` is created on its first publish. Its default `_id` index is sufficient for request-time retrieval. No backfill or schema migration is required. Use a credential with read access to `topics` and `subjects` and write access to the approval collection for the operator workflow. Keep it in the operator environment. The Next.js crawler branch only reads selected resource and approval fields and does not read the User collection.
+The existing Topic and Subject collections remain the source of truth. Existing resources are unapproved by default. The MongoDB collection `resource_crawl_approvals` is created on its first publish. Its default `_id` index is sufficient for request-time retrieval. No backfill or schema migration is required. In the admin UI, open **Resources → Topics**, find the resource by title, subject or uploader, then choose **Review AI access**. Newly uploaded topics appear at the top of the default list. Enter a public description, semester and any exam details, paste reviewed text, check **ChatGPT-User** and **OAI-SearchBot**, attest to distribution rights, then publish. Use **Revoke approval** to withdraw it. A changed topic requires a fresh review. Use the CLI below to extract a local PDF or for operator-managed reviews.
+
+Use a credential with read access to `topics` and `subjects` and write access to the approval collection for the operator workflow. Keep it in the operator environment. The Next.js crawler branch only reads selected resource and approval fields and does not read the User collection.
 
 1. Confirm that the topic and its parent subject are public and that LEARNIX has permission to distribute the intended excerpt to the selected services.
 2. Obtain the authorized original PDF from its uploader or the existing storage workflow. Use a local file. Run the extraction in a low-privilege, resource-limited environment with a patched Poppler `pdftotext` binary. The script accepts PDFs up to 20 MiB, reads up to 200 pages and bounds parsing time and output. It does not retrieve URLs. Resource uploads that only have rendered images, scanned PDFs, unsupported files and extraction failures can use a reviewed manual transcript or remain preview-only.
@@ -43,7 +45,7 @@ node --env-file=.env scripts/resource-approval.mjs revoke <topic-id>
 
 - The JWT detail API never consults crawler identity. Resource listing and profile endpoints with anonymous discovery send public metadata, with text, file links and image URLs withheld. Subject visibility applies to resource discovery. Legacy upload, edit and deletion routes now require a valid owner JWT. Web callers use the existing refresh-aware client.
 - Dynamic resource HTML and RSC responses, resource APIs and the sitemap carry `Cache-Control: private, no-store`. The server verifies crawler identity only for document GET requests, never for RSC or router prefetch requests. No resource HTML or transcript is stored in Redis, Next.js ISR or a shared application cache. The per-request memoization ends with the request. A changed approval, deletion, private visibility or changed revision is reflected on subsequent requests.
-- The sitemap contains existing public pages and currently eligible approved previews. It is bounded to the most recent 10,000 approvals by resource ID. The page produces canonical, Open Graph and Twitter metadata, `LearningResource` and `DigitalDocument` markup and a `BreadcrumbList`. Gated sections have `isAccessibleForFree`, `hasPart` and a matching selector on member document content. The protected section uses `data-nosnippet`. General search engines index the same preview anonymous visitors can see. Unapproved resources have `noindex`. Deleted or invalid resources return 404.
+- The sitemap contains existing public pages and currently eligible approved previews. It is bounded to the most recent 10,000 approvals by resource ID. The page produces canonical, Open Graph and Twitter metadata, `LearningResource` and `DigitalDocument` markup and a `BreadcrumbList`. Gated sections have `isAccessibleForFree`, `hasPart` and a matching selector on member document content. The protected section uses `data-nosnippet`. General search engines receive the same preview anonymous visitors can see, including the reviewed subject, semester, category, exam, batch and paper code. Put question-paper metadata on its reviewed resource page. Existing gated question-paper URLs keep their current access policy. Unapproved resources have `noindex`. Deleted or invalid resources return 404.
 - Robots rules allow public resource discovery, disallow private route groups and block training crawlers by default. Robots directives are advisory, and application authorization remains independent.
 - Existing publicly hosted media and external download links retain their original storage permissions. LEARNIX prevents anonymous disclosure of those URLs through the resource routes audited here. A previously known public URL still works on its hosting service until the owner changes the object's permissions or removes it. Only approve content whose distribution and storage policy permits it.
 - Previously installed Android clients that already pass Bearer tokens retain the resource-read payload shape. Validate the deployed Android version before rolling out legacy mutation route hardening, since clients that previously relied on USN-only mutations must pass their existing JWT. Live crawler retrieval, indexing and AI citations depend on provider behavior.
@@ -53,20 +55,76 @@ References. [Google gated content guidance](https://developers.google.com/search
 ## Deployment and rollback
 
 1. Copy the relevant settings from [.env.resource-access.example](.env.resource-access.example). Keep the existing MongoDB, Redis, JWT secret and canonical hostname. Deploy to staging with crawler access disabled initially. Build with `npm run build` or `npm run build -- --webpack`.
-2. Restart the existing PM2 web process using `npm start` from the repository. Install no new networking layer. If the current command calls `next start` directly, update it to invoke the package start script. Keep existing WebSocket or activity processes in place. Node must see the actual public peer IP to verify crawlers. If the hosting path presents a local or private proxy address instead, crawler authorization fails closed. Validate ingress before enabling it. For a directly exposed Node deployment, provide the existing HTTPS certificate and key paths if Node terminates TLS.
-3. Approve a staging resource. Enable `RESOURCE_CRAWLERS_ENABLED=true` and restart the process. Confirm a legitimate provider request with its source IP, and confirm the same path from a spoofed agent receives only the preview. Confirm that access to APIs and administrative routes still requires existing authentication. Keep GPTBot disabled unless a resource-specific training permission has been approved.
+2. Use the production NGINX and PM2 release steps below. Keep WebSocket and activity processes in place. In direct deployments, keep direct mode and use the existing certificates if Node terminates TLS.
+3. Approve a staging resource. Enable `RESOURCE_CRAWLERS_ENABLED=true` and restart the process. Confirm a legitimate provider request with its source IP, and confirm the same path from a spoofed agent receives only the preview. Confirm that access to APIs and administrative routes still requires existing authentication. GPTBot remains disabled.
 4. In staging, test an expired-token refresh, private owner access, Google login, Android, previews and downloads. Check resource HTML and RSC before and after crawler access, including JavaScript disabled. Compare screenshots in light and dark themes. Validate structured data with Search Console or the relevant tool and submit the sitemap after deployment approval.
 
 To disable crawler text delivery immediately, set `RESOURCE_CRAWLERS_ENABLED=false` and restart the same process. Revoke an individual approval with the command above. For an application rollback, restore the previous build and start command, leaving the approval collection inert. Keep the API authorization fixes if rolling back only the SSR changes. A full rollback also restores the previous anonymous listing and mutation behavior. No production deployment was performed.
 
+## Production NGINX and PM2 release
+
+The public production responses from both hostnames identify NGINX on Ubuntu. The managed workspace does not have the production vhost or PM2 process configuration. Observing the server header establishes the public edge technology, but a host-side probe is required to establish the source address passed to Node.
+
+1. On the production host, inspect the active HTTPS vhost with `sudo nginx -T` and check the LEARNIX PM2 process with `pm2 list`. Keep these outputs on the host. Confirm NGINX is the first public hop and locate the existing web proxy and its upstream port.
+2. In the existing NGINX proxy location that serves LEARNIX document requests, add equivalent headers. Include a root-owned NGINX file with a fresh secret. Restrict the file to the account that reads the NGINX configuration. Use the same secret in the server environment as `RESOURCE_CRAWLER_PROXY_SECRET`. Generate it on the host with `openssl rand -hex 32`. Preserve the current upstream, TLS and other proxy directives.
+
+   ```nginx
+   proxy_set_header X-Learnix-Client-IP $realip_remote_addr;
+   include /etc/nginx/learnix-crawler-secret.conf;
+   ```
+
+   ```nginx
+   proxy_set_header X-Learnix-Proxy-Token "<same dedicated server-only secret>";
+   ```
+
+   `$realip_remote_addr` supplies the socket address before NGINX Real IP rewriting. If the Real IP module is absent, use `$remote_addr` only after establishing that NGINX does not rewrite it from request headers. Do not use `$http_x_forwarded_for` or another caller-supplied value. Preserve NGINX header inheritance by adding these directives in the same location or include as the existing `proxy_set_header` directives. Keep Node on loopback and leave its port inaccessible externally.
+
+3. Prepare the release with [.env.resource-production.example](.env.resource-production.example) and the existing secrets. Initially override `RESOURCE_CRAWLERS_ENABLED=false`. Keep the live MongoDB, Redis, session, Google and Firebase settings. Run these commands only after deployment approval.
+
+   ```bash
+   set -a
+   . "$LEARNIX_RELEASE_ENV"
+   set +a
+   export RESOURCE_CRAWLERS_ENABLED=false
+   npm ci
+   npm run build -- --webpack
+   sudo nginx -t
+   pm2 restart "$LEARNIX_PM2_APP" --update-env
+   sudo systemctl reload nginx
+   ```
+
+   Confirm the process starts `npm start` or `node scripts/web-server.mjs`. If the existing PM2 entry calls `next start` directly, update the existing PM2 definition to use the package start script before restarting it. Retain the previous PM2 definition and NGINX vhost for rollback.
+
+4. Set a temporary `RESOURCE_INGRESS_PROBE_TOKEN` in the host environment and restart the staged process. From a known **external** IP, request an approved resource and compare the logged `crawlerSource` with that IP. The logged Node `peer` should be loopback. Repeat with synthetic `X-Learnix-Client-IP` and `X-Forwarded-For` values. The logged crawler source should stay the same. Check that the Node port is unreachable externally. The diagnostic token only triggers a server-side log.
+
+   ```bash
+   curl -fsS -o /dev/null \
+     -H "X-Learnix-Ingress-Probe: $RESOURCE_INGRESS_PROBE_TOKEN" \
+     -H "X-Learnix-Client-IP: 192.0.2.15" \
+     -H "X-Forwarded-For: 192.0.2.15" \
+     "https://www.learnixweb.duckdns.org/resources/$APPROVED_TOPIC_ID"
+   pm2 logs "$LEARNIX_PM2_APP" --lines 30 --nostream
+   ```
+
+5. Remove the probe token. Set `RESOURCE_CRAWLERS_ENABLED=true` with `RESOURCE_CRAWLER_AGENTS=ChatGPT-User,OAI-SearchBot` and restart. Temporarily enable `RESOURCE_LOG_VERIFIED_CRAWLERS` to confirm real provider retrieval from their official ranges. Check that the deployed robots and sitemap agree with the canonical host and resource approvals. Ensure NGINX serves the repository's exact `public/ads.txt` at both hostnames. If an existing `location = /ads.txt` serves a separate file, update that path from the release or use the app response.
+
+## AdSense
+
+The repository seller record is `google.com, pub-6122578326084125, DIRECT, f08c47fec0942fa0`. The app uses that same publisher ID in its single AdSense tag. Confirm the site is associated with that publisher account in AdSense before the rollout. The live NGINX response currently serves a different seller list.
+
+`Mediapartners-Google` and `Google-Display-Ads-Bot` can crawl public previews and discovery files under the robots policy. They get the same public metadata as anonymous visitors. Keep Auto ads excluded from login, account, admin, and protected resource URLs while Google cannot retrieve the ad-bearing page content. If LEARNIX later chooses to monetize a gated directory, use [AdSense crawler access](https://support.google.com/adsense/answer/161351) for that explicitly approved directory and verify the site in Search Console. Use a dedicated least-privilege account permitted to view only the intended material. LEARNIX's current normal Google and JWT login flows remain intact and no crawler credentials were registered. [AdSense crawler access rules](https://support.google.com/adsense/answer/10532) · [ads.txt crawling requirements](https://support.google.com/adsense/answer/7679060)
+
 ## Files
+
+- Follow-up admin review — `src/app/admin/resources/ResourceApprovalDialog.js`, `src/app/admin/resources/AdminResources.js`, `src/app/admin/resources/styles/AdminResources.css`, `src/app/api/admin/resources/topics/[id]/approval/route.js`, `src/app/api/admin/resources/topics/route.js`, `src/lib/resource-approval.mjs`.
+- Follow-up release and ads — `src/lib/resource-ingress.mjs`, `.env.resource-production.example`, `src/app/layout.js`, `public/ads.txt`.
 
 - Rendering and discovery — `src/app/resources/[id]/{page,not-found,WorkTopicClient,WorkTopicPage}.js`, `src/app/resources/WorkSearchInterface.js`, `src/app/{robots,sitemap}.js`, `next.config.mjs`, `.gitignore`.
 - Server and approval — `scripts/{web-server,resource-approval}.mjs`, `package.json`, `src/lib/{resource-crawlers.mjs,resource-policy.mjs,resource-detail.js,resource-discovery.js,db.js}`, `.env.resource-access.example`.
 - Authentication and resource APIs — `src/lib/{authSessions,searchHelper}.js`, `src/app/api/auth/{route,google-login/route,google-signup/route,google/signup/route,login/route,otp/verify/route,refresh/route}.js`, `src/app/api/work/{getall/route,getbytopicid/[id]/route,getbysubjectid/[id]/route,oldest/paged/route,paged/route,relevant/route,search/route,search-oldest/route}.js`, `src/app/api/{hero-search,resources,user,user/topics}/route.js`, `src/app/api/subject/{delete,rename}/route.js`, `src/app/api/topic/{delete,deleteimage,rename,update,upload}/route.js`.
 - Client call sites and verification — `src/app/upload/{DeleteSubjectButton,DeleteTopicButton,PDFProcessor,SubjectsGrid,TopicCard}.js`, `src/app/workspace/AllUsersRecords.js`, `scripts/tests/resource-access.test.mjs`.
 
-## Local verification report
+## Initial SSR verification report
 
 | Check | Result |
 | --- | --- |
@@ -79,3 +137,14 @@ To disable crawler text delivery immediately, set `RESOURCE_CRAWLERS_ENABLED=fal
 | PDF extraction | Extracted text from a synthetic PDF and rejected an unsupported input. Scanned documents require reviewed OCR or a preview-only approval. |
 | Repository lint and existing tests | Repository-wide lint still reports the same 101 baseline errors. The existing activity tests fail in the baseline and updated workspace on DynamoDB connectivity, a timeline assertion and Redis connectivity. Focused lint checks for the resource implementation and tests passed. |
 | Production and device checks | Local fixtures do not validate actual provider IP egress, production ingress, Google OAuth, the installed Android build or legacy public storage permissions. Complete these checks in staging before enabling crawler access. |
+
+
+## Follow-up verification
+
+| Check | Result |
+| --- | --- |
+| Production public endpoints | Anonymous HTTPS GETs returned 200 for `ads.txt`, `robots.txt` and `sitemap.xml` on `www.learnixweb.duckdns.org` and `learnixweb.duckdns.org`. Production response headers identify NGINX. The live seller list does not contain the requested new publisher ID. |
+| Ingress and OpenAI bots | The compiled app passed a localhost test behind actual NGINX. Synthetic official IP ranges authorized both OpenAI agents. Direct-origin requests without the proxy secret, injected forwarding headers from an unapproved source, GPTBot, Google and Bing, AdSense and the RSC path did not deliver the transcript. The actual production upstream address and live provider retrieval still require host-side verification. |
+| Approvals and SEO | The localhost test passed admin-gated review, existing approval update, stale update rejection and immediate revocation. The public preview included semester and exam metadata, and ads.txt and the sitemap loaded anonymously. |
+| Build and local tests | Webpack production build, JavaScript no-emit compilation and eight focused checks passed. The repository lint count was unchanged from the starting commit at 101 errors and 446 warnings. Turbopack reached optimized compilation and timed out on both the updated workspace and an isolated copy of the starting commit with its own dependencies. This reproduces the issue on the baseline but does not establish the underlying cause. The existing activity suites also reproduced their baseline DynamoDB connectivity, Redis connectivity and timeline assertion failures. |
+| Authentication | The web Google route produced a valid fixture access JWT and the HttpOnly resource cookie. The Android Google route preserved the native access and refresh token and device identifier contract. These tests used a mocked Google verifier. An Android-style Bearer request reached the live app code in the localhost deployment. The production resource API returned 401 to an anonymous request. An actual Google consent flow and installation on a physical Android device remain staging checks. |

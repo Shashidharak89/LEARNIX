@@ -8,9 +8,11 @@ import { getVisibility } from "@/lib/visibility";
 import { getResourceViews, recordSingleResourceView } from "@/lib/interactions";
 import { isPublishedResource, resourceIdPattern, resourceRevision, publicVisibility } from "./resource-policy.mjs";
 
+import { approvalCollectionName, publicApprovalFields } from "./resource-approval.mjs";
+
 const queryTimeout = 3000;
 const topicFields = "userId subjectId topic content images visibility downloadlink timestamp";
-const approvalCollection = () => mongoose.connection.collection("resource_crawl_approvals");
+const approvalCollection = () => mongoose.connection.collection(approvalCollectionName);
 
 export async function connectResourceDB() {
   await connectDB();
@@ -56,7 +58,7 @@ export const loadApprovedPreview = cache(async (id) => {
   if (!resource || !isPublishedResource(resource.topic) || !isPublishedResource(resource.subject)) return null;
   const approval = await approvalCollection().findOne(
     { _id: resource.topic._id, revision: resourceRevision(resource.topic, resource.subject), published: true },
-    { maxTimeMS: queryTimeout, projection: { description: 1, modified: 1, course: 1, semester: 1, academicYear: 1, category: 1, topics: 1 } },
+    { maxTimeMS: queryTimeout, projection: publicApprovalFields },
   );
   if (!approval) return null;
   return { title: resource.topic.topic, subject: resource.subject.subject, published: resource.topic.timestamp, ...approval };
