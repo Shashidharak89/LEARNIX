@@ -25,3 +25,19 @@ test("ranking requires keywords, prefers exact titles, deduplicates URLs, and hi
   assert.equal(Object.hasOwn(result[1], "searchText"), false);
   assert.deepEqual(rankSearch(rows, parseSearch({ q: "DSA Java" })), []);
 });
+
+test("keyword candidates use text indexes before joins and have no recency cutoff", async () => {
+  const { candidatePipeline, inverse, rankCandidates } = await import("../../src/lib/global-search-pipeline.mjs");
+  const { searchIndexes } = await import("../../src/lib/search-indexes.mjs");
+  const query = parseSearch({ q: "DSA question papers", page: "2" });
+  const pipeline = candidatePipeline("topics", query.terms, [inverse("subjects", "topics", "subjectId")]);
+  assert.match(pipeline[0].$match.$text.$search, /data structures/);
+  assert.equal(pipeline[1].$project._id, 1);
+  assert.equal(pipeline[2].$unionWith.pipeline[0].$match.$text.$search, pipeline[0].$match.$text.$search);
+  assert.equal(pipeline.some((stage) => stage.$limit || stage.$sort), false);
+  assert.ok(searchIndexes.some(({ collection, keys }) => collection === "subjects" && keys.subject === "text"));
+  assert.ok(searchIndexes.some(({ collection, keys }) => collection === "topics" && keys.subjectId === 1));
+  const ranked = rankCandidates(query, ["$title", "$subject", "$searchText"]);
+  assert.equal(ranked.at(-1).$project.searchText, undefined);
+  assert.equal(ranked.at(-1).$project.score, 1);
+});

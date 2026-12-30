@@ -1,162 +1,243 @@
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
-import Topic from "@/models/Topic";
-import Subject from "@/models/Subject";
 import Update from "@/models/Update";
-import SMFiles from "@/models/SMFiles";
-import SMSubject from "@/models/SMSubject";
-import SMCourse from "@/models/SMCourse";
-import SMSemester from "@/models/SMSemester";
-import QPImages from "@/models/QPImages";
-import QPSubjects from "@/models/QPSubjects";
-import QPCourse from "@/models/QPCourse";
-import QPSemesters from "@/models/QPSemesters";
-import QPExamType from "@/models/QPExamType";
 import articles from "@/app/articles/articlesData.json";
-import { isPublishedResource, resourceRevision } from "./resource-policy.mjs";
+import { publicVisibility, resourceRevision } from "./resource-policy.mjs";
 import { approvalCollectionName, extractionCollectionName, aiResourceEnabled } from "./resource-approval.mjs";
 import { siteUrl } from "./site-url.mjs";
 import { normalize, rankSearch } from "./global-search-query.mjs";
+import { candidatePipeline, inverse, join, optionalJoin, publicCatalog, rankCandidates, textFilter } from "./global-search-pipeline.mjs";
 
-const maxCandidates = 1200;
-const timeout = 3000;
-const recent = (model, fields) => model.find().select(fields).sort({ _id: -1 }).limit(maxCandidates).maxTimeMS(timeout).lean();
-const byId = (model, ids, fields) => model.find({ _id: { $in: ids } }).select(fields).maxTimeMS(timeout).lean();
-const publicCatalogEntry = (row) => row && isPublishedResource(row) && row.published !== false &&
-  row.isPublic !== false && row.published !== "draft" && row.status !== "draft";
+const timeout = 5000;
+const collection = (name) => mongoose.connection.collection(name);
+const read = (name, filter, projection) =>
+  collection(name).find(filter, { projection, maxTimeMS: timeout }).toArray();
+const aggregate = (name, pipeline) =>
+  collection(name).aggregate(pipeline, { maxTimeMS: timeout, allowDiskUse: true }).toArray();
 const date = (value) => value instanceof Date ? value.toISOString() : value;
 const description = (value) => String(value ?? "").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 260);
 
-async function resources() {
-  const topics = (await recent(Topic, "topic subjectId userId timestamp visibility")).filter(isPublishedResource);
-  const ids = topics.map(({ _id }) => _id);
-  const [subjects, settings] = await Promise.all([
-    byId(Subject, topics.map(({ subjectId }) => subjectId), "subject userId visibility"),
-    mongoose.connection.collection(approvalCollectionName).find({ _id: { $in: ids } }, {
-      projection: { published: 1, revision: 1, aiAccessDisabled: 1, description: 1, course: 1, semester: 1, examType: 1, category: 1, topics: 1 }, maxTimeMS: timeout,
-    }).toArray(),
-  ]);
-  const subjectMap = new Map(subjects.map((subject) => [String(subject._id), subject]));
-  const settingMap = new Map(settings.map((setting) => [String(setting._id), setting]));
-  return topics.flatMap((topic) => {
-    const subject = subjectMap.get(String(topic.subjectId));
-    const setting = settingMap.get(String(topic._id));
-    if (!isPublishedResource(subject)) return [];
-    const label = `${topic.topic} — ${subject.subject}`;
-    const paper = /\b(?:question papers?|qp|pyq|mse|see|final exam)\b/i.test(label);
-    const semester = normalize(label).match(/\b(\d+) sem(?:ester)?\b|\bsem(?:ester)? (\d+)\b/);
-    return [{
-      id: String(topic._id), title: topic.topic, subject: subject.subject,
-      type: paper ? "question-paper" : "resource", sourceType: "resource",
-      description: label, semester: semester?.[1] || semester?.[2],
-      published: date(topic.timestamp), url: siteUrl(`/resources/${topic._id}`),
-      aiEnabled: aiResourceEnabled(setting), setting,
-    }];
-  });
-}
-
-async function addResourceText(rows, query) {
-  const collection = mongoose.connection.collection(extractionCollectionName);
-  const regex = query.terms.map((term) => new RegExp(term, "i"));
-  const ids = rows.filter(({ aiEnabled, setting }) => aiEnabled && setting?.published === true).map(({ id }) => new mongoose.Types.ObjectId(id));
-  // Limit transcript candidates before reading their text from MongoDB.
-  const extracted = ids.length && regex.length ? await collection.find({ _id: { $in: ids }, status: "complete", text: { $in: regex } },
-    { projection: { revision: 1, text: 1 }, maxTimeMS: timeout }).limit(80).toArray() : [];
-  const candidates = new Map(extracted.map((item) => [String(item._id), item]));
-  const selected = rows.filter((row) => candidates.has(row.id) || row.setting?.published === true);
-  if (!selected.length) return;
-  const topics = await byId(Topic, selected.map(({ id }) => id), "topic subjectId userId timestamp visibility content images downloadlink");
-  const subjects = await byId(Subject, topics.map(({ subjectId }) => subjectId), "subject userId visibility");
-  const subjectMap = new Map(subjects.map((subject) => [String(subject._id), subject]));
+async function currentApprovals(ids) {
+  if (!ids.length) return [];
+  const approvals = await read(approvalCollectionName, { _id: { $in: ids }, published: true },
+    { revision: 1, aiAccessDisabled: 1, description: 1, course: 1, semester: 1, examType: 1, category: 1, topics: 1 });
+  if (!approvals.length) return [];
+  const topics = await read("topics", { _id: { $in: approvals.map(({ _id }) => _id) }, ...publicVisibility },
+    { topic: 1, subjectId: 1, userId: 1, timestamp: 1, content: 1, images: 1, downloadlink: 1 });
+  const subjects = await read("subjects", { _id: { $in: topics.map(({ subjectId }) => subjectId) }, ...publicVisibility },
+    { subject: 1, userId: 1 });
   const topicMap = new Map(topics.map((topic) => [String(topic._id), topic]));
-  for (const row of selected) {
-    const topic = topicMap.get(row.id);
+  const subjectMap = new Map(subjects.map((subject) => [String(subject._id), subject]));
+  return approvals.filter((approval) => {
+    const topic = topicMap.get(String(approval._id));
     const subject = topic && subjectMap.get(String(topic.subjectId));
-    if (!isPublishedResource(topic) || !isPublishedResource(subject)) continue;
-    const revision = resourceRevision(topic, subject);
-    const record = candidates.get(row.id);
-    if (row.aiEnabled && record?.revision === revision) row.searchText = record.text;
-    if (row.setting?.published === true && row.setting.revision === revision) {
-      const { course, semester, examType, category, topics: keywords } = row.setting;
-      Object.assign(row, { description: description(row.setting.description) || row.description,
-        course, semester: semester || row.semester, exam: examType, keywords });
-      if (/question paper/i.test(category ?? "")) row.type = "question-paper";
-    }
-  }
-}
-
-async function materials() {
-  const files = await recent(SMFiles, "name sub keywords createdAt visibility status isPublic published");
-  const subjects = await byId(SMSubject, files.map(({ sub }) => sub).filter(Boolean), "name course sem keywords visibility status isPublic published")
-    .populate({ path: "course", model: SMCourse, select: "name" }).populate({ path: "sem", model: SMSemester, select: "sem" });
-  const map = new Map(subjects.map((subject) => [String(subject._id), subject]));
-  return files.flatMap((file) => {
-    const subject = map.get(String(file.sub));
-    if (!publicCatalogEntry(file) || !publicCatalogEntry(subject)) return [];
-    return [{ id: String(file._id), title: file.name || subject.name, type: "study-material", subject: subject.name,
-      description: `Study material for ${subject.name}`, course: subject.course?.name, semester: subject.sem?.sem,
-      keywords: [...(file.keywords ?? []), ...(subject.keywords ?? [])], published: date(file.createdAt),
-      url: siteUrl(`/materials/share?file=${file._id}`) }];
+    return subject && approval.revision === resourceRevision(topic, subject);
   });
 }
 
-async function papers() {
-  const files = await recent(QPImages, "subject examtype keywords createdAt visibility status isPublic published")
-    .populate({ path: "examtype", model: QPExamType, select: "name keywords" });
-  const subjects = await byId(QPSubjects, files.map(({ subject }) => subject).filter(Boolean), "name course semester keywords visibility status isPublic published")
-    .populate({ path: "course", model: QPCourse, select: "name" }).populate({ path: "semester", model: QPSemesters, select: "semesterNumber" });
-  const map = new Map(subjects.map((subject) => [String(subject._id), subject]));
-  // The existing route represents a subject collection, so merge exam names into that result.
-  const groups = new Map();
-  for (const file of files) {
-    const subject = map.get(String(file.subject));
-    if (!publicCatalogEntry(file) || !publicCatalogEntry(subject)) continue;
-    const id = String(subject._id);
-    if (!groups.has(id)) groups.set(id, { id, title: `${subject.name} question papers`, type: "question-paper", subject: subject.name,
-      course: subject.course?.name, semester: subject.semester?.semesterNumber, published: date(file.createdAt),
-      keywords: [...(subject.keywords ?? [])], exams: new Set(), url: siteUrl(`/qp/subject/${id}`) });
-    const group = groups.get(id);
-    if (file.examtype?.name) group.exams.add(file.examtype.name);
-    group.keywords.push(...(file.keywords ?? []), ...(file.examtype?.keywords ?? []));
-  }
-  return [...groups.values()].map(({ exams, ...row }) => ({ ...row, keywords: [...new Set(row.keywords)],
-    exam: [...exams].join(", "), description: description([...exams].join(", ")) || `Question papers for ${row.subject}` }));
+async function resourceStages(query, excludeAiOptOut) {
+  const { terms } = query;
+  const [metadataHits, textHits, paperApprovals] = await Promise.all([
+    terms.length ? read(approvalCollectionName, { ...textFilter(terms), published: true }, { _id: 1 }) : [],
+    terms.length ? aggregate(extractionCollectionName, [
+      { $match: { ...textFilter(terms), status: "complete" } },
+      ...join(approvalCollectionName, "_id", "approval"),
+      { $match: { "approval.published": true, "approval.aiAccessDisabled": { $ne: true },
+        $expr: { $eq: ["$revision", "$approval.revision"] } } },
+      { $project: { revision: 1 } },
+    ]) : [],
+    query.type === "question-paper" ? read(approvalCollectionName,
+      { published: true, category: /question papers?/i }, { _id: 1 }) : [],
+  ]);
+  const hitIds = [...metadataHits, ...textHits, ...paperApprovals].map(({ _id }) => _id);
+  const approved = await currentApprovals(hitIds);
+  const textRevisions = new Map(textHits.map((row) => [String(row._id), row.revision]));
+  const ocrIds = approved.filter((row) => aiResourceEnabled(row) && row.revision === textRevisions.get(String(row._id))).map(({ _id }) => _id);
+  const approvalIds = approved.map(({ _id }) => _id);
+  return [
+    ...candidatePipeline("topics", terms, [
+      inverse("subjects", "topics", "subjectId", [{ $match: publicVisibility }]),
+      { from: approvalCollectionName, match: { _id: { $in: approvalIds } }, stages: [{ $project: { _id: 1 } }] },
+    ]),
+    { $match: publicVisibility },
+    ...join("subjects", "subjectId", "parent"),
+    { $match: { $or: [{ "parent.visibility": "public" }, { "parent.visibility": { $exists: false } }] } },
+    ...optionalJoin(approvalCollectionName, "_id", "settings"),
+    ...(excludeAiOptOut ? [{ $match: { "settings.aiAccessDisabled": { $ne: true } } }] : []),
+    { $set: { approved: { $cond: [{ $in: ["$_id", approvalIds] }, "$settings", null] } } },
+    { $set: { transcriptId: { $cond: [{ $and: [
+      { $in: ["$_id", ocrIds] }, { $ne: ["$settings.aiAccessDisabled", true] },
+      { $eq: ["$settings.published", true] },
+    ] }, "$_id", null] } } },
+    ...optionalJoin(extractionCollectionName, "transcriptId", "extraction"),
+    { $set: {
+      title: "$topic", subject: "$parent.subject", published: "$timestamp",
+      description: { $concat: ["$topic", " — ", "$parent.subject"] },
+      course: "$approved.course", semester: "$approved.semester", exam: "$approved.examType",
+      searchText: { $cond: [{ $and: [
+        { $eq: ["$extraction.revision", "$approved.revision"] }, { $eq: ["$extraction.status", "complete"] },
+      ] }, "$extraction.text", ""] },
+    } },
+    { $set: { type: { $cond: [
+      { $regexMatch: { input: { $concat: ["$description", " ", { $ifNull: ["$approved.category", ""] }] },
+        regex: "\\b(?:question papers?|qp|pyq|mse|see|final exam)\\b", options: "i" } },
+      "question-paper", "resource",
+    ] } } },
+    ...(query.type === "question-paper" ? [{ $match: { type: "question-paper" } }] : []),
+    ...rankCandidates(query, ["$title", "$subject", "$approved.description", "$course", "$semester", "$exam", "$approved.topics", "$searchText"]),
+  ];
 }
 
-async function updates() {
-  return (await recent(Update, "title content visibility createdAt updatedAt")).filter(isPublishedResource).map((item) => ({
-    id: String(item._id), title: item.title, type: "update", description: description(item.content),
-    searchText: item.content, published: date(item.createdAt), modified: date(item.updatedAt), url: siteUrl(`/updates/${item._id}`),
-  }));
+function courseBranch(courseCollection, subjectCollection, fileCollection, field) {
+  return inverse(courseCollection, fileCollection, field, [
+    ...join(subjectCollection, "_id", "subjectRow", "course"),
+    { $project: { _id: "$subjectRow._id" } },
+  ]);
+}
+
+function semesterBranch(terms, semesterCollection, semesterField, subjectCollection, subjectField, fileCollection, fileField) {
+  const numbers = terms.filter((term) => /^\d+$/.test(term)).map(Number);
+  return {
+    ...inverse(semesterCollection, fileCollection, fileField, [
+      ...join(subjectCollection, "_id", "subjectRow", subjectField), { $project: { _id: "$subjectRow._id" } },
+    ]),
+    match: { [semesterField]: { $in: numbers } },
+  };
+}
+
+function catalogStages(query, paper) {
+  const { terms } = query;
+  const file = paper ? "qpimages" : "smfiles";
+  const subject = paper ? "qpsubjects" : "smsubjects";
+  const course = paper ? "qpcourses" : "smcourses";
+  const semester = paper ? "qpsemesters" : "smsemesters";
+  const field = paper ? "subject" : "sub";
+  const semesterRef = paper ? "semester" : "sem";
+  const semesterValue = paper ? "semesterNumber" : "sem";
+  const branches = [inverse(subject, file, field), courseBranch(course, subject, file, field),
+    semesterBranch(terms, semester, semesterValue, subject, semesterRef, file, field)];
+  if (paper) branches.push(inverse("qpexamtypes", file, "examtype"));
+  return [
+    ...candidatePipeline(file, terms, branches),
+    { $match: publicCatalog },
+    ...join(subject, field, "parent"),
+    { $match: {
+      $or: [{ "parent.visibility": "public" }, { "parent.visibility": { $exists: false } }],
+      "parent.published": { $nin: [false, "draft"] },
+      "parent.status": { $ne: "draft" }, "parent.isPublic": { $ne: false },
+    } },
+    ...optionalJoin(course, "parent.course", "courseRow"),
+    ...optionalJoin(semester, `parent.${semesterRef}`, "semesterRow"),
+    ...(paper ? [
+      ...optionalJoin("qpexamtypes", "examtype", "examRow"),
+      { $group: { _id: "$parent._id", parent: { $first: "$parent" }, courseRow: { $first: "$courseRow" },
+        semesterRow: { $first: "$semesterRow" }, createdAt: { $max: "$createdAt" },
+        exams: { $addToSet: "$examRow.name" }, keywordSets: { $addToSet: { $concatArrays: [
+          { $ifNull: ["$keywords", []] }, { $ifNull: ["$examRow.keywords", []] },
+        ] } } } },
+      { $set: { keywords: { $reduce: { input: "$keywordSets", initialValue: [], in: { $setUnion: ["$$value", "$$this"] } } },
+        exam: { $reduce: { input: "$exams", initialValue: "", in: { $concat: [
+          "$$value", { $cond: [{ $eq: ["$$value", ""] }, "", ", "] }, "$$this",
+        ] } } } } },
+    ] : []),
+    { $set: { title: paper ? { $concat: ["$parent.name", " question papers"] } : { $ifNull: ["$name", "$parent.name"] },
+      type: paper ? "question-paper" : "study-material", subject: "$parent.name", course: "$courseRow.name",
+      semester: `$semesterRow.${semesterValue}`, published: "$createdAt",
+      description: { $concat: [paper ? "Question papers for " : "Study material for ", "$parent.name"] },
+    } },
+    ...rankCandidates(query, ["$title", "$subject", "$course", "$semester", "$exam", "$keywords", "$parent.keywords", "$courseRow.keywords"]),
+  ];
+}
+
+function updateStages(query) {
+  return [
+    ...candidatePipeline("updates", query.terms),
+    { $match: publicVisibility },
+    { $set: { type: "update", published: "$createdAt", description: { $substrCP: [{ $ifNull: ["$content", ""] }, 0, 350] } } },
+    ...rankCandidates(query, ["$title", "$content"]),
+  ];
+}
+
+const canonical = {
+  topics: (id) => `/resources/${id}`,
+  smfiles: (id) => `/materials/share?file=${id}`,
+  qpimages: (id) => `/qp/subject/${id}`,
+  updates: (id) => `/updates/${id}`,
+};
+
+async function databasePage(sources, local, offset) {
+  const [first, ...others] = await Promise.all(sources.map(async ([name, stages]) => ({
+    name,
+    pipeline: [...await stages(), { $set: { source: name, id: { $toString: "$_id" },
+      sortDate: { $convert: { input: "$published", to: "date", onError: new Date(0), onNull: new Date(0) } },
+    } }],
+  })));
+  const sort = { score: -1, sortDate: -1, source: 1, id: 1 };
+  const [result] = await aggregate(first.name, [
+    ...first.pipeline,
+    ...others.map(({ name, pipeline }) => ({ $unionWith: { coll: name, pipeline } })),
+    { $facet: {
+      rows: local.length ? [{ $sort: sort }, { $limit: offset + 20 }] :
+        [{ $sort: sort }, { $skip: offset }, { $limit: 20 }],
+      count: [{ $count: "total" }],
+    } },
+    ...(local.length ? [{ $set: { rows: { $slice: [
+      { $sortArray: { input: { $concatArrays: ["$rows", { $literal: local.map((row) => ({
+        ...row, source: "articles", sortDate: new Date(Date.parse(row.published) || 0),
+      })) }] }, sortBy: sort } }, offset, 20,
+    ] } } }] : []),
+  ]);
+  return {
+    rows: result.rows.map(({ source, id, title, type, subject, course, semester, exam, published, description: snippet, url }) => ({
+      id, title, type, subject, course, semester, exam, published: date(published), description: description(snippet),
+      url: url || siteUrl(canonical[source](id)),
+    })),
+    total: (result.count[0]?.total ?? 0) + local.length,
+  };
 }
 
 export async function searchPublicContent(query, { excludeAiOptOut = false } = {}) {
   const sources = [];
-  if (!query.type || ["resource", "question-paper"].includes(query.type)) sources.push(async () => {
-    const rows = await resources();
-    await addResourceText(rows, query).catch(() => console.warn("Search resource metadata unavailable"));
-    return rows.filter((row) => !excludeAiOptOut || row.aiEnabled).map((row) => {
-      const publicRow = { ...row };
-      delete publicRow.setting;
-      delete publicRow.aiEnabled;
-      return publicRow;
-    });
-  });
-  if (!query.type || query.type === "study-material") sources.push(materials);
-  if (!query.type || query.type === "question-paper") sources.push(papers);
-  if (!query.type || query.type === "update") sources.push(updates);
-  const local = !query.type || query.type === "article" ? articles.map((item) => ({
+  if (!query.type || ["resource", "question-paper"].includes(query.type)) sources.push(["topics", () => resourceStages(query, excludeAiOptOut)]);
+  if (!query.type || query.type === "study-material") sources.push(["smfiles", () => catalogStages(query, false)]);
+  if (!query.type || query.type === "question-paper") sources.push(["qpimages", () => catalogStages(query, true)]);
+  if (!query.type || query.type === "update") sources.push(["updates", () => updateStages(query)]);
+
+  const local = rankSearch(!query.type || query.type === "article" ? articles.map((item) => ({
     id: item.id, title: item.title, type: "article", description: item.description, searchText: item.content,
     published: item.date, url: siteUrl(`/articles/${encodeURIComponent(item.id)}`),
-  })) : [];
-  if (sources.length) await connectDB();
-  const results = mongoose.connection.readyState === 1 ? await Promise.allSettled(sources.map((source) => source())) : [];
-  const candidates = [...local, ...results.flatMap((result) => result.status === "fulfilled" ? result.value : [])];
-  const ranked = rankSearch(candidates, query);
-  const limit = 20;
-  const offset = (query.page - 1) * limit;
-  return { rows: ranked.slice(offset, offset + limit), total: ranked.length,
-    incomplete: Boolean(sources.length && (results.length !== sources.length || results.some(({ status }) => status === "rejected"))) };
+  })) : [], query);
+  const offset = (query.page - 1) * 20;
+  let result = { rows: local.slice(offset, offset + 20), total: local.length };
+  let incomplete = Boolean(sources.length);
+  if (sources.length) {
+    await connectDB();
+    if (mongoose.connection.readyState === 1) {
+      try {
+        result = await databasePage(sources, local, offset);
+        incomplete = false;
+      } catch (error) {
+        console.warn("Indexed search unavailable", error.codeName || error.name);
+      }
+    }
+  }
+  const { rows, total } = result;
+  const resourceRows = rows.filter(({ url }) => new URL(url).pathname.startsWith("/resources/"));
+  const approvals = await currentApprovals(resourceRows.map(({ id }) => new mongoose.Types.ObjectId(id))).catch(() => []);
+  const approvalMap = new Map(approvals.map((row) => [String(row._id), row]));
+  for (const row of rows) {
+    const approval = approvalMap.get(row.id);
+    if (resourceRows.includes(row)) {
+      const semester = normalize(row.description).match(/\b(\d+) sem(?:ester)?\b|\bsem(?:ester)? (\d+)\b/);
+      row.semester = approval?.semester || row.semester || semester?.[1] || semester?.[2];
+      row.course = approval?.course || row.course;
+      row.exam = approval?.examType || row.exam;
+      if (approval?.description) row.description = description(approval.description);
+      if (/question papers?/i.test(approval?.category ?? "")) row.type = "question-paper";
+    }
+    row.matchedKeywords = query.terms;
+  }
+  return { rows, total, incomplete };
 }
 
 export async function listPublicUpdateUrls() {
