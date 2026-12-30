@@ -243,3 +243,44 @@ test("Google web sign-in sets the scoped SSR cookie and Android keeps native ref
     else process.env.SECRET_KEY = originalSecret;
   }
 });
+
+test("the public listing preview is limited to the first two usable HTTPS images", async () => {
+  const { publicResourceImages } = await import("../../src/lib/resource-policy.mjs");
+  assert.deepEqual(publicResourceImages([
+    "", "javascript:alert(1)", "http://example.test/insecure.jpg",
+    "https://token@example.test/private.jpg", " https://example.test/one.jpg ",
+    "https://example.test/two.jpg", "https://example.test/three.jpg",
+  ]), ["https://example.test/one.jpg", "https://example.test/two.jpg"]);
+  assert.deepEqual(publicResourceImages(undefined), []);
+});
+
+test("the production bootstrap loads the bind, port and proxy secret before Next prepares", async () => {
+  const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { loadWebServerConfig } = await import("../web-server-config.mjs");
+  const directory = await mkdtemp(join(tmpdir(), "learnix-startup-fixture-"));
+  const originalEnv = { ...process.env };
+  const secret = "s".repeat(64);
+  try {
+    for (const name of ["HOSTNAME_BIND", "PORT", "RESOURCE_CRAWLER_INGRESS", "RESOURCE_CRAWLER_PROXY_SECRET"]) {
+      delete process.env[name];
+    }
+    await writeFile(join(directory, ".env.production"), [
+      "HOSTNAME_BIND=127.0.0.1", "PORT=3456", "RESOURCE_CRAWLER_INGRESS=nginx",
+      `RESOURCE_CRAWLER_PROXY_SECRET=${secret}`,
+    ].join("\n"));
+    const { hostname, port, crawlerClientIp } = loadWebServerConfig(directory);
+    assert.equal(hostname, "127.0.0.1");
+    assert.equal(port, 3456);
+    assert.equal(crawlerClientIp({ socket: { remoteAddress: "127.0.0.1" }, headers: {
+      "x-learnix-client-ip": "192.0.2.20", "x-learnix-proxy-token": secret,
+    } }), "192.0.2.20");
+  } finally {
+    for (const name of Object.keys(process.env)) {
+      if (!(name in originalEnv)) delete process.env[name];
+    }
+    Object.assign(process.env, originalEnv);
+    await rm(directory, { recursive: true, force: true });
+  }
+});

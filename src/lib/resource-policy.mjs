@@ -14,3 +14,19 @@ export function resourceRevision(topic, subject) {
     subject.subject, topic.topic, topic.content, topic.images, topic.downloadlink, topic.timestamp,
   ])).digest("hex");
 }
+
+
+export function publicResourceImages(images) {
+  if (!Array.isArray(images)) return [];
+  const previews = [];
+  for (const value of images) {
+    if (typeof value !== "string") continue;
+    const image = value.trim();
+    if (!URL.canParse(image)) continue;
+    const url = new URL(image);
+    if (url.protocol !== "https:" || url.username || url.password) continue;
+    previews.push(image);
+    if (previews.length === 2) break;
+  }
+  return previews;
+}

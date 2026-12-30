@@ -1,3 +1,4 @@
+import { isPublishedResource } from "@/lib/resource-policy.mjs";
 import { publicSubjectFilter, resourceListingFields } from "@/lib/resource-discovery";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -137,7 +138,7 @@ export async function GET(req) {
         const user = userId ? userMap.get(userId.toString()) : null;
 
         return {
-          ...resourceListingFields(topic, Boolean(auth.user)),
+          ...resourceListingFields(topic, Boolean(auth.user), isPublishedResource(topic) && isPublishedResource(subject)),
           subject: subject ? subject.subject : null,
           subjectId: subject ? subject._id : null,
           userName: user ? user.name : null,
@@ -212,7 +213,7 @@ export async function GET(req) {
         const user = userId ? userMap.get(userId.toString()) : null;
 
         return {
-          ...resourceListingFields(topic, Boolean(auth.user)),
+          ...resourceListingFields(topic, Boolean(auth.user), isPublishedResource(topic) && isPublishedResource(subject)),
           subject: subject ? subject.subject : null,
           subjectId: subject ? subject._id : null,
           userName: user ? user.name : null,

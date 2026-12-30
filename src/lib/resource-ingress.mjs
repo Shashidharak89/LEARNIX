@@ -20,8 +20,9 @@ export function consumeInternalHeader(req, name) {
 
 export function createCrawlerIngress(mode, bindAddress, secret = "") {
   if (mode !== "direct" && mode !== "nginx") throw new Error("Unknown resource crawler ingress mode");
-  if (mode === "nginx" && (!loopback.has(bindAddress) || !secretPattern.test(secret))) {
-    throw new Error("NGINX crawler ingress requires a loopback bind and a dedicated proxy secret");
+  if (mode === "nginx") {
+    if (!loopback.has(bindAddress)) throw new Error("Set HOSTNAME_BIND to a loopback address for NGINX ingress");
+    if (!secretPattern.test(secret)) throw new Error("Set RESOURCE_CRAWLER_PROXY_SECRET to the same base64url value as the NGINX snippet");
   }
   const expected = Buffer.from(secret);
 

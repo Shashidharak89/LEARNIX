@@ -2,25 +2,42 @@ import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { readFile } from "node:fs/promises";
 import next from "next";
-import { consumeInternalHeader, createCrawlerIngress } from "../src/lib/resource-ingress.mjs";
+import { loadWebServerConfig } from "./web-server-config.mjs";
+import { consumeInternalHeader } from "../src/lib/resource-ingress.mjs";
 import { crawlerContext, verifyCrawler } from "../src/lib/resource-crawlers.mjs";
 
+function startupFailure(stage, reason) {
+  console.error(`LEARNIX startup failed (${stage}): ${reason}`);
+  process.exitCode = 1;
+}
+
 async function start() {
-  process.env.NODE_ENV = process.env.NODE_ENV || "production";
-  const hostname = process.env.HOSTNAME_BIND || "0.0.0.0";
-  const port = Number(process.env.PORT || 3000);
-  const app = next({ dev: false, hostname, port });
-  await app.prepare();
+  let config;
+  try {
+    config = loadWebServerConfig();
+  } catch (error) {
+    startupFailure("configuration", error.message);
+    return;
+  }
+  const { hostname, port, crawlerClientIp, certPath, keyPath } = config;
+  let server;
+  try {
+    server = certPath ? createHttpsServer({
+      cert: await readFile(certPath), key: await readFile(keyPath),
+    }) : createHttpServer();
+  } catch {
+    startupFailure("TLS", "Check certificate and private-key files and permissions");
+    return;
+  }
+
+  const app = next({ dev: false, hostname, port, httpServer: server });
+  try {
+    await app.prepare();
+  } catch {
+    startupFailure("Next.js", "Check the production build and its server configuration");
+    return;
+  }
   const handle = app.getRequestHandler();
-  const crawlerClientIp = createCrawlerIngress(
-    process.env.RESOURCE_CRAWLER_INGRESS || "direct", hostname, process.env.RESOURCE_CRAWLER_PROXY_SECRET,
-  );
-  const certPath = process.env.LEARNIX_TLS_CERT;
-  const keyPath = process.env.LEARNIX_TLS_KEY;
-  if (Boolean(certPath) !== Boolean(keyPath)) throw new Error("Configure both TLS file paths");
-  const server = certPath ? createHttpsServer({
-    cert: await readFile(certPath), key: await readFile(keyPath),
-  }) : createHttpServer();
 
   const counters = new Map();
   const minute = 60000;
@@ -35,7 +52,8 @@ async function start() {
     try {
       const ip = crawlerClientIp(req);
       const path = req.url?.split("?", 1)[0];
-      const eligible = process.env.RESOURCE_CRAWLERS_ENABLED === "true" &&
+      const crawlerEnabled = process.env.RESOURCE_CRAWLERS_ENABLED === "true";
+      const eligible = crawlerEnabled &&
         req.method === "GET" && /^\/resources\/[a-f\d]{24}$/i.test(path ?? "") &&
         !req.headers.rsc && !req.headers["next-router-prefetch"];
       const crawler = eligible ? await verifyCrawler(req.headers["user-agent"], ip) : null;
@@ -43,7 +61,7 @@ async function start() {
       const providedProbe = consumeInternalHeader(req, "x-learnix-ingress-probe");
       if (probe && providedProbe === probe &&
           req.method === "GET" && /^\/resources\/[a-f\d]{24}$/i.test(path ?? "")) {
-        console.info("Resource ingress probe", { peer: req.socket.remoteAddress, crawlerSource: ip, verifiedCrawler: crawler });
+        console.info("Resource ingress probe", { peer: req.socket.remoteAddress, crawlerSource: ip, crawlerEnabled, verifiedCrawler: crawler });
       }
       if (crawler && process.env.RESOURCE_LOG_VERIFIED_CRAWLERS === "true") {
         console.info("Verified resource crawler", { agent: crawler, path });
@@ -67,10 +85,14 @@ async function start() {
       res.end();
     }
   });
+  server.once("error", (error) => {
+    const reason = error.code === "EADDRINUSE" ? "The configured address and port are already in use"
+      : "Check the configured bind address and port permissions";
+    startupFailure("listen", reason);
+  });
   server.listen(port, hostname);
 }
 
 start().catch(() => {
-  console.error("LEARNIX web server failed to start");
-  process.exitCode = 1;
+  startupFailure("web server", "Unexpected initialization error");
 });
