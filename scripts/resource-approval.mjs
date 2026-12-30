@@ -90,8 +90,8 @@ async function run() {
 
   const approvals = mongoose.connection.collection(approvalCollectionName);
   if (action === "revoke") {
-    await approvals.deleteOne({ _id: oid });
-    console.log("Approval removed");
+    await approvals.updateOne({ _id: oid }, { $set: { aiAccessDisabled: true, modified: new Date() } }, { upsert: true });
+    console.log("AI access disabled");
     return;
   }
   const topic = await mongoose.connection.collection("topics").findOne({ _id: oid });
@@ -141,8 +141,10 @@ async function run() {
       input.revision !== revision || !approval) {
     throw new Error("Review the current revision, distribution rights, public description, text and crawler allowlist");
   }
+  const existing = await approvals.findOne({ _id: oid }, { projection: { aiAccessDisabled: 1 } });
   await approvals.replaceOne({ _id: oid }, {
     ...approval, _id: oid, revision, modified: new Date(),
+    ...(existing?.aiAccessDisabled === true ? { aiAccessDisabled: true } : {}),
   }, { upsert: true });
   console.log("Approval published");
 }

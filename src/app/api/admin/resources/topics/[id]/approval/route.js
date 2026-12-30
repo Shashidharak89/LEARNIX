@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { verifyAdminOrSuperAdmin } from "@/lib/adminAuth";
 import { connectResourceDB, loadResource } from "@/lib/resource-detail";
-import { approvalCollectionName, reviewedApproval } from "@/lib/resource-approval.mjs";
+import { approvalCollectionName, aiResourceEnabled, reviewedApproval } from "@/lib/resource-approval.mjs";
 import { isPublishedResource, noResourceCache, resourceIdPattern, resourceRevision } from "@/lib/resource-policy.mjs";
 
 const response = (data, status = 200) => NextResponse.json(data, {
@@ -41,6 +41,7 @@ export function GET(req, { params }) {
       eligible: isPublishedResource(topic) && isPublishedResource(subject),
       revision: resourceRevision(topic, subject),
       approval,
+      aiAccessEnabled: aiResourceEnabled(approval),
     });
   });
 }
@@ -64,6 +65,14 @@ export function PUT(req, { params }) {
     } catch {
       return response({ error: "Invalid JSON." }, 400);
     }
+    if (typeof input?.aiAccessEnabled === "boolean") {
+      const modified = new Date();
+      await approvals.updateOne({ _id: topic._id }, {
+        $set: { aiAccessDisabled: !input.aiAccessEnabled, modified, revision: resourceRevision(topic, subject) },
+        $setOnInsert: { published: false, crawlers: [] },
+      }, { upsert: true, maxTimeMS: 3000 });
+      return response({ modified, aiAccessEnabled: input.aiAccessEnabled });
+    }
     if (!isPublishedResource(topic) || !isPublishedResource(subject)) {
       return response({ error: "The topic and its subject must both be public." }, 409);
     }
@@ -74,7 +83,9 @@ export function PUT(req, { params }) {
     const modified = new Date();
     const expected = input.previousModified === null ? null : new Date(input.previousModified);
     if (expected && !Number.isFinite(expected.getTime())) return response({ error: "Invalid approval version." }, 400);
-    const document = { ...approval, _id: topic._id, revision, modified, reviewedBy: caller._id };
+    const existing = await approvals.findOne({ _id: topic._id }, { projection: { aiAccessDisabled: 1 }, maxTimeMS: 3000 });
+    const document = { ...approval, _id: topic._id, revision, modified, reviewedBy: caller._id,
+      ...(existing?.aiAccessDisabled === true ? { aiAccessDisabled: true } : {}) };
     if (!expected) {
       await approvals.insertOne(document);
     } else {
@@ -87,11 +98,12 @@ export function PUT(req, { params }) {
 
 export function DELETE(req, { params }) {
   return withTopic(req, params, async (approvals, { topic }) => {
-    const modified = new URL(req.url).searchParams.get("modified");
-    const expected = modified && new Date(modified);
-    if (!expected || !Number.isFinite(expected.getTime())) return response({ error: "Invalid approval version." }, 400);
-    const result = await approvals.deleteOne({ _id: topic._id, modified: expected });
-    if (!result.deletedCount) return response({ error: "Approval changed. Reopen the review." }, 409);
-    return response({ revoked: true });
+    const input = await req.json().catch(() => ({}));
+    if (input.aiAccessEnabled === true) return response({ error: "Use PUT to update resource AI access." }, 400);
+    const modified = new Date();
+    await approvals.updateOne({ _id: topic._id }, {
+      $set: { aiAccessDisabled: true, modified },
+    }, { upsert: true });
+    return response({ revoked: true, modified });
   });
 }

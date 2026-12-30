@@ -55,6 +55,14 @@ export default function ResourceApprovalDialog({ topicId, onClose, onSaved }) {
     }, "Resource approval published.");
   }
 
+  async function setAiAccess(enabled) {
+    await submit(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ aiAccessEnabled: enabled }),
+    }, enabled ? "AI access enabled for this resource." : "AI access disabled for this resource.");
+  }
+
   async function submit(target, options, message) {
     setError("");
     setBusy(true);
@@ -75,7 +83,7 @@ export default function ResourceApprovalDialog({ topicId, onClose, onSaved }) {
     <dialog className="ar-modal ar-approval-modal" ref={dialog} aria-labelledby="ar-approval-title"
       onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}>
       <header className="ar-modal-header">
-        <h2 id="ar-approval-title" className="ar-modal-title">AI access review</h2>
+        <h2 id="ar-approval-title" className="ar-modal-title">Resource AI access</h2>
         <button className="ar-modal-close" type="button" aria-label="Close review" onClick={onClose} disabled={busy}>×</button>
       </header>
       <form onSubmit={save}>
@@ -86,6 +94,11 @@ export default function ResourceApprovalDialog({ topicId, onClose, onSaved }) {
             <>
               <p><strong>{resource.title}</strong> · {resource.subject}</p>
               {!resource.eligible && <p className="ar-modal-alert">Make the topic and its subject public before publishing a review.</p>}
+              <p role="status">{resource.aiAccessEnabled ? "AI access is enabled for this public resource." : "AI access is disabled for this resource."}</p>
+              <button type="button" className="ar-btn-cancel" disabled={busy || !resource.eligible}
+                onClick={() => setAiAccess(!resource.aiAccessEnabled)}>
+                {resource.aiAccessEnabled ? "Disable AI access" : "Enable AI access"}
+              </button>
               {approval && approval.revision !== resource.revision && <p className="ar-modal-alert">The resource changed. Review the text and metadata again before publishing.</p>}
               <fieldset disabled={busy || !resource.eligible} className="ar-approval-fields">
                 <label>Public description<textarea name="description" rows={3} maxLength={300} required defaultValue={approval?.description} /></label>

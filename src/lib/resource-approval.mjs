@@ -3,6 +3,7 @@ export const supportedResourceAgents = [
 ];
 export const maxResourceTextLength = 240000;
 export const approvalCollectionName = "resource_crawl_approvals";
+export const extractionCollectionName = "resource_extractions";
 
 export const publicApprovalFields = {
   description: 1, modified: 1, course: 1, semester: 1, academicYear: 1, category: 1,
@@ -41,4 +42,8 @@ export function resourcePreviewFacts(preview) {
     ["Academic year", preview.academicYear], ["Category", preview.category], ["Exam type", preview.examType],
     ["Batch", preview.batch], ["Paper code", preview.paperCode], ["Topics", preview.topics?.join(", ")],
   ].filter(([, value]) => value);
+}
+
+export function aiResourceEnabled(record) {
+  return record?.aiAccessDisabled !== true;
 }

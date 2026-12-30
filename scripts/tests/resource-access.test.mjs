@@ -154,6 +154,16 @@ test("reviews require rights and text, reject training and keep private text out
   assert.equal(publicApprovalFields.crawlers, undefined);
 });
 
+test("public resources are AI eligible by default and can be disabled per resource", async () => {
+  const { aiResourceEnabled, supportedResourceAgents } = await import("../../src/lib/resource-approval.mjs");
+  assert.equal(aiResourceEnabled(null), true);
+  assert.equal(aiResourceEnabled({ published: false }), true);
+  assert.equal(aiResourceEnabled({ aiAccessDisabled: false }), true);
+  assert.equal(aiResourceEnabled({ aiAccessDisabled: true }), false);
+  assert.deepEqual(supportedResourceAgents.slice(0, 2), ["ChatGPT-User", "OAI-SearchBot"]);
+  assert.equal(supportedResourceAgents.includes("GPTBot"), false);
+});
+
 test("Google web sign-in sets the scoped SSR cookie and Android keeps native refresh credentials", async () => {
   const jwt = (await import("jsonwebtoken")).default;
   const secret = "test-only-session-signing-secret";

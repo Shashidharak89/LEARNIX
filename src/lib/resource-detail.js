@@ -8,11 +8,13 @@ import { getVisibility } from "@/lib/visibility";
 import { getResourceViews, recordSingleResourceView } from "@/lib/interactions";
 import { isPublishedResource, resourceIdPattern, resourceRevision, publicVisibility } from "./resource-policy.mjs";
 
-import { approvalCollectionName, publicApprovalFields } from "./resource-approval.mjs";
+import { approvalCollectionName, extractionCollectionName, publicApprovalFields, aiResourceEnabled } from "./resource-approval.mjs";
+import { enqueueResourceExtraction } from "./resource-extraction.mjs";
 
 const queryTimeout = 3000;
 const topicFields = "userId subjectId topic content images visibility downloadlink timestamp";
 const approvalCollection = () => mongoose.connection.collection(approvalCollectionName);
+const extractionCollection = () => mongoose.connection.collection(extractionCollectionName);
 
 export async function connectResourceDB() {
   await connectDB();
@@ -56,45 +58,65 @@ export async function presentMemberResource(resource, caller, { countView = fals
 export const loadApprovedPreview = cache(async (id) => {
   const resource = await loadResource(id);
   if (!resource || !isPublishedResource(resource.topic) || !isPublishedResource(resource.subject)) return null;
-  const approval = await approvalCollection().findOne(
-    { _id: resource.topic._id, revision: resourceRevision(resource.topic, resource.subject), published: true },
-    { maxTimeMS: queryTimeout, projection: publicApprovalFields },
-  );
-  if (!approval) return null;
-  return { title: resource.topic.topic, subject: resource.subject.subject, published: resource.topic.timestamp, ...approval };
+  const revision = resourceRevision(resource.topic, resource.subject);
+  const [approval, settings, extraction] = await Promise.all([
+    approvalCollection().findOne(
+      { _id: resource.topic._id, revision, published: true },
+      { maxTimeMS: queryTimeout, projection: publicApprovalFields },
+    ),
+    approvalCollection().findOne({ _id: resource.topic._id }, { maxTimeMS: queryTimeout, projection: { aiAccessDisabled: 1 } }),
+    extractionCollection().findOne({ _id: resource.topic._id, revision, status: "complete" }, { maxTimeMS: queryTimeout, projection: { text: 1, modified: 1 } }),
+  ]);
+  const enabled = aiResourceEnabled(settings);
+  if (enabled && enabledResource(resource.topic, resource.subject)) {
+    void enqueueResourceExtraction(resource.topic, resource.subject).catch(() => {});
+  }
+  if (!enabled) return null;
+  return {
+    title: resource.topic.topic, subject: resource.subject.subject, published: resource.topic.timestamp,
+    ...(approval ?? {}),
+    description: approval?.description || `${resource.topic.topic} — ${resource.subject.subject}`,
+    course: approval?.course || resource.subject.subject,
+    ...(enabled && extraction?.text ? { textAvailable: true } : {}),
+  };
 });
 
+function enabledResource(topic, subject) {
+  return isPublishedResource(topic) && isPublishedResource(subject);
+}
+
 export async function loadApprovedText(id, crawler) {
-  const preview = await loadApprovedPreview(id);
-  if (!preview) return null;
+  if (!["ChatGPT-User", "OAI-SearchBot"].includes(crawler)) return null;
   const { topic, subject } = await loadResource(id);
-  const approval = await approvalCollection().findOne(
-    { _id: topic._id, revision: resourceRevision(topic, subject), published: true, crawlers: crawler },
-    { maxTimeMS: queryTimeout, projection: { text: 1 } },
-  );
-  return typeof approval?.text === "string" ? approval.text : null;
+  if (!isPublishedResource(topic) || !isPublishedResource(subject)) return null;
+  const revision = resourceRevision(topic, subject);
+  const [settings, extraction] = await Promise.all([
+    approvalCollection().findOne({ _id: topic._id }, { maxTimeMS: queryTimeout, projection: { aiAccessDisabled: 1 } }),
+    extractionCollection().findOne({ _id: topic._id, revision, status: "complete" }, { maxTimeMS: queryTimeout, projection: { text: 1 } }),
+  ]);
+  if (!aiResourceEnabled(settings)) return null;
+  return typeof extraction?.text === "string" && extraction.text.trim() ? extraction.text : null;
 }
 
 export async function listApprovedResources() {
   await connectResourceDB();
   // Bound sitemap work and validate current visibility and revisions in batches.
-  const approvals = await approvalCollection().find(
-    { published: true }, { projection: { revision: 1, modified: 1 }, maxTimeMS: 5000 },
-  ).sort({ _id: -1 }).limit(10000).toArray();
+  const [topics, disabled] = await Promise.all([
+    Topic.find(publicVisibility).select(topicFields).sort({ timestamp: -1 }).limit(10000).maxTimeMS(5000).lean(),
+    approvalCollection().find({ aiAccessDisabled: true }, { projection: { _id: 1 }, maxTimeMS: 5000 }).toArray(),
+  ]);
+  const disabledIds = new Set(disabled.map(({ _id }) => String(_id)));
   const result = [];
-  for (let offset = 0; offset < approvals.length; offset += 200) {
-    const batch = approvals.slice(offset, offset + 200);
-    const topics = await Topic.find({ _id: { $in: batch.map(({ _id }) => _id) }, ...publicVisibility })
-      .select(topicFields).maxTimeMS(queryTimeout).lean();
-    const subjects = await Subject.find({ _id: { $in: topics.map(({ subjectId }) => subjectId) }, ...publicVisibility })
+  for (let offset = 0; offset < topics.length; offset += 200) {
+    const batch = topics.slice(offset, offset + 200);
+    const subjects = await Subject.find({ _id: { $in: batch.map(({ subjectId }) => subjectId) }, ...publicVisibility })
       .select("subject userId").maxTimeMS(queryTimeout).lean();
     const subjectsById = new Map(subjects.map((subject) => [String(subject._id), subject]));
-    const approvalsById = new Map(batch.map((approval) => [String(approval._id), approval]));
-    for (const topic of topics) {
+    for (const topic of batch) {
       const subject = subjectsById.get(String(topic.subjectId));
-      const approval = approvalsById.get(String(topic._id));
-      if (subject && resourceRevision(topic, subject) === approval.revision) {
-        result.push({ id: String(topic._id), lastModified: approval.modified });
+      if (subject && !disabledIds.has(String(topic._id))) {
+        result.push({ id: String(topic._id), lastModified: topic.timestamp });
+        void enqueueResourceExtraction(topic, subject).catch(() => {});
       }
     }
   }

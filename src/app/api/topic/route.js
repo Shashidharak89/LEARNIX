@@ -4,6 +4,7 @@ import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
 import { normalizeVisibility } from "@/lib/visibility";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
+import { enqueueResourceExtraction } from "@/lib/resource-extraction.mjs";
 
 export async function POST(req) {
   try {
@@ -36,6 +37,9 @@ export async function POST(req) {
       visibility: normalizeVisibility(visibility),
       timestamp: new Date()
     });
+    if (created.visibility === "public" && (subj.visibility === "public" || subj.visibility === undefined)) {
+      void enqueueResourceExtraction(created.toObject(), subj.toObject()).catch(() => {});
+    }
 
     return NextResponse.json({ message: "Topic added successfully", topicId: created._id });
   } catch (error) {
