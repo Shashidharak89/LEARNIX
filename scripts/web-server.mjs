@@ -6,6 +6,8 @@ import { loadWebServerConfig } from "./web-server-config.mjs";
 import { consumeInternalHeader } from "../src/lib/resource-ingress.mjs";
 import { crawlerContext, verifyCrawler } from "../src/lib/resource-crawlers.mjs";
 
+import { sendCrawlerHtml } from "./resource-crawler-html.mjs";
+
 function startupFailure(stage, reason) {
   console.error(`LEARNIX startup failed (${stage}): ${reason}`);
   process.exitCode = 1;
@@ -82,6 +84,16 @@ async function start() {
           res.end("Too many requests");
           return;
         }
+      }
+      const resourceId = /^\/resources\/([a-f\d]{24})$/i.exec(path ?? "")?.[1]?.toLowerCase();
+      if (resourceId && (crawler === "ChatGPT-User" || crawler === "OAI-SearchBot")) {
+        await sendCrawlerHtml(res, resourceId, crawler);
+        return;
+      }
+      if (resourceId && /(?:^|[\s;(])(?:ChatGPT-User|OAI-SearchBot|GPTBot)(?=\/|[\s;)]|$)/i.test(req.headers["user-agent"] ?? "")) {
+        res.writeHead(404, { "Cache-Control": "private, no-store" });
+        res.end();
+        return;
       }
       await crawlerContext.run(crawler, () => handle(req, res));
     } catch {

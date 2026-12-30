@@ -116,7 +116,7 @@ export async function enqueueResourceExtraction(topic, subject) {
     if (error?.code === 11000) return null;
     throw error;
   });
-  if (!claim?.value) return false;
+  if (!claim) return false;
   setImmediate(() => {
     void processResourceExtraction(topic, subject, revision).catch(() => {});
   });
@@ -128,7 +128,8 @@ async function processResourceExtraction(topic, subject, revision) {
   try {
     const pdfSource = [topic.content, topic.downloadlink, ...(topic.images ?? [])]
       .find((value) => typeof value === "string" && (value.startsWith("data:application/pdf;base64,") || /\.pdf(?:$|[?#])/i.test(value)));
-    const text = pdfSource ? await extractPdf(pdfSource) : "";
+    const allowedPdf = pdfSource?.startsWith("data:application/pdf;base64,") ? pdfSource : sourceUrl(pdfSource);
+    const text = allowedPdf ? await extractPdf(allowedPdf).catch(() => "") : "";
     const extracted = text || await extractImages(topic.images, async (partialText) => {
       await jobs.updateOne({ _id: topic._id, revision, status: "processing" }, {
         $set: { text: partialText, progressUpdatedAt: new Date() },

@@ -1,12 +1,12 @@
 import { cache } from "react";
 import mongoose from "mongoose";
-import { connectDB } from "@/lib/db";
+import { connectResourceDB, readResource, isAllowedDocumentSource, isAllowedResourceUrl } from "./resource-crawler-data.mjs";
 import Topic from "@/models/Topic";
 import Subject from "@/models/Subject";
 import User from "@/models/User";
 import { getVisibility } from "@/lib/visibility";
 import { getResourceViews, recordSingleResourceView } from "@/lib/interactions";
-import { isPublishedResource, resourceIdPattern, resourceRevision, publicVisibility } from "./resource-policy.mjs";
+import { isPublishedResource, resourceRevision, publicVisibility } from "./resource-policy.mjs";
 
 import { approvalCollectionName, extractionCollectionName, publicApprovalFields, aiResourceEnabled } from "./resource-approval.mjs";
 import { enqueueResourceExtraction } from "./resource-extraction.mjs";
@@ -15,20 +15,8 @@ const queryTimeout = 3000;
 const topicFields = "userId subjectId topic content images visibility downloadlink timestamp";
 const approvalCollection = () => mongoose.connection.collection(approvalCollectionName);
 const extractionCollection = () => mongoose.connection.collection(extractionCollectionName);
-
-export async function connectResourceDB() {
-  await connectDB();
-  if (mongoose.connection.readyState !== 1) throw new Error("Resource database unavailable");
-}
-
-export const loadResource = cache(async (id) => {
-  if (!resourceIdPattern.test(id)) return null;
-  await connectResourceDB();
-  const topic = await Topic.findById(id).select(topicFields).maxTimeMS(queryTimeout).lean();
-  if (!topic) return null;
-  const subject = await Subject.findById(topic.subjectId).select("subject userId visibility").maxTimeMS(queryTimeout).lean();
-  return subject ? { topic, subject } : null;
-});
+export { connectResourceDB };
+export const loadResource = cache(readResource);
 
 export async function presentMemberResource(resource, caller, { countView = false } = {}) {
   const { topic, subject } = resource;
@@ -85,49 +73,6 @@ function enabledResource(topic, subject) {
   return isPublishedResource(topic) && isPublishedResource(subject);
 }
 
-export async function loadApprovedText(id, crawler) {
-  if (!["ChatGPT-User", "OAI-SearchBot"].includes(crawler)) return null;
-  const { topic, subject } = await loadResource(id);
-  if (!isPublishedResource(topic) || !isPublishedResource(subject)) return null;
-  const revision = resourceRevision(topic, subject);
-  const [settings, extraction] = await Promise.all([
-    approvalCollection().findOne({ _id: topic._id }, { maxTimeMS: queryTimeout, projection: { aiAccessDisabled: 1 } }),
-    extractionCollection().findOne({ _id: topic._id, revision, status: { $in: ["processing", "complete", "failed"] } }, { maxTimeMS: queryTimeout, projection: { text: 1 } }),
-  ]);
-  if (!aiResourceEnabled(settings)) return null;
-  return typeof extraction?.text === "string" && extraction.text.trim() ? extraction.text : null;
-}
-
-export async function loadCrawlerResource(resource, crawler) {
-  if (!["ChatGPT-User", "OAI-SearchBot"].includes(crawler) || !resource ||
-      !isPublishedResource(resource.topic) || !isPublishedResource(resource.subject)) return null;
-  const { topic, subject } = resource;
-  const revision = resourceRevision(topic, subject);
-  const [settings, approval, extraction] = await Promise.all([
-    approvalCollection().findOne({ _id: topic._id }, { maxTimeMS: queryTimeout, projection: { aiAccessDisabled: 1 } }),
-    approvalCollection().findOne({ _id: topic._id, revision, published: true }, { maxTimeMS: queryTimeout, projection: publicApprovalFields }),
-    extractionCollection().findOne({ _id: topic._id, revision, status: { $in: ["processing", "complete", "failed"] } },
-      { maxTimeMS: queryTimeout, projection: { text: 1, modified: 1, progressUpdatedAt: 1 } }),
-  ]);
-  if (!aiResourceEnabled(settings)) return null;
-  void enqueueResourceExtraction(topic, subject).catch(() => {});
-  return {
-    title: topic.topic,
-    subject: subject.subject,
-    description: approval?.description || `${topic.topic} — ${subject.subject}`,
-    content: typeof topic.content === "string" && !topic.content.startsWith("data:application/pdf;base64,") ? topic.content : "",
-    imageIndexes: Array.isArray(topic.images)
-      ? topic.images.flatMap((source, index) => isAllowedResourceUrl(source) ? [index] : []) : [],
-    hasDocument: isAllowedDocumentSource(topic.downloadlink?.trim()) ||
-      (typeof topic.content === "string" && topic.content.startsWith("data:application/pdf;base64,")),
-    published: topic.timestamp,
-    modified: extraction?.modified ?? extraction?.progressUpdatedAt ?? approval?.modified ?? topic.timestamp,
-    metadata: approval ?? {},
-    extractedText: typeof extraction?.text === "string" ? extraction.text : "",
-    revision,
-  };
-}
-
 export async function loadCrawlerMedia(id, crawler, asset) {
   if (!["ChatGPT-User", "OAI-SearchBot"].includes(crawler)) return null;
   const resource = await loadResource(id);
@@ -149,23 +94,6 @@ export async function loadCrawlerMedia(id, crawler, asset) {
   const source = resource.topic.images?.[index];
   if (!isAllowedResourceUrl(source)) return null;
   return { source, kind: "image", index };
-}
-
-function isAllowedResourceUrl(value) {
-  if (typeof value !== "string" || !URL.canParse(value)) return false;
-  const url = new URL(value);
-  return url.protocol === "https:" && !url.username && !url.password && url.hostname === "res.cloudinary.com";
-}
-
-function isAllowedDocumentUrl(value) {
-  if (typeof value !== "string" || !URL.canParse(value)) return false;
-  const url = new URL(value);
-  return url.protocol === "https:" && !url.username && !url.password &&
-    ["res.cloudinary.com", "raw.github.com", "raw.githubusercontent.com"].includes(url.hostname);
-}
-
-function isAllowedDocumentSource(value) {
-  return (typeof value === "string" && value.startsWith("data:application/pdf;base64,")) || isAllowedDocumentUrl(value);
 }
 
 export async function listApprovedResources() {
