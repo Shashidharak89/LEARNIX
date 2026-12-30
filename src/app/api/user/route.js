@@ -80,8 +80,8 @@ export const GET = async (req) => {
           topicsBySubject[sId].push({
             _id: t._id,
             topic: t.topic,
-            content: t.content,
-            images: t.images,
+            content: authUser ? t.content : "",
+            images: authUser ? t.images : [],
             visibility: t.visibility || "public",
             timestamp: t.timestamp,
           });

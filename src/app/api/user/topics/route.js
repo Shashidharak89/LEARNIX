@@ -44,7 +44,7 @@ export async function GET(req) {
     const formattedTopics = topics.map((t) => ({
       _id: t._id.toString(),
       topic: t.topic,
-      content: t.content || "",
+      content: authUser ? t.content || "" : "",
       visibility: t.visibility || "public",
       timestamp: t.timestamp
     }));

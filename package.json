@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/web-server.mjs",
     "lint": "eslint",
     "ws": "node scripts/ws-server.js",
     "setup:page-visits": "node scripts/setup-page-visits-table.mjs",

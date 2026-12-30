@@ -227,7 +227,7 @@ export default function SubjectsGrid({
 
     setRenamingSubjectId(subjectId);
     try {
-      const res = await fetch("/api/subject/rename", {
+      const res = await authFetch("/api/subject/rename", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usn, subjectId, newSubject: nextName })
@@ -262,7 +262,7 @@ export default function SubjectsGrid({
 
     setDeletingSubjectId(subjectId || subjectName);
     try {
-      const res = await fetch("/api/subject/delete", {
+      const res = await authFetch("/api/subject/delete", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usn, subject: subjectName })

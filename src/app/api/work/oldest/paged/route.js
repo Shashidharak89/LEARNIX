@@ -1,3 +1,4 @@
+import { publicSubjectFilter, resourceListingFields } from "@/lib/resource-discovery";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -26,14 +27,15 @@ export const GET = async (req) => {
     const skip = (page - 1) * pageSize;
 
     // Find all publicly listed topics, sorted by timestamp ascending (oldest first), then by _id for consistent order
-    const topics = await Topic.find({ $or: [{ visibility: "public" }, { visibility: { $exists: false } }] })
+    const listingScope = await publicSubjectFilter();
+    const topics = await Topic.find({ ...listingScope, $or: [{ visibility: "public" }, { visibility: { $exists: false } }] })
       .sort({ timestamp: 1, _id: 1 })
       .skip(skip)
       .limit(pageSize)
       .lean();
 
     // Get total count for pagination
-    const total = await Topic.countDocuments({ $or: [{ visibility: "public" }, { visibility: { $exists: false } }] });
+    const total = await Topic.countDocuments({ ...listingScope, $or: [{ visibility: "public" }, { visibility: { $exists: false } }] });
 
     const topicIds = topics.map((t) => t._id);
     const viewsMap = await getResourceViews(topicIds);
@@ -44,8 +46,7 @@ export const GET = async (req) => {
         const subject = await Subject.findById(topic.subjectId).lean();
         const user = subject ? await User.findById(subject.userId).lean() : null;
         return {
-          ...topic,
-          images: Array.isArray(topic.images) ? topic.images.slice(0, 2) : [],
+          ...resourceListingFields(topic, Boolean(auth.user)),
           subject: subject ? subject.subject : null,
           subjectId: subject ? subject._id : null,
           userName: user ? user.name : null,

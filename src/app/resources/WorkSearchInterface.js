@@ -58,7 +58,15 @@ const getSavedTopics = () => {
   if (typeof window === 'undefined') return [];
   try {
     const saved = localStorage.getItem(SAVED_TOPICS_KEY);
-    return saved ? JSON.parse(saved) : [];
+    if (!saved) return [];
+    const topics = JSON.parse(saved);
+    const metadata = topics.map(({ topic, subject, user, savedAt }) => ({
+      topic: { _id: topic._id, topic: topic.topic, timestamp: topic.timestamp },
+      subject, user, savedAt,
+    }));
+    const sanitized = JSON.stringify(metadata);
+    if (sanitized !== saved) localStorage.setItem(SAVED_TOPICS_KEY, sanitized);
+    return metadata;
   } catch {
     return [];
   }
@@ -79,8 +87,6 @@ const saveTopic = (topic) => {
       topic: {
         _id: topic.topicId,
         topic: topic.topic,
-        content: topic.content,
-        images: topic.images,
         timestamp: topic.timestamp,
       },
       subject: {
@@ -1504,7 +1510,7 @@ const WorkSearchInterface = () => {
       <div className="ws-content">
 
         {/* Show cached saved topics immediately while loading */}
-        {isLoading && cachedSavedTopics.length > 0 && (
+        {isLoggedIn && isLoading && cachedSavedTopics.length > 0 && (
           <div className="ws-saved-section">
             <h2 className="ws-section-title ws-saved-title">
               <BookmarkIcon size={18} className="ws-saved-icon" />

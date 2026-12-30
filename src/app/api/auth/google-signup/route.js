@@ -130,7 +130,7 @@ export async function POST(req) {
       }, isNativeAuthRequest(req, body)),
       { status: 201 }
     );
-    return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
+    return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt, session.token);
   } catch (error) {
     const errorMessage = error?.message || "Google signup failed.";
     const isKnownGoogleError = /google|credential|verified/i.test(errorMessage);

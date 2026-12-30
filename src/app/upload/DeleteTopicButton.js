@@ -1,5 +1,7 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
+
 import { useState } from "react";
 import { FiTrash2 } from "react-icons/fi";
 import "./styles/DeleteButton.css";
@@ -11,7 +13,7 @@ export default function DeleteTopicButton({ usn, subject, topic, onDelete }) {
   const handleDelete = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/topic/delete", {
+      const res = await authFetch("/api/topic/delete", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usn, subject, topic }),

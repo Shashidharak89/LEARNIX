@@ -32,6 +32,8 @@ import OpenInApp from "./OpenInApp";
 import { formatViews, formatExactViews } from "../../utils/formatViews";
 import "./styles/WorkTopicPage.css";
 
+const emptyProfileImage = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 function normalizeResourceType(type, sourceFile) {
   if (type === "resource" || type === "work") return "resource";
   if (type === "study_material" || type === "sm") return "study_material";
@@ -594,9 +596,12 @@ const WorkTopicPage = ({ data, loading, error, onDownload, onShare, topicId, usi
   const [visiblePageCount, setVisiblePageCount] = useState(10);
   const [startPage, setStartPage] = useState(1);
   const [endPage, setEndPage] = useState(1);
-  const [isSavedInLearnLater, setIsSavedInLearnLater] = useState(() => isItemInLearnLaterStorage('resource', topicId));
+  const [isSavedInLearnLater, setIsSavedInLearnLater] = useState(false);
   const [isLearnLaterLoading, setIsLearnLaterLoading] = useState(false);
   const [showProfilePreview, setShowProfilePreview] = useState(false);
+  const [useLocalTime, setUseLocalTime] = useState(false);
+
+  useEffect(() => { setUseLocalTime(true); }, []);
 
   const usnRef = useRef(null);
   const subjectRef = useRef(null);
@@ -832,11 +837,13 @@ const WorkTopicPage = ({ data, loading, error, onDownload, onShare, topicId, usi
             }}
           >
             <img 
-              src={user.profileimg || '/default-avatar.png'} 
+              src={user.profileimg || emptyProfileImage}
               alt={user.name}
+              width={120}
+              height={120}
               className="wtpc-profile-image"
-              onError={(e) => {
-                e.target.src = '/default-avatar.png'; // fallback image
+              onError={(event) => {
+                if (event.currentTarget.src !== emptyProfileImage) event.currentTarget.src = emptyProfileImage;
               }}
             />
           </div>
@@ -944,7 +951,8 @@ const WorkTopicPage = ({ data, loading, error, onDownload, onShare, topicId, usi
                   month: 'long',
                   day: 'numeric',
                   hour: '2-digit',
-                  minute: '2-digit'
+                  minute: '2-digit',
+                  timeZone: useLocalTime ? undefined : 'UTC',
                 })}</span>
               </div>
               <div

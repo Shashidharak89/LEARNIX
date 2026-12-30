@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import User from "@/models/User";
+import { resolveAuthenticatedUser } from "@/lib/authUser";
 import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
 import cloudinary from "@/lib/cloudinary";
 
 export const PUT = async (req) => {
   try {
+    if (!req.headers.get("authorization")?.startsWith("Bearer ")) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
     await connectDB();
+    const user = await resolveAuthenticatedUser(req);
+    if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
     const { usn, subject, topic, imageUrl } = await req.json();
 
@@ -19,9 +24,9 @@ export const PUT = async (req) => {
     }
 
     // ✅ Find user
-    const user = await User.findOne({ usn: usn.toUpperCase() });
-    if (!user)
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (String(user.usn).toUpperCase() !== String(usn).toUpperCase()) {
+      return NextResponse.json({ error: "Access denied" }, { status: 403 });
+    }
 
     // ✅ Find subject
     const sub = await Subject.findOne({ userId: user._id, subject });

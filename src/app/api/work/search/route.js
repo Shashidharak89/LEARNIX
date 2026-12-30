@@ -1,3 +1,4 @@
+import { publicSubjectFilter, resourceListingFields } from "@/lib/resource-discovery";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -43,7 +44,7 @@ export const GET = async (req) => {
     // Keyword search — topic name, content, subject, username, USN, _id, date
     if (q) {
       recordSearchEvent(q, "resources", req);
-      const orConditions = await buildKeywordConditions(q);
+      const orConditions = await buildKeywordConditions(q, { includeContent: Boolean(auth.user) });
       if (orConditions.length > 0) {
         queryConditions.push({ $or: orConditions });
       }
@@ -60,6 +61,8 @@ export const GET = async (req) => {
       }
       queryConditions.push({ subjectId: { $in: matchedSubjectIds } });
     }
+
+    queryConditions.push(await publicSubjectFilter());
 
     // Topic filter — exact case-insensitive match against trimmed names
     if (topicsFilter.length > 0) {
@@ -85,8 +88,7 @@ export const GET = async (req) => {
         const subject = await Subject.findById(topic.subjectId).lean();
         const user = subject ? await User.findById(subject.userId).lean() : null;
         return {
-          ...topic,
-          images: Array.isArray(topic.images) ? topic.images.slice(0, 2) : [],
+          ...resourceListingFields(topic, Boolean(auth.user)),
           subject: subject ? subject.subject : null,
           subjectId: subject ? subject._id : null,
           userName: user ? user.name : null,

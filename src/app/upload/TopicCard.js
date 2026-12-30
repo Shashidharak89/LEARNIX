@@ -4,7 +4,6 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import axios from "axios";
 import imageCompression from "browser-image-compression";
 import {
   FiFileText, FiUpload, FiTrash2, FiImage, FiCalendar, FiCheck,
@@ -189,8 +188,10 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
     const fd = new FormData();
     fd.append("usn", usn); fd.append("subject", subject); fd.append("topic", topic.topic); fd.append("file", file);
     try {
-      const res = await axios.post("/api/topic/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      const img = res?.data?.imageUrl;
+      const res = await authFetch("/api/topic/upload", { method: "POST", body: fd });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Upload failed");
+      const img = result.imageUrl;
       if (img) {
         // update UI locally without full reload
         setTopicImages((prev) => [...prev, img]);
@@ -199,7 +200,7 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
       setFilesMap({ ...filesMap, [topicKey]: null });
       if (filePreviewMap[topicKey]) { URL.revokeObjectURL(filePreviewMap[topicKey]); const m = { ...filePreviewMap }; delete m[topicKey]; setFilePreviewMap(m); }
       showMessage("Image uploaded successfully!", "success");
-    } catch (err) { showMessage(err.response?.data?.error || "Upload failed", "error"); }
+    } catch (err) { showMessage(err.message || "Upload failed", "error"); }
     finally { setUploadingStates((p) => { const n = { ...p }; delete n[topicKey]; return n; }); }
   };
 
@@ -207,8 +208,10 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
     const fd = new FormData();
     fd.append("usn", usn); fd.append("subject", subject); fd.append("topic", topic.topic); fd.append("file", fileData.file, fileData.name);
     try {
-      const res = await axios.post("/api/topic/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      const img = res?.data?.imageUrl;
+      const res = await authFetch("/api/topic/upload", { method: "POST", body: fd });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Upload failed");
+      const img = result.imageUrl;
       if (img) {
         setTopicImages((prev) => [...prev, img]);
         setImagesLoaded(true);
@@ -238,11 +241,15 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
 
   const handleDeleteImage = async (imageUrl) => {
     try {
-      await axios.put("/api/topic/deleteimage", { usn, subject, topic: topic.topic, imageUrl });
+      const res = await authFetch("/api/topic/deleteimage", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usn, subject, topic: topic.topic, imageUrl }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "Failed to delete image");
       // update local UI immediately
       setTopicImages((prev) => prev.filter((img) => img !== imageUrl));
       showMessage("Image deleted successfully!", "success");
-    } catch (err) { showMessage(err.response?.data?.error || "Failed to delete image", "error"); }
+    } catch (err) { showMessage(err.message || "Failed to delete image", "error"); }
   };
 
   const applyVisibilityChange = async (nextVisibility) => {
@@ -289,7 +296,7 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
     if (next.toLowerCase() === topic.topic?.trim().toLowerCase()) { cancelRenameTopic(); return; }
     setIsRenamingTopic(true);
     try {
-      const res = await fetch("/api/topic/rename", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usn, topicId: topic._id, newTopic: next }) });
+      const res = await authFetch("/api/topic/rename", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usn, topicId: topic._id, newTopic: next }) });
       const data = await res.json();
       if (!res.ok) { showMessage(data.error || "Failed to rename topic", "error"); return; }
       await onRefreshSubjects();
@@ -306,7 +313,7 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
     if (!usn) return;
     setIsDeletingTopic(true);
     try {
-      const res = await fetch("/api/topic/delete", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usn, subject, topic: topic.topic }) });
+      const res = await authFetch("/api/topic/delete", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usn, subject, topic: topic.topic }) });
       const data = await res.json();
       if (!res.ok) { showMessage(data.error || "Failed to delete topic", "error"); return; }
       if (onTopicDelete) onTopicDelete(data.subjects);

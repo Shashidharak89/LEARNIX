@@ -58,7 +58,7 @@ export async function POST(req) {
       message: "Logged in successfully",
       user: { name: user.name, usn: user.usn, profileimg: user.profileimg, role: user.role, plan: user.plan, balance: user.balance || 0 },
     }, isNativeAuthRequest(req, body)), { status: 200 });
-    return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt);
+    return attachRefreshCookie(response, session.refreshToken, session.refreshExpiresAt, session.token);
 
   } catch (error) {
     console.error("Verify OTP error:", error);

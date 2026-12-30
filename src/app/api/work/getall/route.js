@@ -1,3 +1,5 @@
+import { resolveAuthenticatedUser } from "@/lib/authUser";
+import { publicVisibility } from "@/lib/resource-policy.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -5,9 +7,12 @@ import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
 import { getResourceViews } from "@/lib/interactions";
 
-export const GET = async () => {
+export const GET = async (req) => {
   try {
     await connectDB();
+
+    const caller = await resolveAuthenticatedUser(req);
+    if (!caller) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
     // Get all users
     const users = await User.find({}).lean();
@@ -16,12 +21,12 @@ export const GET = async () => {
     const usersWithData = await Promise.all(
       users.map(async (user) => {
         // Fetch subjects for this user
-        const subjects = await Subject.find({ userId: user._id }).lean();
+        const subjects = await Subject.find({ userId: user._id, ...(String(user._id) === String(caller._id) ? {} : publicVisibility) }).lean();
         
         // Fetch topics for each subject
         const subjectsWithTopics = await Promise.all(
           subjects.map(async (subject) => {
-            const topics = await Topic.find({ subjectId: subject._id }).lean();
+            const topics = await Topic.find({ subjectId: subject._id, ...(String(user._id) === String(caller._id) ? {} : publicVisibility) }).lean();
             const topicIds = topics.map(t => t._id);
             const viewsMap = await getResourceViews(topicIds);
 

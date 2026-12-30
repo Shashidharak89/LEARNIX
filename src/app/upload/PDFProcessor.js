@@ -1,5 +1,7 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
+
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { FiUpload, FiX, FiFile, FiImage, FiCheck, FiLoader, FiCheckCircle, FiAlertTriangle } from "react-icons/fi";
@@ -309,26 +311,17 @@ export default function PDFProcessor({ usn, subject, topic, onClose, onUploadSuc
     formData.append("file", page.blob, page.fileName);
 
     try {
-      const response = await axios.post("/api/topic/upload", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-        timeout: 30000, // 30 second timeout per upload
+      const response = await authFetch("/api/topic/upload", {
+        method: "POST", body: formData, signal: window.AbortSignal.timeout(30000),
       });
-
-      if (!response.data) {
-        throw new Error("No response data received");
-      }
-
-      return response.data;
+      if (response.status === 413) throw new Error("File too large");
+      if (response.status >= 500) throw new Error("Server error");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Upload failed");
+      return data;
     } catch (error) {
-      if (error.code === 'ECONNABORTED') {
-        throw new Error("Upload timeout");
-      } else if (error.response?.status === 413) {
-        throw new Error("File too large");
-      } else if (error.response?.status >= 500) {
-        throw new Error("Server error");
-      } else {
-        throw new Error(error.response?.data?.error || "Upload failed");
-      }
+      if (error.name === "TimeoutError") throw new Error("Upload timeout");
+      throw error;
     }
   };
 

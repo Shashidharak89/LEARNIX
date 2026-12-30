@@ -1,25 +1,21 @@
 import mongoose from "mongoose";
 
-let isConnected = false;
+let connecting;
 
 export async function connectDB() {
-  if (isConnected) return;
+  if (mongoose.connection.readyState === 1) return;
 
-  // Support both common env var names: MONGO_URI and MONGODB_URI
   const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
-
   if (!mongoUri) {
-    console.warn(
-      "connectDB: no MongoDB URI found in environment (checked MONGO_URI and MONGODB_URI). Skipping connection."
-    );
+    console.warn("MongoDB connection string is not configured.");
     return;
   }
 
-  try {
-    await mongoose.connect(mongoUri);
-    isConnected = true;
-    console.log("MongoDB connected");
-  } catch (error) {
-    console.log("MongoDB connection error:", error);
+  if (!connecting) {
+    connecting = mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000, connectTimeoutMS: 5000 })
+      .then(() => console.log("MongoDB connected"))
+      .catch(() => console.error("MongoDB connection unavailable"))
+      .finally(() => { connecting = undefined; });
   }
+  await connecting;
 }

@@ -1,3 +1,4 @@
+import { publicSubjectFilter, resourceListingFields } from "@/lib/resource-discovery";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -24,7 +25,8 @@ export const GET = async (req) => {
     const pageSize = parseInt(searchParams.get("pageSize")) || 8;
     const skip = (page - 1) * pageSize;
 
-    const topics = await Topic.find({
+    const listingScope = await publicSubjectFilter();
+    const topics = await Topic.find({ ...listingScope,
       $or: [
         { visibility: "public" },
         { visibility: { $exists: false } }
@@ -35,7 +37,7 @@ export const GET = async (req) => {
       .limit(pageSize)
       .lean();
 
-    const total = await Topic.countDocuments({
+    const total = await Topic.countDocuments({ ...listingScope,
       $or: [
         { visibility: "public" },
         { visibility: { $exists: false } }
@@ -51,8 +53,7 @@ export const GET = async (req) => {
         const user = subject ? await User.findById(subject.userId).lean() : null;
 
         return {
-          ...topic,
-          images: Array.isArray(topic.images) ? topic.images.slice(0, 2) : [],
+          ...resourceListingFields(topic, Boolean(auth.user)),
           subject: subject ? subject.subject : null,
           subjectId: subject ? subject._id : null,
           userName: user ? user.name : null,

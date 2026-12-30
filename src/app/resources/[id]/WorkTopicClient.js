@@ -1,206 +1,71 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "../../components/Navbar";
 import WorkTopicPage, { FullPageSkeleton } from "./WorkTopicPage";
 import ShareToUsersModal from "./ShareToUsersModal";
-import { authFetch, verifyTokenAndSyncAuth } from "@/lib/clientAuth";
+import { authFetch } from "@/lib/clientAuth";
 import { LockIcon } from "@animateicons/react/lucide";
 
-// LocalStorage key for saved topics
-const SAVED_TOPICS_KEY = 'learnix_saved_topics';
-
-// Helper functions for localStorage
-const getSavedTopics = () => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const saved = localStorage.getItem(SAVED_TOPICS_KEY);
-    return saved ? JSON.parse(saved) : [];
-  } catch {
-    return [];
-  }
-};
-
-const getSavedTopicById = (topicId) => {
-  const savedTopics = getSavedTopics();
-  return savedTopics.find(t => t.topic._id === topicId);
-};
-
-const saveTopic = (data) => {
-  if (typeof window === 'undefined' || !data) return;
-  try {
-    const savedTopics = getSavedTopics();
-    const existingIndex = savedTopics.findIndex(t => t.topic._id === data.topic._id);
-    
-    const topicToSave = {
-      viewer: data.viewer
-        ? {
-            _id: data.viewer._id,
-            usn: data.viewer.usn,
-            role: data.viewer.role,
-            plan: data.viewer.plan,
-          }
-        : null,
-      topic: {
-        _id: data.topic._id,
-        topic: data.topic.topic,
-        content: data.topic.content,
-        images: data.topic.images,
-        timestamp: data.topic.timestamp,
-      },
-      subject: {
-        _id: data.subject._id,
-        subject: data.subject.subject,
-      },
-      user: {
-        _id: data.user._id,
-        name: data.user.name,
-        usn: data.user.usn,
-        profileimg: data.user.profileimg,
-      },
-      savedAt: new Date().toISOString(),
-    };
-    
-    if (existingIndex !== -1) {
-      savedTopics[existingIndex] = topicToSave;
-    } else {
-      savedTopics.push(topicToSave);
-    }
-    
-    localStorage.setItem(SAVED_TOPICS_KEY, JSON.stringify(savedTopics));
-    return true;
-  } catch (err) {
-    console.error('Error saving topic:', err);
-    return false;
-  }
-};
-
-const removeSavedTopic = (topicId) => {
-  if (typeof window === 'undefined') return;
-  try {
-    const savedTopics = getSavedTopics();
-    const filtered = savedTopics.filter(t => t.topic._id !== topicId);
-    localStorage.setItem(SAVED_TOPICS_KEY, JSON.stringify(filtered));
-    return true;
-  } catch (err) {
-    console.error('Error removing saved topic:', err);
-    return false;
-  }
-};
-
-const isTopicSaved = (topicId) => {
-  const savedTopics = getSavedTopics();
-  return savedTopics.some(t => t.topic._id === topicId);
-};
-
-const WorkTopicPageWrapper = ({ isAndroid: serverIsAndroid }) => {
-  const [isAndroid, setIsAndroid] = useState(serverIsAndroid ?? false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [authReady, setAuthReady] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    verifyTokenAndSyncAuth().then((user) => {
-      if (!active) return;
-      setIsLoggedIn(Boolean(user));
-      setAuthReady(true);
-    });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (serverIsAndroid !== undefined) {
-      setIsAndroid(serverIsAndroid);
-    } else if (typeof navigator !== "undefined") {
-      setIsAndroid(/android/i.test(navigator.userAgent));
-    }
-  }, [serverIsAndroid]);
-
-  const params = useParams();
-  const id = params?.id;
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFound = false }) => {
+  const pathname = usePathname();
+  const id = pathname?.match(/^\/resources\/([a-f\d]{24})$/i)?.[1];
+  const [android, setAndroid] = useState(isAndroid ?? false);
+  const [data, setData] = useState(initialData ?? null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [isSaved, setIsSaved] = useState(false);
-  const [usingCachedData, setUsingCachedData] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [sharePayload, setSharePayload] = useState({ url: "", text: "" });
 
   useEffect(() => {
-    const handleLogin = async () => {
-      const user = await verifyTokenAndSyncAuth();
-      setIsLoggedIn(Boolean(user));
-      setAuthReady(true);
-    };
-    window.addEventListener("storage", handleLogin);
-    window.addEventListener("learnix:auth-synced", handleLogin);
-    return () => {
-      window.removeEventListener("storage", handleLogin);
-      window.removeEventListener("learnix:auth-synced", handleLogin);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!id) return;
-    if (!authReady) return;
-    if (!isLoggedIn) {
+    const controller = new window.AbortController();
+    const clear = () => {
       setData(null);
       setLoading(false);
-      setError(null);
-      setUsingCachedData(false);
-      return;
-    }
-
-    // Check if topic is saved and load cached data first
-    const cachedData = getSavedTopicById(id);
-    if (cachedData) {
-      setData(cachedData);
-      setIsSaved(true);
-      setUsingCachedData(true);
-    }
-
-    const fetchData = async () => {
+    };
+    const load = async () => {
+      if (!id || !window.localStorage.getItem("token")) return;
+      if (isAndroid === undefined) setAndroid(/android/i.test(window.navigator.userAgent));
+      if (!initialData) setLoading(true);
       try {
-        // Add a minimum loading time for better UX (only if no cached data)
-        const minDelay = cachedData ? 0 : 800;
-        const [res] = await Promise.all([
-          authFetch(`/api/work/getbytopicid/${id}`),
-          new Promise(resolve => setTimeout(resolve, minDelay))
-        ]);
-        
-        if (res.status === 401) {
-          setIsLoggedIn(false);
-          setData(null);
-          setUsingCachedData(false);
-          throw new Error("Please log in to view this resource.");
+        const response = await authFetch(`/api/work/getbytopicid/${id}`, {
+          signal: controller.signal, cache: "no-store",
+        });
+        if (controller.signal.aborted) return;
+        if (!response.ok) {
+          clear();
+          if (!recoveringNotFound && response.status !== 401) setError("Failed to fetch data");
+          return;
         }
-        if (!res.ok) throw new Error("Failed to fetch data");
-        const json = await res.json();
-        setData(json);
-        setUsingCachedData(false);
-        
-        // Update cached data if topic was saved
-        if (isTopicSaved(id)) {
-          saveTopic(json);
-        }
-      } catch (err) {
-        // Only set error if we don't have cached data
-        if (!cachedData) {
-          setError(err.message);
-        }
+        const next = await response.json();
+        if (!controller.signal.aborted) setData(next);
+      } catch {
+        if (!controller.signal.aborted && !initialData && !recoveringNotFound) setError("Failed to fetch data");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
-
-    // Check saved status
-    setIsSaved(isTopicSaved(id));
-
-    fetchData();
-  }, [id, authReady, isLoggedIn]);
-
+    const handleStorage = (event) => {
+      if ((event.key === "token" || event.key === null) && !window.localStorage.getItem("token")) {
+        controller.abort();
+        clear();
+      }
+    };
+    const handleExpiry = () => {
+      controller.abort();
+      clear();
+    };
+    load();
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("learnix:auth-expired", handleExpiry);
+    return () => {
+      controller.abort();
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("learnix:auth-expired", handleExpiry);
+    };
+  }, [id, initialData, isAndroid, recoveringNotFound]);
 
   const downloadTopicAsPDF = async (data, options = {}) => {
     const customDownloadLink = data?.topic?.downloadlink?.trim();
@@ -386,9 +251,17 @@ const WorkTopicPageWrapper = ({ isAndroid: serverIsAndroid }) => {
   return (
     <div className="wtp-page-wrapper">
       <Navbar />
-      {!authReady ? (
+      {loading ? (
         <FullPageSkeleton />
-      ) : !isLoggedIn ? (
+      ) : !data && recoveringNotFound ? (
+        <main className="wtp-access-area">
+          <section className="wtp-access-card">
+            <h1>Resource unavailable</h1>
+            <p className="wtp-access-copy">This resource could not be found.</p>
+            <Link href="/resources" className="wtp-access-action">Browse resources</Link>
+          </section>
+        </main>
+      ) : !data && !error ? (
         <div className="wtp-locked-shell">
           <FullPageSkeleton />
           <div className="wtp-locked-overlay" role="dialog" aria-labelledby="wtp-login-title">
@@ -397,7 +270,8 @@ const WorkTopicPageWrapper = ({ isAndroid: serverIsAndroid }) => {
                 <LockIcon size={23} />
               </span>
               <p className="wtp-access-eyebrow">RESOURCE ACCESS</p>
-              <h1 id="wtp-login-title">Login required</h1>
+              <h1 id="wtp-login-title">{preview?.title || "Login required"}</h1>
+              {preview?.description && <p className="wtp-access-copy">{preview.description}</p>}
               <p className="wtp-access-copy">
                 Please log in to access this resource.
               </p>
@@ -408,16 +282,16 @@ const WorkTopicPageWrapper = ({ isAndroid: serverIsAndroid }) => {
           </div>
         </div>
       ) : (
-        <>
+        <div className="wtp-member-content" data-nosnippet style={{ display: "contents" }}>
           <WorkTopicPage
             data={data}
-            loading={loading && !usingCachedData}
+            loading={false}
             error={error}
             onDownload={downloadTopicAsPDF}
             onShare={handleShare}
             topicId={id}
-            usingCachedData={usingCachedData}
-            isAndroid={isAndroid}
+            usingCachedData={false}
+            isAndroid={android}
           />
 
           <ShareToUsersModal
@@ -426,7 +300,7 @@ const WorkTopicPageWrapper = ({ isAndroid: serverIsAndroid }) => {
             shareUrl={sharePayload.url}
             shareText={sharePayload.text}
           />
-        </>
+        </div>
       )}
 
       <style jsx>{`

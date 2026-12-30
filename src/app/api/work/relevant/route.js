@@ -1,3 +1,4 @@
+import { publicSubjectFilter, resourceListingFields } from "@/lib/resource-discovery";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -87,7 +88,7 @@ export const GET = async (req) => {
 
     const orConditions = filteredKeywords.flatMap((kw) => {
       const re = new RegExp(kw, "i");
-      return [{ topic: re }, { content: re }];
+      return auth.user ? [{ topic: re }, { content: re }] : [{ topic: re }];
     });
     if (subjectIds.length > 0) {
       orConditions.push({ subjectId: { $in: subjectIds } });
@@ -95,6 +96,7 @@ export const GET = async (req) => {
 
     const topicQuery = {
       $and: [
+        await publicSubjectFilter(),
         { $or: [{ visibility: "public" }, { visibility: { $exists: false } }] },
         { $or: orConditions },
       ],
@@ -116,8 +118,7 @@ export const GET = async (req) => {
         const subject = await Subject.findById(topic.subjectId).lean();
         const user = subject ? await User.findById(subject.userId).lean() : null;
         return {
-          ...topic,
-          images: Array.isArray(topic.images) ? topic.images.slice(0, 2) : [],
+          ...resourceListingFields(topic, Boolean(auth.user)),
           subject: subject?.subject ?? null,
           subjectId: subject?._id ?? null,
           userName: user?.name ?? null,

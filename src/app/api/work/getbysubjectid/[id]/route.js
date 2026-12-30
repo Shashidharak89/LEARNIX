@@ -87,8 +87,8 @@ export const GET = async (req, { params }) => {
       topics: topics.map(topic => ({
         _id: topic._id,
         topic: topic.topic,
-        content: topic.content,
-        images: topic.images,
+        content: currentUser ? topic.content : "",
+        images: currentUser ? topic.images : [],
         visibility: topic.visibility || "public",
         timestamp: topic.timestamp,
         views: viewsMap[topic._id.toString()] ?? 0,

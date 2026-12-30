@@ -199,7 +199,7 @@ export function getQueryWords(q) {
  * @param {string} q - raw query string from user
  * @returns {Promise<Array>} array of MongoDB condition objects to be used in $or
  */
-export async function buildKeywordConditions(q) {
+export async function buildKeywordConditions(q, { includeContent = true } = {}) {
   if (!q || !q.trim()) return [];
 
   const raw = q.trim();
@@ -211,14 +211,14 @@ export async function buildKeywordConditions(q) {
   // 1. Full phrase match (highest fidelity)
   const fullEsc = escapeRegex(raw);
   orConditions.push({ topic: { $regex: fullEsc, $options: "i" } });
-  orConditions.push({ content: { $regex: fullEsc, $options: "i" } });
+  if (includeContent) orConditions.push({ content: { $regex: fullEsc, $options: "i" } });
 
   // 2. Individual word matches (multi-word sentence splitting)
   for (const word of words) {
     if (word.length <= 1 && words.length > 1) continue; // skip single letters if multiple words
     const wordEsc = escapeRegex(word);
     orConditions.push({ topic: { $regex: wordEsc, $options: "i" } });
-    orConditions.push({ content: { $regex: wordEsc, $options: "i" } });
+    if (includeContent) orConditions.push({ content: { $regex: wordEsc, $options: "i" } });
   }
 
   // 3. Subject name: matches full phrase or any word

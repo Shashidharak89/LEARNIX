@@ -1,3 +1,4 @@
+import { publicSubjectFilter, resourceListingFields } from "@/lib/resource-discovery";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -55,7 +56,7 @@ export async function GET(req) {
     // If search term provided
     if (search) {
       recordSearchEvent(search, "resources", req);
-      const orConditions = await buildKeywordConditions(search);
+      const orConditions = await buildKeywordConditions(search, { includeContent: Boolean(auth.user) });
       if (orConditions.length > 0) {
         queryConditions.push({ $or: orConditions });
       }
@@ -85,6 +86,8 @@ export async function GET(req) {
       }
       queryConditions.push({ subjectId: { $in: matchedSubjectIds } });
     }
+
+    queryConditions.push(await publicSubjectFilter());
 
     // Topic filter
     if (topicsFilter.length > 0) {
@@ -134,8 +137,7 @@ export async function GET(req) {
         const user = userId ? userMap.get(userId.toString()) : null;
 
         return {
-          ...topic,
-          images: Array.isArray(topic.images) ? topic.images.slice(0, 2) : [],
+          ...resourceListingFields(topic, Boolean(auth.user)),
           subject: subject ? subject.subject : null,
           subjectId: subject ? subject._id : null,
           userName: user ? user.name : null,
@@ -210,8 +212,7 @@ export async function GET(req) {
         const user = userId ? userMap.get(userId.toString()) : null;
 
         return {
-          ...topic,
-          images: Array.isArray(topic.images) ? topic.images.slice(0, 2) : [],
+          ...resourceListingFields(topic, Boolean(auth.user)),
           subject: subject ? subject.subject : null,
           subjectId: subject ? subject._id : null,
           userName: user ? user.name : null,

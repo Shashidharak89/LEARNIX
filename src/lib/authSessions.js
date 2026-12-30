@@ -11,6 +11,8 @@ const WEB_SESSION_SECONDS = 7 * 24 * 60 * 60;
 const REFRESH_SECONDS = 30 * 24 * 60 * 60;
 export const MAX_ACTIVE_SESSIONS = 5;
 const COOKIE_NAME = "learnix_refresh";
+export const resourceAccessCookie = "learnix_resource_access";
+const resourceCookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/resources" };
 
 const hashToken = (token) => createHash("sha256").update(token).digest("hex");
 const redisSessionKey = (sessionId) => `auth:session:${sessionId}`;
@@ -154,13 +156,16 @@ export async function createLoginSession(userId, req, metadata = {}) {
   return { token: accessToken, refreshToken, sessionId: session.sessionId, deviceId: session.deviceId, expiresIn: ACCESS_SECONDS, refreshExpiresAt: session.expiresAt };
 }
 
-export function attachRefreshCookie(response, refreshToken, expiresAt) {
+export function attachRefreshCookie(response, refreshToken, expiresAt, accessToken) {
   response.cookies.set(COOKIE_NAME, refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/auth", expires: new Date(expiresAt) });
+  if (accessToken) response.cookies.set(resourceAccessCookie, accessToken, { ...resourceCookieOptions, maxAge: ACCESS_SECONDS });
+  response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
 export function clearRefreshCookie(response) {
   response.cookies.set(COOKIE_NAME, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/auth", maxAge: 0 });
+  response.cookies.set(resourceAccessCookie, "", { ...resourceCookieOptions, maxAge: 0 });
   return response;
 }
 

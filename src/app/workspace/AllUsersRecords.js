@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import axios from "axios";
+import { authFetch } from "@/lib/clientAuth";
 import { useTheme } from "@/context/ThemeContext";
 import "./styles/AllUsersRecords.css";
 
@@ -35,8 +35,9 @@ export default function AllUsersRecords() {
   const fetchAllUsers = async () => {
     try {
       setLoading(true);
-      const res = await axios.get("/api/work/getall");
-      const usersData = res.data.users || [];
+      const res = await authFetch("/api/work/getall");
+      if (!res.ok) throw new Error("Unable to fetch resources");
+      const usersData = (await res.json()).users || [];
       
       // Sort users by latest topic timestamp
       const sortedUsers = usersData.map(user => ({

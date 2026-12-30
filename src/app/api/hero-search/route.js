@@ -1,3 +1,5 @@
+import { publicSubjectFilter } from "@/lib/resource-discovery";
+import { publicVisibility } from "@/lib/resource-policy.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Topic from "@/models/Topic";
@@ -101,13 +103,12 @@ export async function GET(req) {
       const tokenOrs = tokens.map((token) => {
         const regex = new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
         return {
-          $or: [{ topic: regex }, { content: regex }, { subjectName: regex }],
+          $or: [{ topic: regex }, { subjectName: regex }],
         };
       });
 
       const queryObj = {
-        $or: tokenOrs,
-        visibility: { $ne: "private" },
+        $and: [{ $or: tokenOrs }, publicVisibility, await publicSubjectFilter()],
       };
 
       const rawTopics = await Topic.find(queryObj).lean();
@@ -115,7 +116,7 @@ export async function GET(req) {
       // Score documents by number of keyword matches
       const scoredTopics = rawTopics.map((t) => {
         let score = 0;
-        const textToSearch = `${t.topic || ""} ${t.subjectName || ""} ${t.content || ""}`.toLowerCase();
+        const textToSearch = `${t.topic || ""} ${t.subjectName || ""}`.toLowerCase();
         for (const token of tokens) {
           if (textToSearch.includes(token.toLowerCase())) score += 1;
         }
