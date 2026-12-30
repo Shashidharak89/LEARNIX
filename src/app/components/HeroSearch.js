@@ -238,6 +238,7 @@ export default function HeroSearch() {
       {(loading || error || hasResults) && <div className="lrf-results" aria-busy={loading}>
         {loading ? <div className="lrf-state"><span className="lrf-loader" /> Finding resources for <strong>{searchTerm}</strong>…</div> : error ? <div className="lrf-state" role="alert"><p>{error}</p><button type="button" onClick={() => doSearch(searchTerm, true, Boolean(query.trim()))}>Try again <FiArrowRight /></button></div> : <>
           <CatalogResults results={results} searchTerm={searchTerm} />
+          <a href={`/search?q=${encodeURIComponent(searchTerm)}`}>View all search results</a>
         </>}
       </div>}
     </section>

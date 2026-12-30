@@ -121,9 +121,9 @@ function getRecItemHref(item) {
   return item.resource_url || (cleanId ? `/resources/${cleanId}` : "/resources");
 }
 
-export default function SingleUpdateView({ updateId }) {
-  const [update, setUpdate] = useState(null);
-  const [loading, setLoading] = useState(true);
+export default function SingleUpdateView({ updateId, initialUpdate }) {
+  const [update, setUpdate] = useState(initialUpdate ?? null);
+  const [loading, setLoading] = useState(!initialUpdate);
   const [errorStatus, setErrorStatus] = useState(null); // 403, 404, 500
   const [errorMessage, setErrorMessage] = useState("");
   const [toastMessage, setToastMessage] = useState("");

@@ -27,6 +27,9 @@ const nextConfig = {
   async headers() {
     return [
       "/resources/:id",
+      "/search",
+      "/search/browse/:slug",
+      "/updates/:id",
       "/api/resources",
       "/api/topic/:path*",
       "/api/subject/:path*",

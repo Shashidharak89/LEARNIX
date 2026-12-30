@@ -169,3 +169,13 @@ After deployment approval, run the production release commands above. Confirm th
 ### Release verification status
 
 The Webpack build and 11 focused tests passed. The current workspace could not reconnect to the configured database because the MongoDB SRV DNS lookup returned `ECONNREFUSED`. The prior read-only lookup of this resource found 18 public images, and the local private OCR draft contains 33,523 characters. No production release, feature switch or database write was applied. The host-side PM2 restart, production NGINX probe and an actual OpenAI-origin request remain unverified here.
+
+## Public search and discovery
+
+Open `/search?q=java`, `/search?q=dsa+question+paper`, or `/search?q=mern&type=study-material`. Supported type values are `resource`, `study-material`, `question-paper`, `update`, and `article`. Page numbers start at 1. Results and absolute links are present in the HTML without login or JavaScript. Question paper collections link to the existing subject view. Study materials link to the existing shared file view. Those destinations retain their document access rules.
+
+The query pages use `noindex, follow`. Curated pages under `/search/browse/` expose public result links and can be indexed when they contain results. The sitemap includes public resource and update URLs and category entry points. The robots policy still blocks GPTBot and allows public discovery. Googlebot receives the ordinary public search response. Verified OpenAI requests to individual resources still use the existing crawler HTML branch.
+
+Search uses the existing collections and default MongoDB ID indexes. Each category considers up to 1,200 recent candidate records. A resource's reviewed transcript can contribute to matching when the current revision is eligible and AI access is enabled. Search does not display transcript excerpts. Older records outside the candidate window may be absent. Use the existing production build and custom server. The custom server limits search traffic using the existing trusted peer handling. No additional environment variables or proxy changes are required.
+
+For deployment verification, build with `npm run build -- --webpack`, start the existing custom server, and request `/search?q=java`, `/search/browse/resource`, `/robots.txt`, and `/sitemap.xml` without cookies. Check the initial response for result anchors and `noindex, follow` on query pages. Confirm a known private or unlisted record does not appear and that the existing Android Bearer resource API still returns its expected response before rolling out.

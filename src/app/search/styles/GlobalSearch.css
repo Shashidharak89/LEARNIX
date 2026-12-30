@@ -1,0 +1,21 @@
+.global-search {
+  width: min(100% - 2rem, 62rem);
+  margin: 2rem auto 4rem;
+}
+.global-search h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin-block: 1rem; }
+.global-search-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1rem; }
+.global-search-form label { display: grid; gap: .35rem; flex: 1 1 11rem; }
+.global-search-form label:first-child { flex: 3 1 16rem; }
+.global-search-form input, .global-search-form select, .global-search-form button {
+  min-width: 0; min-height: 2.75rem; padding: .55rem .75rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: .65rem; background: transparent; color: inherit;
+}
+.global-search-form select { appearance: auto; }
+.global-search-form button { cursor: pointer; font-weight: 600; }
+.global-search-results { margin: 1rem 0; padding: 0; list-style: none; }
+.global-search-results li { padding: 1rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); overflow-wrap: anywhere; }
+.global-search-results h2 { font-size: 1.15rem; font-weight: 650; }
+.global-search-results p { margin-block: .4rem; }
+.global-search a { text-decoration: underline; text-underline-offset: .18em; }
+.global-search-pagination { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin-block: 1rem; }

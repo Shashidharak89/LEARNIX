@@ -46,9 +46,13 @@ async function start() {
   const handle = app.getRequestHandler();
 
   const counters = new Map();
+  const searchCounters = new Map();
   const minute = 60000;
   setInterval(() => {
     const now = Date.now();
+    for (const [key, reset] of searchCounters) {
+      if (reset.until <= now) searchCounters.delete(key);
+    }
     for (const [crawler, entry] of counters) {
       if (entry.reset <= now) counters.delete(crawler);
     }
@@ -58,6 +62,22 @@ async function start() {
     try {
       const ip = crawlerClientIp(req);
       const path = req.url?.split("?", 1)[0];
+      if (path === "/search" || /^\/search\/browse\/[a-z-]+$/.test(path ?? "")) {
+        const now = Date.now();
+        const keys = ["global", ip || "unknown"];
+        for (const key of keys) {
+          let entry = searchCounters.get(key);
+          if (!entry || entry.until <= now) {
+            entry = { count: 0, until: now + minute };
+            searchCounters.set(key, entry);
+          }
+          if (++entry.count > (key === "global" ? 240 : 45)) {
+            res.writeHead(429, { "Retry-After": String(Math.ceil((entry.until - now) / 1000)), "Cache-Control": "private, no-store" });
+            res.end("Too many search requests");
+            return;
+          }
+        }
+      }
       const crawlerEnabled = process.env.RESOURCE_CRAWLERS_ENABLED === "true";
       const eligible = crawlerEnabled &&
         req.method === "GET" && isResourceCrawlerPath(path) &&
