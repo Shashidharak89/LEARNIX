@@ -164,6 +164,52 @@ test("public resources are AI eligible by default and can be disabled per resour
   assert.equal(supportedResourceAgents.includes("GPTBot"), false);
 });
 
+test("resource-scoped media requires a verified crawler context and returns no-store bytes", async (t) => {
+  const id = "6b224b8ed8e7f18f4fe92da9";
+  const fixture = {
+    loadCrawlerMedia: async (resourceId, crawler, asset) =>
+      resourceId === id && crawler === "ChatGPT-User" && asset === "image-0"
+        ? { source: "https://res.cloudinary.com/example/image/upload/page.jpg", kind: "image", index: 0 }
+        : null,
+  };
+  globalThis.learnixMediaFixture = fixture;
+  globalThis.learnixMediaCrawlerContext = crawlerContext;
+  const modules = {
+    "next/server": "export const NextResponse = Response;",
+    "@/lib/resource-crawlers.mjs": "export const crawlerContext = globalThis.learnixMediaCrawlerContext;",
+    "@/lib/resource-detail": "export const { loadCrawlerMedia } = globalThis.learnixMediaFixture;",
+    "@/lib/resource-policy.mjs": 'export const noResourceCache = "private, no-store, max-age=0"; export const resourceIdPattern = /^[a-f\\d]{24}$/i;',
+  };
+  const hook = registerHooks({
+    resolve(specifier, context, next) {
+      if (!modules[specifier]) return next(specifier, context);
+      return { url: "data:text/javascript," + encodeURIComponent(modules[specifier]), shortCircuit: true };
+    },
+  });
+  const originalFetch = globalThis.fetch;
+  try {
+    t.mock.method(globalThis, "fetch", async () => new Response(Buffer.from("89504e470d0a1a0a", "hex"), {
+      headers: { "Content-Type": "image/png", "Content-Length": "8" },
+    }));
+    const { GET } = await import("../../src/app/resources/[id]/media/[asset]/route.js");
+    const context = { params: { id, asset: "image-0" } };
+    const anonymous = await GET(new Request(`https://example.test/resources/${id}/media/image-0`, {
+      headers: { "User-Agent": "ChatGPT-User/1.0", "X-Forwarded-For": "192.0.2.1" },
+    }), context);
+    assert.equal(anonymous.status, 404);
+    const verified = await crawlerContext.run("ChatGPT-User", () => GET(new Request(`https://example.test/resources/${id}/media/image-0`), context));
+    assert.equal(verified.status, 200);
+    assert.equal(verified.headers.get("Content-Type"), "image/png");
+    assert.match(verified.headers.get("Cache-Control"), /no-store/);
+    assert.equal((await verified.arrayBuffer()).byteLength, 8);
+  } finally {
+    hook.deregister();
+    delete globalThis.learnixMediaFixture;
+    delete globalThis.learnixMediaCrawlerContext;
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("Google web sign-in sets the scoped SSR cookie and Android keeps native refresh credentials", async () => {
   const jwt = (await import("jsonwebtoken")).default;
   const secret = "test-only-session-signing-secret";

@@ -92,10 +92,80 @@ export async function loadApprovedText(id, crawler) {
   const revision = resourceRevision(topic, subject);
   const [settings, extraction] = await Promise.all([
     approvalCollection().findOne({ _id: topic._id }, { maxTimeMS: queryTimeout, projection: { aiAccessDisabled: 1 } }),
-    extractionCollection().findOne({ _id: topic._id, revision, status: "complete" }, { maxTimeMS: queryTimeout, projection: { text: 1 } }),
+    extractionCollection().findOne({ _id: topic._id, revision, status: { $in: ["processing", "complete", "failed"] } }, { maxTimeMS: queryTimeout, projection: { text: 1 } }),
   ]);
   if (!aiResourceEnabled(settings)) return null;
   return typeof extraction?.text === "string" && extraction.text.trim() ? extraction.text : null;
+}
+
+export async function loadCrawlerResource(resource, crawler) {
+  if (!["ChatGPT-User", "OAI-SearchBot"].includes(crawler) || !resource ||
+      !isPublishedResource(resource.topic) || !isPublishedResource(resource.subject)) return null;
+  const { topic, subject } = resource;
+  const revision = resourceRevision(topic, subject);
+  const [settings, approval, extraction] = await Promise.all([
+    approvalCollection().findOne({ _id: topic._id }, { maxTimeMS: queryTimeout, projection: { aiAccessDisabled: 1 } }),
+    approvalCollection().findOne({ _id: topic._id, revision, published: true }, { maxTimeMS: queryTimeout, projection: publicApprovalFields }),
+    extractionCollection().findOne({ _id: topic._id, revision, status: { $in: ["processing", "complete", "failed"] } },
+      { maxTimeMS: queryTimeout, projection: { text: 1, modified: 1, progressUpdatedAt: 1 } }),
+  ]);
+  if (!aiResourceEnabled(settings)) return null;
+  void enqueueResourceExtraction(topic, subject).catch(() => {});
+  return {
+    title: topic.topic,
+    subject: subject.subject,
+    description: approval?.description || `${topic.topic} — ${subject.subject}`,
+    content: typeof topic.content === "string" && !topic.content.startsWith("data:application/pdf;base64,") ? topic.content : "",
+    imageIndexes: Array.isArray(topic.images)
+      ? topic.images.flatMap((source, index) => isAllowedResourceUrl(source) ? [index] : []) : [],
+    hasDocument: isAllowedDocumentSource(topic.downloadlink?.trim()) ||
+      (typeof topic.content === "string" && topic.content.startsWith("data:application/pdf;base64,")),
+    published: topic.timestamp,
+    modified: extraction?.modified ?? extraction?.progressUpdatedAt ?? approval?.modified ?? topic.timestamp,
+    metadata: approval ?? {},
+    extractedText: typeof extraction?.text === "string" ? extraction.text : "",
+    revision,
+  };
+}
+
+export async function loadCrawlerMedia(id, crawler, asset) {
+  if (!["ChatGPT-User", "OAI-SearchBot"].includes(crawler)) return null;
+  const resource = await loadResource(id);
+  if (!resource || !isPublishedResource(resource.topic) || !isPublishedResource(resource.subject)) return null;
+  const settings = await approvalCollection().findOne({ _id: resource.topic._id }, {
+    maxTimeMS: queryTimeout, projection: { aiAccessDisabled: 1 },
+  });
+  if (!aiResourceEnabled(settings)) return null;
+
+  if (asset === "document") {
+    const embeddedPdf = typeof resource.topic.content === "string" && resource.topic.content.startsWith("data:application/pdf;base64,");
+    const source = embeddedPdf ? resource.topic.content : resource.topic.downloadlink?.trim();
+    if (!isAllowedDocumentSource(source)) return null;
+    return { source, kind: "document" };
+  }
+  const match = /^image-(\d{1,3})$/.exec(asset);
+  if (!match) return null;
+  const index = Number(match[1]);
+  const source = resource.topic.images?.[index];
+  if (!isAllowedResourceUrl(source)) return null;
+  return { source, kind: "image", index };
+}
+
+function isAllowedResourceUrl(value) {
+  if (typeof value !== "string" || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === "https:" && !url.username && !url.password && url.hostname === "res.cloudinary.com";
+}
+
+function isAllowedDocumentUrl(value) {
+  if (typeof value !== "string" || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === "https:" && !url.username && !url.password &&
+    ["res.cloudinary.com", "raw.github.com", "raw.githubusercontent.com"].includes(url.hostname);
+}
+
+function isAllowedDocumentSource(value) {
+  return (typeof value === "string" && value.startsWith("data:application/pdf;base64,")) || isAllowedDocumentUrl(value);
 }
 
 export async function listApprovedResources() {

@@ -71,7 +71,7 @@ async function extractPdf(file) {
   }
 }
 
-async function extractImages(images) {
+async function extractImages(images, onPage) {
   const directory = await mkdtemp(join(tmpdir(), "learnix-resource-ocr-"));
   const pages = [];
   try {
@@ -94,6 +94,7 @@ async function extractImages(images) {
         child.stdin.end(data);
       }));
       pages.push(text);
+      await onPage(pages.map((page) => page || "").join("\f").slice(0, maxResourceTextLength));
     }
     return pages.some(Boolean) ? pages.map((page) => page || "").join("\f").slice(0, maxResourceTextLength) : "";
   } finally {
@@ -128,7 +129,11 @@ async function processResourceExtraction(topic, subject, revision) {
     const pdfSource = [topic.content, topic.downloadlink, ...(topic.images ?? [])]
       .find((value) => typeof value === "string" && (value.startsWith("data:application/pdf;base64,") || /\.pdf(?:$|[?#])/i.test(value)));
     const text = pdfSource ? await extractPdf(pdfSource) : "";
-    const extracted = text || await extractImages(topic.images);
+    const extracted = text || await extractImages(topic.images, async (partialText) => {
+      await jobs.updateOne({ _id: topic._id, revision, status: "processing" }, {
+        $set: { text: partialText, progressUpdatedAt: new Date() },
+      }, { maxTimeMS: 5000 });
+    });
     await jobs.updateOne({ _id: topic._id, revision, status: "processing" }, {
       $set: { status: "complete", text: extracted, modified: new Date() }, $unset: { error: "" },
     }, { maxTimeMS: 5000 });

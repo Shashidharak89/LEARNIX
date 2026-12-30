@@ -11,6 +11,10 @@ function startupFailure(stage, reason) {
   process.exitCode = 1;
 }
 
+function isResourceCrawlerPath(path) {
+  return /^\/resources\/[a-f\d]{24}(?:\/media\/(?:image-\d{1,3}|document))?$/i.test(path ?? "");
+}
+
 async function start() {
   let config;
   try {
@@ -54,13 +58,13 @@ async function start() {
       const path = req.url?.split("?", 1)[0];
       const crawlerEnabled = process.env.RESOURCE_CRAWLERS_ENABLED === "true";
       const eligible = crawlerEnabled &&
-        req.method === "GET" && /^\/resources\/[a-f\d]{24}$/i.test(path ?? "") &&
+        req.method === "GET" && isResourceCrawlerPath(path) &&
         !req.headers.rsc && !req.headers["next-router-prefetch"];
       const crawler = eligible ? await verifyCrawler(req.headers["user-agent"], ip) : null;
       const probe = process.env.RESOURCE_INGRESS_PROBE_TOKEN;
       const providedProbe = consumeInternalHeader(req, "x-learnix-ingress-probe");
       if (probe && providedProbe === probe &&
-          req.method === "GET" && /^\/resources\/[a-f\d]{24}$/i.test(path ?? "")) {
+          req.method === "GET" && isResourceCrawlerPath(path)) {
         console.info("Resource ingress probe", { peer: req.socket.remoteAddress, crawlerSource: ip, crawlerEnabled, verifiedCrawler: crawler });
       }
       if (crawler && process.env.RESOURCE_LOG_VERIFIED_CRAWLERS === "true") {
