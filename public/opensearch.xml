@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>LEARNIX</ShortName>
+  <Description>Search public LEARNIX study materials, resources, question papers, and updates</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Url type="text/html" template="https://www.learnixweb.duckdns.org/search?q={searchTerms}" />
+  <Url type="application/json" template="https://www.learnixweb.duckdns.org/api/public/search?q={searchTerms}" />
+</OpenSearchDescription>

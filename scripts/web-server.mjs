@@ -62,7 +62,7 @@ async function start() {
     try {
       const ip = crawlerClientIp(req);
       const path = req.url?.split("?", 1)[0];
-      if (path === "/search" || /^\/search\/browse\/[a-z-]+$/.test(path ?? "")) {
+      if (path === "/search" || /^\/search\/browse\/[a-z-]+$/.test(path ?? "") || path === "/api/public/search" || path === "/mcp") {
         const now = Date.now();
         const keys = ["global", ip || "unknown"];
         for (const key of keys) {

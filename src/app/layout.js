@@ -43,6 +43,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <link rel="search" type="application/opensearchdescription+xml" title="Learnix" href="/opensearch.xml" />
         <meta name="2bbd1296af2eb5ebd68ec42b6afb506d0261227a" content="2bbd1296af2eb5ebd68ec42b6afb506d0261227a" />
         <meta name="referrer" content="no-referrer-when-downgrade" />
         <meta name="google-adsense-account" content="ca-pub-6122578326084125" />

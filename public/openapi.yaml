@@ -1,0 +1,94 @@
+openapi: 3.1.0
+info:
+  title: LEARNIX Public Search API
+  version: 1.0.0
+  description: Read-only search over public question papers, study materials, resources, and updates. Uses the same matching and relevance rules as the LEARNIX homepage search.
+servers:
+  - url: https://www.learnixweb.duckdns.org
+paths:
+  /api/public/fetch:
+    get:
+      operationId: fetchLearnixRecord
+      summary: Fetch one public LEARNIX search record
+      parameters:
+        - in: query
+          name: id
+          required: true
+          schema: { type: string, maxLength: 128 }
+        - in: query
+          name: resourceType
+          required: true
+          schema: { type: string, enum: [resource, update, material, question_paper, article] }
+      responses:
+        '200':
+          description: Eligible public record metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, title, resourceType, canonicalUrl]
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+                  resourceType: { type: string }
+                  canonicalUrl: { type: string, format: uri }
+                  description: { type: string }
+                  subject: { type: string }
+                  metadata: { type: object }
+                  publicationDate: { type: [string, 'null'], format: date-time }
+        '404': { description: Public record not found }
+  /api/public/search:
+    get:
+      operationId: searchLearnix
+      summary: Search public LEARNIX records
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+        - in: query
+          name: category
+          schema: { type: string, enum: [all, questionPapers, materials, works, updates, articles], default: all }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        '200':
+          description: Matching public records and pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [query, results, total, categoryCounts, pagination]
+                properties:
+                  query: { type: string }
+                  category: { type: string }
+                  total: { type: integer }
+                  categoryCounts: { type: object, additionalProperties: { type: integer } }
+                  pagination:
+                    type: object
+                    properties:
+                      page: { type: integer }
+                      limit: { type: integer, description: Per-category page size }
+                      scope: { type: string, enum: [per-category] }
+                      totalPages: { type: integer }
+                      hasMore: { type: boolean }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, resourceType, canonicalUrl]
+                      properties:
+                        id: { type: string }
+                        title: { type: string }
+                        resourceType: { type: string }
+                        canonicalUrl: { type: string, format: uri }
+                        description: { type: string }
+                        subject: { type: string }
+                        metadata: { type: object }
+                        publicationDate: { type: [string, 'null'], format: date-time }
+        '400': { description: Invalid query }
+        '503': { description: Search service unavailable }

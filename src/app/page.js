@@ -14,7 +14,7 @@ export const metadata = {
 };
 
 export default function Page() {
-  const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Learnix", url: siteUrl("/") };
+  const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Learnix", url: siteUrl("/"), potentialAction: { "@type": "SearchAction", target: `${siteUrl("/search")}?q={search_term_string}`, "query-input": "required name=search_term_string" } };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }} />

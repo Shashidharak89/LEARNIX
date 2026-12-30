@@ -12,6 +12,7 @@ import SMSemester from "@/models/SMSemester";
 import SMBatch from "@/models/SMBatch";
 import { listQuestionPapers } from "@/app/api/question-papers/store";
 import { recordSearchEvent } from "@/lib/searchTracker";
+import articlesData from "@/app/articles/articlesData.json";
 
 const PAGES = [
   { name: "Resources & Notes", href: "/resources", icon: "FiFolder", keywords: ["resource", "resources", "work", "works", "note", "notes", "topic", "subject"] },
@@ -45,12 +46,18 @@ export async function GET(req) {
     const q = searchParams.get("q")?.trim() || "";
 
     const newestFirst = searchParams.get("from") === "navbar";
+    const publicOnly = searchParams.get("publicOnly") === "1";
+    const parsedLimit = Number.parseInt(searchParams.get("limit") || "3", 10);
+    const parsedPage = Number.parseInt(searchParams.get("page") || "1", 10);
+    const resultLimit = Math.min(50, Math.max(1, Number.isFinite(parsedLimit) ? parsedLimit : 3));
+    const resultOffset = (Math.max(1, Number.isFinite(parsedPage) ? parsedPage : 1) - 1) * resultLimit;
     if (!q) {
       return NextResponse.json({
         works: { count: 0, items: [] },
         updates: { count: 0, items: [] },
         materials: { count: 0, items: [] },
         questionPapers: { count: 0, items: [] },
+        articles: { count: 0, items: [] },
         pages: [],
       });
     }
@@ -91,6 +98,7 @@ export async function GET(req) {
         updates: { count: 0, items: [] },
         materials: { count: 0, items: [] },
         questionPapers: { count: 0, items: [] },
+        articles: { count: 0, items: [] },
         pages: [],
       });
     }
@@ -129,10 +137,11 @@ export async function GET(req) {
       );
 
       worksCount = scoredTopics.length;
-      worksItems = scoredTopics.slice(0, 3).map(({ doc: t }) => ({
+      worksItems = scoredTopics.slice(resultOffset, resultOffset + resultLimit).map(({ doc: t }) => ({
         _id: String(t._id),
         topic: t.topic || "Untitled Topic",
         subject: t.subjectName || "",
+        ...(publicOnly ? { description: String(t.description || t.content || "").slice(0, 1000), publishedAt: t.timestamp || null } : {}),
       }));
     } catch (err) {
       console.error("HeroSearch Works fetch error:", err);
@@ -152,7 +161,7 @@ export async function GET(req) {
 
       const queryObj = {
         $or: tokenOrs,
-        visibility: { $ne: "private" },
+        ...(publicOnly ? publicVisibility : { visibility: { $ne: "private" } }),
       };
 
       const rawUpdates = await Update.find(queryObj).lean();
@@ -171,10 +180,10 @@ export async function GET(req) {
       );
 
       updatesCount = scoredUpdates.length;
-      updatesItems = scoredUpdates.slice(0, 3).map(({ doc: u }) => ({
+      updatesItems = scoredUpdates.slice(resultOffset, resultOffset + resultLimit).map(({ doc: u }) => ({
         _id: String(u._id),
         title: u.title || "Untitled Update",
-        userName: u.userName || "",
+        ...(publicOnly ? { description: String(u.content || "").slice(0, 1000), publishedAt: u.createdAt || null } : { userName: u.userName || "" }),
       }));
     } catch (err) {
       console.error("HeroSearch Updates fetch error:", err);
@@ -245,9 +254,11 @@ export async function GET(req) {
         .sort((a, b) => (newestFirst ? new Date(b.subject.createdAt || b.subject._id.getTimestamp()) - new Date(a.subject.createdAt || a.subject._id.getTimestamp()) : 0) || b.score - a.score || (a.subject.name || "").localeCompare(b.subject.name || ""));
 
       materialsCount = scoredSubjects.length;
-      materialsItems = scoredSubjects.slice(0, 3).map(({ subject }) => ({
+      materialsItems = scoredSubjects.slice(resultOffset, resultOffset + resultLimit).map(({ subject }) => ({
+        _id: String(subject._id),
         subject: subject.name || "Untitled Subject",
         semester: subject.sem?.sem ? `Semester ${subject.sem.sem}` : "",
+        ...(publicOnly ? { description: String(subject.description || "").slice(0, 1000), publishedAt: subject.createdAt || null } : {}),
         fileCount: 0,
       }));
     } catch (err) {
@@ -328,10 +339,11 @@ export async function GET(req) {
 
       // The count is the total number of subjects found matching the query
       qpCount = allMatchedSubjects.length;
-      qpItems = allMatchedSubjects.slice(0, 3).map((sub) => ({
+      qpItems = allMatchedSubjects.slice(resultOffset, resultOffset + resultLimit).map((sub) => ({
         _id: sub._id,
         name: sub.name,
         title: sub.name,
+        ...(publicOnly ? { publishedAt: sub.createdAt || null } : {}),
       }));
     } catch (err) {
       console.error("HeroSearch QuestionPapers error:", err);
@@ -343,11 +355,19 @@ export async function GET(req) {
       return searchTokens.some((token) => pageText.includes(token));
     }).map(({ name, href, icon }) => ({ name, href, icon }));
 
+    const matchedArticles = articlesData.map((article) => ({ article, score: scoreSearchText(q, searchTokens, [article.title, article.description, article.content]) }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score || new Date(b.article.date || 0) - new Date(a.article.date || 0));
+    const articleItems = matchedArticles.slice(resultOffset, resultOffset + resultLimit).map(({ article }) => ({
+      _id: String(article.id), title: article.title, description: String(article.description || "").slice(0, 1000), publishedAt: article.date || null,
+    }));
+
     return NextResponse.json({
       works: { count: worksCount, items: worksItems },
       updates: { count: updatesCount, items: updatesItems },
       materials: { count: materialsCount, items: materialsItems },
       questionPapers: { count: qpCount, items: qpItems },
+      articles: { count: matchedArticles.length, items: articleItems },
       pages: matchingPages,
     });
   } catch (error) {

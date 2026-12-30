@@ -1,0 +1,19 @@
+# LEARNIX
+
+> LEARNIX is a collaborative learning platform with public educational resources, study materials, question papers, and updates.
+
+## Search
+
+- OpenAPI specification: https://www.learnixweb.duckdns.org/openapi.yaml
+- Read-only search: `GET https://www.learnixweb.duckdns.org/api/public/search?q={keywords}`
+- Public record metadata: `GET https://www.learnixweb.duckdns.org/api/public/fetch?id={id}&resourceType={type}`
+- Remote MCP (Streamable HTTP): `https://www.learnixweb.duckdns.org/mcp`
+- OpenSearch description: https://www.learnixweb.duckdns.org/opensearch.xml
+
+The public search endpoint shares keyword matching and relevance ranking with the homepage search (`/api/hero-search`). Omit `category` to search all categories. Supported categories are `questionPapers`, `materials`, `works`, `updates`, and `articles`; common prefixes include QP, question paper, study material, resource, update, and article. Use `page` and `limit` (1–50) to paginate.
+
+Search returns canonical URLs and public catalog metadata. It does not return private or unlisted resources, credentials, or user details. Fetch the canonical page to read its public content; ordinary account access controls remain in force.
+
+## MCP tools
+
+The MCP endpoint exposes read-only `search` and `fetch` tools. `search` accepts `query`, optional `category`, `page`, and `limit`; `fetch` accepts the `id` and `resourceType` from a search result and returns eligible public metadata.
