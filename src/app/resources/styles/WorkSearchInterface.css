@@ -191,6 +191,9 @@
 
 .res-suggestions {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
   margin: 0 auto 12px;
   padding: 14px 16px 16px;
   border: 1px solid #e2e8f0;
@@ -199,12 +202,17 @@
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
 }
 
-.res-suggestions h2 {
-  margin: 0 0 10px 2px;
-  color: #172554;
-  font-size: 0.94rem;
-  font-weight: 750;
-  letter-spacing: -0.015em;
+.res-suggestion-heading {
+  padding: 0 2px 8px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.res-suggestion-heading h2 {
+  margin: 0;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 .res-suggestion-list {

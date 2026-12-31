@@ -43,7 +43,9 @@ export default function ResourceSearchSuggestions({ query }) {
 
   return (
     <section className="res-suggestions" aria-label="Looking for this?" aria-busy={loading}>
-      <h2>Looking for this?</h2>
+      <header className="res-suggestion-heading">
+        <h2>Looking for this?</h2>
+      </header>
       {loading && <span className="res-suggestion-status" role="status">Finding matches…</span>}
       <div className="res-suggestion-list">
         {categories.map(({ key, label, icon: Icon, href }) => {
