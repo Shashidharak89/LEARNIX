@@ -1,4 +1,4 @@
-import { uploadRightsSchema } from "./uploadRightsFields";
+import { uploadRightsSchema } from "./uploadRightsFields.js";
 import mongoose from "mongoose";
 
 const QPImagesSchema = new mongoose.Schema({
