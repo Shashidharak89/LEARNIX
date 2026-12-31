@@ -205,25 +205,25 @@ export default function SMViewer({ showSearchSuggestions = false }) {
                     </button>
                 </div>
                 
-                <form className="upd-search-form" onSubmit={handleSearchSubmit}>
+                <form className="sm-search-form" onSubmit={handleSearchSubmit}>
                     <div 
-                        className="upd-search-wrap"
+                        className="sm-search-wrap"
                         onMouseEnter={() => searchIconRef.current?.startAnimation?.()}
                         onMouseLeave={() => searchIconRef.current?.stopAnimation?.()}
                     >
-                        <SearchIcon ref={searchIconRef} size={18} className="upd-search-icon" />
+                        <SearchIcon ref={searchIconRef} size={18} className="sm-search-icon" />
                         <input
                             type="text"
                             value={searchInput}
                             onChange={(e) => setSearchInput(e.target.value)}
-                            className="upd-search-input"
-                            placeholder="Search study materials (e.g. Physics, Mathematics...)"
+                            className="sm-search-input"
+                            placeholder="Search study materials"
                             aria-label="Search study materials"
                         />
                         {searchInput && (
                             <button
                                 type="button"
-                                className="upd-search-clear-inline"
+                                className="sm-search-clear-inline"
                                 onClick={handleClearSearch}
                                 aria-label="Clear search"
                             >
@@ -233,13 +233,14 @@ export default function SMViewer({ showSearchSuggestions = false }) {
                     </div>
                     <button 
                         type="submit" 
-                        className="upd-search-btn" 
+                        className="sm-search-btn"
+                        aria-label="Search study materials"
                         disabled={!searchInput.trim()}
                         onMouseEnter={() => searchBtnIconRef.current?.startAnimation?.()}
                         onMouseLeave={() => searchBtnIconRef.current?.stopAnimation?.()}
                     >
-                        <SearchIcon ref={searchBtnIconRef} size={16} className="upd-search-btn-icon" />
-                        <span className="upd-search-btn-text">Search</span>
+                        <SearchIcon ref={searchBtnIconRef} size={16} className="sm-search-btn-icon" />
+                        <span className="sm-search-btn-text">Search</span>
                     </button>
                 </form>
 

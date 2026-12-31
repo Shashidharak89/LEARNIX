@@ -40,6 +40,48 @@ function SuggestionMoreLink({ href, label, reduceMotion }) {
   );
 }
 
+function SuggestionTile({ category, match, encodedQuery, reduceMotion }) {
+  const { key, label, href } = category;
+  const categoryLabel = key === "materials" ? "Study Materials" : label;
+  const Icon = suggestionIcons[key];
+  const icon = useRef(null);
+  const startAnimation = () => {
+    if (!reduceMotion) icon.current?.startAnimation();
+  };
+  const stopAnimation = () => icon.current?.stopAnimation();
+
+  return (
+    <div
+      className="res-suggestion res-suggestion--match"
+      data-category={key}
+      onMouseEnter={startAnimation}
+      onMouseLeave={stopAnimation}
+    >
+      <div className="res-suggestion-icon" aria-hidden="true">
+        <Icon ref={icon} size={18} />
+      </div>
+      <div className="res-suggestion-copy">
+        <span>{categoryLabel}</span>
+        <Link
+          className="res-suggestion-match"
+          href={match.href}
+          title={match.title || match.label}
+          aria-label={`${match.label}, ${categoryLabel}`}
+          onFocus={startAnimation}
+          onBlur={stopAnimation}
+        >
+          {match.label}
+        </Link>
+      </div>
+      <SuggestionMoreLink
+        href={`${href}?q=${encodedQuery}`}
+        label={categoryLabel}
+        reduceMotion={reduceMotion}
+      />
+    </div>
+  );
+}
+
 export default function ResourceSearchSuggestions({ query, excludeCategory }) {
   const trimmed = query.trim();
   if (!trimmed) return null;
@@ -86,7 +128,8 @@ function SearchSuggestions({ query, excludeCategory }) {
       </header>
       {loading && <span className="res-suggestion-status" role="status">Finding matches…</span>}
       <div className="res-suggestion-list">
-        {categories.map(({ key, label, href }) => {
+        {categories.map((category) => {
+          const { key } = category;
           if (loading) {
             return (
               <div className="res-suggestion res-suggestion--skeleton" key={key} aria-hidden="true">
@@ -95,25 +138,14 @@ function SearchSuggestions({ query, excludeCategory }) {
             );
           }
 
-          const categoryLabel = key === "materials" ? "Study Materials" : label;
-          const match = itemDetails(key, results[key].items[0]);
-          const Icon = suggestionIcons[key];
-
           return (
-            <div className="res-suggestion" data-category={key} key={key}>
-              <div className="res-suggestion-icon" aria-hidden="true">
-                <Icon size={18} isAnimated={!reduceMotion} />
-              </div>
-              <div className="res-suggestion-copy">
-                <span>{categoryLabel}</span>
-                <Link href={match.href} title={match.title || match.label}>{match.label}</Link>
-              </div>
-              <SuggestionMoreLink
-                href={`${href}?q=${encodedQuery}`}
-                label={categoryLabel}
-                reduceMotion={reduceMotion}
-              />
-            </div>
+            <SuggestionTile
+              key={key}
+              category={category}
+              match={itemDetails(key, results[key].items[0])}
+              encodedQuery={encodedQuery}
+              reduceMotion={reduceMotion}
+            />
           );
         })}
       </div>
