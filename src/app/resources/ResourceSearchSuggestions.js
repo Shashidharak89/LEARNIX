@@ -43,32 +43,35 @@ export default function ResourceSearchSuggestions({ query }) {
 
   return (
     <section className="res-suggestions" aria-label="Looking for this?" aria-busy={loading}>
-      <h2>{loading ? "Finding matches…" : "Looking for this?"}</h2>
+      <h2>Looking for this?</h2>
+      {loading && <span className="res-suggestion-status" role="status">Finding matches…</span>}
       <div className="res-suggestion-list">
         {categories.map(({ key, label, icon: Icon, href }) => {
+          if (loading) {
+            return (
+              <div className="res-suggestion res-suggestion--skeleton" key={key} aria-hidden="true">
+                <span />
+              </div>
+            );
+          }
+
           const categoryLabel = key === "materials" ? "Study Materials" : label;
-          const match = loading ? null : itemDetails(key, results[key].items[0]);
+          const match = itemDetails(key, results[key].items[0]);
 
           return (
-            <div className="res-suggestion" key={key}>
-              <Icon className="res-suggestion-icon" aria-hidden="true" />
+            <div className="res-suggestion" data-category={key} key={key}>
+              <span className="res-suggestion-icon" aria-hidden="true"><Icon /></span>
               <div className="res-suggestion-copy">
                 <span>{categoryLabel}</span>
-                {match ? (
-                  <Link href={match.href} title={match.title || match.label}>{match.label}</Link>
-                ) : (
-                  <span className="res-suggestion-skeleton" aria-hidden="true" />
-                )}
+                <Link href={match.href} title={match.title || match.label}>{match.label}</Link>
               </div>
-              {match && (
-                <Link
-                  className="res-suggestion-more"
-                  href={`${href}?q=${encodedQuery}`}
-                  aria-label={`View more matching ${categoryLabel.toLowerCase()}`}
-                >
-                  View more <FiArrowRight aria-hidden="true" />
-                </Link>
-              )}
+              <Link
+                className="res-suggestion-more"
+                href={`${href}?q=${encodedQuery}`}
+                aria-label={`View more matching ${categoryLabel.toLowerCase()}`}
+              >
+                View more <FiArrowRight aria-hidden="true" />
+              </Link>
             </div>
           );
         })}

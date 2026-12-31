@@ -1475,16 +1475,15 @@ const WorkSearchInterface = () => {
           </button>
         </form>
 
-        {suggestionQuery && (
-          <ResourceSearchSuggestions key={`${searchSubmission}:${suggestionQuery}`} query={suggestionQuery} />
-        )}
-
         {/* Expandable Leaderboard Below Searchbar */}
         <ResourceLeaderboard 
           isOpen={showLeaderboard} 
           onClose={() => setShowLeaderboard(false)} 
         />
       </div>
+      {suggestionQuery && (
+        <ResourceSearchSuggestions key={`${searchSubmission}:${suggestionQuery}`} query={suggestionQuery} />
+      )}
       {authReady && !isLoggedIn && (
         <SignInNotice
           className="learnix-signin-notice--normal-spacing"
