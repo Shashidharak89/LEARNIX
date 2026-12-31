@@ -2,16 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FiArrowRight } from "react-icons/fi";
+import { ArrowRightIcon, BellIcon, BookOpenIcon, FileTextIcon } from "@animateicons/react/lucide";
+import { useReducedMotion } from "motion/react";
 import { authFetch } from "@/lib/clientAuth";
 import { CATEGORIES, itemDetails } from "../components/CatalogResults";
 
 const suggestionCategories = ["questionPapers", "materials", "updates"].map((key) =>
   CATEGORIES.find((category) => category.key === key)
 );
+const suggestionIcons = {
+  questionPapers: FileTextIcon,
+  materials: BookOpenIcon,
+  updates: BellIcon,
+};
 
 export default function ResourceSearchSuggestions({ query }) {
   const [results, setResults] = useState(null);
+  const reduceMotion = useReducedMotion();
   const encodedQuery = encodeURIComponent(query);
 
   useEffect(() => {
@@ -48,7 +55,7 @@ export default function ResourceSearchSuggestions({ query }) {
       </header>
       {loading && <span className="res-suggestion-status" role="status">Finding matches…</span>}
       <div className="res-suggestion-list">
-        {categories.map(({ key, label, icon: Icon, href }) => {
+        {categories.map(({ key, label, href }) => {
           if (loading) {
             return (
               <div className="res-suggestion res-suggestion--skeleton" key={key} aria-hidden="true">
@@ -59,10 +66,13 @@ export default function ResourceSearchSuggestions({ query }) {
 
           const categoryLabel = key === "materials" ? "Study Materials" : label;
           const match = itemDetails(key, results[key].items[0]);
+          const Icon = suggestionIcons[key];
 
           return (
             <div className="res-suggestion" data-category={key} key={key}>
-              <span className="res-suggestion-icon" aria-hidden="true"><Icon /></span>
+              <div className="res-suggestion-icon" aria-hidden="true">
+                <Icon size={18} isAnimated={!reduceMotion} />
+              </div>
               <div className="res-suggestion-copy">
                 <span>{categoryLabel}</span>
                 <Link href={match.href} title={match.title || match.label}>{match.label}</Link>
@@ -72,7 +82,7 @@ export default function ResourceSearchSuggestions({ query }) {
                 href={`${href}?q=${encodedQuery}`}
                 aria-label={`View more matching ${categoryLabel.toLowerCase()}`}
               >
-                View more <FiArrowRight aria-hidden="true" />
+                View more <ArrowRightIcon size={13} isAnimated={!reduceMotion} aria-hidden="true" />
               </Link>
             </div>
           );

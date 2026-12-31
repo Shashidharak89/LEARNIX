@@ -196,15 +196,17 @@
   gap: 10px;
   margin: 0 auto 12px;
   padding: 14px 16px 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+  border: 1px solid #e3ebf8;
+  border-radius: 26px;
+  background: #f2f6fd;
+  box-shadow: 0 8px 20px -10px #8299bf80,
+    inset 3px 3px 8px #fff,
+    inset -4px -5px 10px #cbd9ee80;
 }
 
 .res-suggestion-heading {
   padding: 0 2px 8px;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid #dbe5f4;
 }
 
 .res-suggestion-heading h2 {
@@ -218,13 +220,14 @@
 .res-suggestion-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .res-suggestion {
   --suggestion-surface: #edf4ff;
   --suggestion-border: #dbe8ff;
   --suggestion-accent: #1d4ed8;
+  --suggestion-shade: #a3bdec75;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -233,20 +236,25 @@
   padding: 9px 10px;
   box-sizing: border-box;
   border: 1px solid var(--suggestion-border);
-  border-radius: 19px;
+  border-radius: 21px;
   background: var(--suggestion-surface);
+  box-shadow: 0 5px 10px -5px var(--suggestion-shade),
+    inset 3px 3px 6px #ffffffcf,
+    inset -4px -5px 8px var(--suggestion-shade);
 }
 
 .res-suggestion[data-category="materials"] {
   --suggestion-surface: #edf8f5;
   --suggestion-border: #d5eee7;
   --suggestion-accent: #087365;
+  --suggestion-shade: #91c9b780;
 }
 
 .res-suggestion[data-category="updates"] {
   --suggestion-surface: #f5f1ff;
   --suggestion-border: #eae0ff;
   --suggestion-accent: #6940ad;
+  --suggestion-shade: #baa5e180;
 }
 
 .res-suggestion-icon {
@@ -257,8 +265,10 @@
   height: 34px;
   border-radius: 12px;
   background: var(--suggestion-accent);
+  box-shadow: 0 3px 5px var(--suggestion-shade),
+    inset 2px 2px 4px #ffffff40,
+    inset -2px -3px 4px #0003;
   color: #fff;
-  font-size: 16px;
 }
 
 .res-suggestion-copy {
@@ -292,6 +302,8 @@
   padding: 6px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 1px 1px 3px #fff,
+    inset -2px -2px 4px var(--suggestion-shade);
   color: var(--suggestion-accent);
   font-size: 0.72rem;
   font-weight: 700;
