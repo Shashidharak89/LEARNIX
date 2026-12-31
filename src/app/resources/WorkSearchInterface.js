@@ -33,7 +33,6 @@ import ResourceSearchSuggestions from '../components/ResourceSearchSuggestions';
 import ActionOverflowMenu from '../components/ActionOverflowMenu';
 import SMFeedbackModal from '../materials/SMFeedbackModal';
 import SignInNotice from '../components/SignInNotice';
-import Ads from '../components/ads/Ads';
 import ImageLoader from '../components/ImageLoader';
 import './styles/WorkSearchInterface.css';
 import { authFetch } from '@/lib/clientAuth';
@@ -127,14 +126,6 @@ const removeSavedTopic = (topicId) => {
     return false;
   }
 };
-
-const AdSlot = memo(function AdSlot() {
-  return (
-    <div className="ws-ad-slot">
-      <Ads />
-    </div>
-  );
-});
 
 const SkeletonLoader = memo(function SkeletonLoader() {
   return (
@@ -1379,19 +1370,6 @@ const WorkSearchInterface = () => {
     );
   }, [savedTopicIds, searchQuery, handleSaveToggle, handleShare, downloadTopicAsPDF]);
 
-  const renderTopicsWithAds = useCallback((topics) => {
-    const elements = [];
-    topics.forEach((topic, index) => {
-      elements.push(renderTopicCard(topic, index));
-      // After every 2 topics, insert an ad (after index 1, 3, 5, etc.)
-      if ((index + 1) % 2 === 0) {
-        const adKey = `ad-after-${topic.topicId || topic._id || index}`;
-        elements.push(<AdSlot key={adKey} />);
-      }
-    });
-    return elements;
-  }, [renderTopicCard]);
-
   return (
     <div className="ws-container">
       {/* Integrated Header Card (Updates Page Style) */}
@@ -1580,7 +1558,7 @@ const WorkSearchInterface = () => {
                 )}
               </div>
             </div>
-            <div className="ws-topics-grid">{renderTopicsWithAds(displayedTopics)}</div>
+            <div className="ws-topics-grid">{displayedTopics.map(renderTopicCard)}</div>
 
             {hasMore && (
               <div className="ws-load-more-section">
@@ -1615,7 +1593,7 @@ const WorkSearchInterface = () => {
             <h2 className="ws-section-title">Search Results ({searchTotal} found)</h2>
             {searchResults.length > 0 ? (
               <>
-                <div className="ws-topics-grid">{renderTopicsWithAds(searchResults)}</div>
+                <div className="ws-topics-grid">{searchResults.map(renderTopicCard)}</div>
                 {hasMore && (
                   <div className="ws-load-more-section">
                     <button
@@ -1685,7 +1663,7 @@ const WorkSearchInterface = () => {
                         </div>
                       )}
                     </div>
-                    <div className="ws-topics-grid">{renderTopicsWithAds(relevantResults)}</div>
+                    <div className="ws-topics-grid">{relevantResults.map(renderTopicCard)}</div>
                     {relevantPage < relevantTotalPages && (
                       <div className="ws-load-more-section">
                         <button
@@ -1744,7 +1722,7 @@ const WorkSearchInterface = () => {
             </div>
             {relevantResults.length > 0 ? (
               <>
-                <div className="ws-topics-grid">{renderTopicsWithAds(relevantResults)}</div>
+                <div className="ws-topics-grid">{relevantResults.map(renderTopicCard)}</div>
                 {relevantPage < relevantTotalPages && (
                   <div className="ws-load-more-section">
                     <button

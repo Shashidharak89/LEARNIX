@@ -2,13 +2,13 @@
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
 import Footer from "./components/Footer";
-import Script from "next/script";
 import SmoothScroll from "./components/SmoothScroll";
 import ScrollToTop from "./components/ScrollToTop";
 import PageVisitTracker from "./components/PageVisitTracker";
 import AuthSessionMonitor from "./components/AuthSessionMonitor";
 
 import { SITE_URL } from "@/lib/site-url.mjs";
+import { ADSENSE_PUBLISHER } from "@/lib/adsense-policy.mjs";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -46,42 +46,7 @@ export default function RootLayout({ children }) {
         <link rel="search" type="application/opensearchdescription+xml" title="Learnix" href="/opensearch.xml" />
         <meta name="2bbd1296af2eb5ebd68ec42b6afb506d0261227a" content="2bbd1296af2eb5ebd68ec42b6afb506d0261227a" />
         <meta name="referrer" content="no-referrer-when-downgrade" />
-        <meta name="google-adsense-account" content="ca-pub-6122578326084125" />
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122578326084125" crossOrigin="anonymous"></script>
-
-        {/* Google Analytics */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-BWQ2CZRBZE"
-          strategy="afterInteractive"
-        />
-        <Script
-          id="google-analytics"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-BWQ2CZRBZE');
-            `,
-          }}
-        />
-
-        {/* Infolinks Ads */}
-        <Script
-          id="infolinks-config"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              var infolinks_pid = 3442499;
-              var infolinks_wsid = 0;
-            `,
-          }}
-        />
-        <Script
-          src="https://resources.infolinks.com/js/infolinks_main.js"
-          strategy="afterInteractive"
-        />
+        <meta name="google-adsense-account" content={ADSENSE_PUBLISHER} />
       </head>
       <body>
         <a className="skip-to-main" href="#main-content">Skip to main content</a>

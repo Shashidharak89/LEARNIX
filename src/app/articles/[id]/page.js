@@ -5,6 +5,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { canonicalMetadata } from "@/lib/site-metadata";
 import { siteUrl } from "@/lib/site-url.mjs";
+import AdPlacement from "../../components/ads/AdPlacement";
 import { Navbar } from "../../components/Navbar";
 import ImageContainer from "../../components/ImageContainer";
 import ArticleShareButton from "../ArticleShareButton";
@@ -97,6 +98,8 @@ export default async function ArticleDetailPage({ params }) {
               ))}
             </div>
           </article>
+
+          {category && <AdPlacement path={articlePath(id)} />}
 
           <div className="article-share">
             <span className="share-label">Share this article</span>

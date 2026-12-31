@@ -367,10 +367,6 @@ export default function SubjectViewer({ params }) {
                         />
                       </div>
                     </div>
-                    {/* Ad slot every 6 pages */}
-                    {(index + 1) % 6 === 0 && (
-                      <div className="sv-ad-slot" key={`ad-${index}`} />
-                    )}
                   </React.Fragment>
                 ))}
               </div>

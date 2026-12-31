@@ -25,7 +25,6 @@ import {
   FileTextIcon,
 } from "@animateicons/react/lucide";
 import TopicReviews from "./TopicReviews";
-import Ads from "../../components/ads/Ads";
 import { toggleLearnLaterClient, checkLearnLaterStatusClient, isItemInLearnLaterStorage } from "@/lib/clientLearnLater";
 import ImageLoader from "../../components/ImageLoader";
 import OpenInApp from "./OpenInApp";
@@ -1044,20 +1043,8 @@ const WorkTopicPage = ({ data, loading, error, onDownload, onShare, topicId, usi
                         </div>
                       </div>
                     </div>
-                    {/* Ad after every 6 pages */}
-                    {(index + 1) % 6 === 0 && (
-                      <div className="wtpc-ad-slot">
-                        <Ads />
-                      </div>
-                    )}
                   </React.Fragment>
                 ))}
-                {/* Ad at the end (only if last page wasn't already followed by an ad) */}
-                {validImages.length % 6 !== 0 && (
-                  <div className="wtpc-ad-slot">
-                    <Ads />
-                  </div>
-                )}
               </div>
             </div>
           )}

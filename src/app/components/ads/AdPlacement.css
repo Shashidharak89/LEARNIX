@@ -1,0 +1,19 @@
+.learnix-ad-placement {
+  box-sizing: border-box;
+  width: min(100%, 800px);
+  margin: 32px auto;
+  padding: 12px 16px;
+  border-block: 1px solid #e2e8f0;
+}
+
+.learnix-ad-label {
+  margin-bottom: 8px;
+  color: #475569;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.learnix-ad-placement .adsbygoogle {
+  display: block;
+  min-height: 100px;
+}
