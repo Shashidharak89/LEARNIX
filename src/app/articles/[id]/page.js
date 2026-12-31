@@ -1,3 +1,4 @@
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaArrowLeft, FaCalendarAlt, FaClock, FaUser } from "react-icons/fa";
@@ -102,6 +103,7 @@ export default async function ArticleDetailPage({ params }) {
           {category && <AdPlacement path={articlePath(id)} />}
 
           <div className="article-share">
+            <ReportContentMenu path={articlePath(id)} />
             <span className="share-label">Share this article</span>
             <ArticleShareButton title={article.title} />
           </div>

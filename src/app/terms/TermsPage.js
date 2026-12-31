@@ -50,7 +50,7 @@ export default function TermsPage() {
         <section className="tp-card" aria-labelledby="tp-copyright">
           <h2 id="tp-copyright" className="tp-subtitle">Copyright Responsibility</h2>
           <p className="tp-plain">
-            Users retain ownership of their uploads. By uploading you grant Learnix a license to host and display the material. If you believe content infringes your rights, follow the Report Content process.
+            Users retain ownership of their uploads. By uploading you grant Learnix a license to host and display the material. Users are responsible for ensuring that materials submitted to Learnix do not infringe the intellectual property rights of others. Uploading or distributing copyrighted textbooks, lecture materials, examination papers, software, images, or other protected works without appropriate authorization is prohibited. Learnix reserves the right to restrict or remove content that violates its policies and take appropriate action against accounts responsible for repeated violations. If you believe content infringes your rights, follow the Report Content process.
           </p>
         </section>
 

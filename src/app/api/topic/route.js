@@ -1,3 +1,4 @@
+import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Subject from "@/models/Subject";
@@ -9,7 +10,7 @@ import { enqueueResourceExtraction } from "@/lib/resource-extraction.mjs";
 export async function POST(req) {
   try {
     await connectDB();
-    const { subject: rawSubject, topic: rawTopic, content, images, visibility } = await req.json();
+    const { subject: rawSubject, topic: rawTopic, content, images, visibility, uploadRights } = await req.json();
     const subject = rawSubject?.trim();
     const topic = rawTopic?.trim();
 
@@ -27,6 +28,10 @@ export async function POST(req) {
       return NextResponse.json({ error: "Subject not found" }, { status: 404 });
     }
 
+    const publishedVisibility = normalizeVisibility(visibility);
+    const rights = parseUploadRights(uploadRights, publishedVisibility);
+    if (rights.error) return NextResponse.json({ error: rights.error }, { status: 400 });
+
     // Create new topic
     const created = await Topic.create({
       userId: auth.user._id,
@@ -34,7 +39,8 @@ export async function POST(req) {
       topic,
       content: content || "",
       images: images || [],
-      visibility: normalizeVisibility(visibility),
+      visibility: publishedVisibility,
+      rightsDeclaration: rights.declaration,
       timestamp: new Date()
     });
     if (created.visibility === "public" && (subj.visibility === "public" || subj.visibility === undefined)) {

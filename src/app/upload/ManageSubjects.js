@@ -207,13 +207,13 @@ export default function ManageSubjects() {
     }
   };
 
-  const handleAddTopic = async (subject, topicName, visibility) => {
+  const handleAddTopic = async (subject, topicName, visibility, uploadRights) => {
     if (!subject || !topicName.trim()) return;
     setIsLoading(true);
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      await axios.post("/api/topic", { subject, topic: topicName, images: [], visibility }, { headers });
+      await axios.post("/api/topic", { subject, topic: topicName, images: [], visibility, uploadRights }, { headers });
       fetchSubjects(1);
       pushToast("Topic added successfully!");
     } catch (err) {

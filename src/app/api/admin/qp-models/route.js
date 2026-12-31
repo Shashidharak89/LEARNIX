@@ -1,3 +1,4 @@
+import { newContentUrls, parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
@@ -159,8 +160,13 @@ export async function POST(req) {
         }
 
         const Model = models[modelName];
+        const rights = modelName === "QPImages" ? parseUploadRights(body.uploadRights) : {};
+        if (rights.error) return NextResponse.json({ success: false, error: rights.error, message: rights.error }, { status: 400 });
+
         const prepareRecord = (rec) => {
             const copy = { ...rec };
+            delete copy.rightsDeclaration;
+            if (rights.declaration) copy.rightsDeclaration = rights.declaration;
             if (copy.keywords !== undefined) {
                 copy.keywords = normalizeKeywords(copy.keywords);
             }
@@ -225,6 +231,19 @@ export async function PUT(req) {
         }
 
         const Model = models[modelName];
+        delete updateData.rightsDeclaration;
+        delete updateData.uploadRights;
+        if (modelName === "QPImages") {
+            const current = await Model.findById(id).lean();
+            if (!current) return NextResponse.json({ success: false, message: "Record not found" }, { status: 404 });
+        const changed = newContentUrls([...(Array.isArray(updateData.imageUrls) ? updateData.imageUrls : []), updateData.visitLink], [...current.imageUrls, current.visitLink]).length;
+            if (changed) {
+                const rights = parseUploadRights(body.uploadRights);
+                if (rights.error) return NextResponse.json({ success: false, message: rights.error }, { status: 400 });
+                updateData.rightsDeclaration = rights.declaration;
+            }
+        }
+
         const updatedRecord = await Model.findByIdAndUpdate(id, updateData, {
             new: true,
             runValidators: true

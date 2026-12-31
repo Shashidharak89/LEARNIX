@@ -1,3 +1,4 @@
+import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
@@ -249,6 +250,9 @@ export async function POST(req) {
 
     const validVisibility = ["public", "private", "unlisted"].includes(visibility) ? visibility : "public";
 
+    const rights = parseUploadRights(body.uploadRights, validVisibility);
+    if (rights.error) return NextResponse.json({ error: rights.error }, { status: 400 });
+
     // Clean and validate file objects matching FileSchema
     const sanitizedFiles = Array.isArray(files)
       ? files
@@ -273,6 +277,7 @@ export async function POST(req) {
       files: sanitizedFiles,
       userId: user._id,
       visibility: validVisibility,
+      rightsDeclaration: rights.declaration,
     });
 
     await updateDoc.save();

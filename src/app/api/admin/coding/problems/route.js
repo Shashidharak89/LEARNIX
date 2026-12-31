@@ -1,3 +1,4 @@
+import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { verifyAdminCaller } from "@/lib/adminAuth";
 import { docClient, PROBLEMS_TABLE, TESTCASES_TABLE } from "@/lib/dynamodb";
@@ -115,6 +116,9 @@ export async function POST(req) {
     }
 
     const body = await req.json();
+
+    const rights = parseUploadRights(body?.uploadRights);
+    if (rights.error) return NextResponse.json({ success: false, error: rights.error }, { status: 400 });
 
     // Support both single problem object AND array of problem objects
     const rawList = Array.isArray(body)
@@ -355,6 +359,7 @@ export async function POST(req) {
       }
 
       const problemItem = {
+        rightsDeclaration: { ...rights.declaration, declaredAt: now },
         problemId,
         slug: cleanSlug,
         title,

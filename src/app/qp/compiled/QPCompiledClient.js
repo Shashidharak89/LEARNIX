@@ -1,5 +1,6 @@
 "use client";
 
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -209,6 +210,7 @@ function QPCompiledClientInner() {
                 <div className="wtpc-topic-section">
                     <div className="wtpc-topic-header">
                         <h2 className="wtpc-topic-title">{title}</h2>
+            <ReportContentMenu />
                         <p style={{ color: "#666", fontSize: "14px", marginTop: "5px" }}>Automatically compiled based on your filter selections</p>
                     </div>
                     

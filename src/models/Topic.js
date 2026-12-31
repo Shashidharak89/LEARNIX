@@ -1,6 +1,9 @@
+import { uploadRightsSchema } from "./uploadRightsFields";
 import mongoose from "mongoose";
 
 const TopicSchema = new mongoose.Schema({
+  rightsDeclaration: { type: uploadRightsSchema, select: false },
+  attachmentDeclarations: { type: [uploadRightsSchema], default: undefined, select: false },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   subjectId: { type: mongoose.Schema.Types.ObjectId, ref: "Subject", required: true },
   topic: { type: String, required: true },

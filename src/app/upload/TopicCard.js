@@ -1,5 +1,7 @@
 "use client";
 
+import UploadRightsFields, { readRightsFieldset } from "@/app/components/UploadRightsFields";
+import { appendUploadRights } from "@/lib/upload-rights.mjs";
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -44,6 +46,8 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
 
   const menuRef        = useRef(null);
   const cameraInputRefs = useRef({});
+  const rightsRef = useRef(null);
+  const getUploadRights = () => readRightsFieldset(rightsRef.current);
   const topicKey = `${subject}-${topic.topic}`;
 
   const closeMenu = useCallback(() => {
@@ -182,11 +186,14 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
   const confirmDelete = async () => { await handleDeleteImage(deleteConfirm.imageUrl); cancelDelete(); };
 
   const handleUploadImage = async () => {
+    const rights = getUploadRights();
+    if (!rights) return;
     const file = filesMap[topicKey];
     if (!file) { showMessage("Please select a file first.", "error"); return; }
     setUploadingStates((p) => ({ ...p, [topicKey]: true }));
     const fd = new FormData();
     fd.append("usn", usn); fd.append("subject", subject); fd.append("topic", topic.topic); fd.append("file", file);
+    appendUploadRights(fd, rights);
     try {
       const res = await authFetch("/api/topic/upload", { method: "POST", body: fd });
       const result = await res.json();
@@ -204,9 +211,10 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
     finally { setUploadingStates((p) => { const n = { ...p }; delete n[topicKey]; return n; }); }
   };
 
-  const uploadSingleFile = async (fileData, idx, total) => {
+  const uploadSingleFile = async (fileData, idx, total, rights) => {
     const fd = new FormData();
     fd.append("usn", usn); fd.append("subject", subject); fd.append("topic", topic.topic); fd.append("file", fileData.file, fileData.name);
+    appendUploadRights(fd, rights);
     try {
       const res = await authFetch("/api/topic/upload", { method: "POST", body: fd });
       const result = await res.json();
@@ -222,13 +230,15 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
   };
 
   const uploadMultipleFilesSequentially = async () => {
+    const rights = getUploadRights();
+    if (!rights) return;
     const files = filesMap[topicKey];
     if (!files?.length) { showMessage("Please select files first.", "error"); return; }
     setUploadingStates((p) => ({ ...p, [topicKey]: true }));
     setUploadProgress((p) => ({ ...p, [topicKey]: 0 }));
     setUploadedFiles((p) => ({ ...p, [topicKey]: new Set() }));
     setUploadComplete((p) => ({ ...p, [topicKey]: false }));
-    for (let i = 0; i < files.length; i++) await uploadSingleFile(files[i], i + 1, files.length);
+    for (let i = 0; i < files.length; i++) await uploadSingleFile(files[i], i + 1, files.length, rights);
     setUploadingStates((p) => { const n = { ...p }; delete n[topicKey]; return n; });
     setUploadComplete((p) => ({ ...p, [topicKey]: true }));
     showMessage("All images uploaded successfully!", "success");
@@ -526,6 +536,7 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
 
           {/* Upload */}
           <div className="tc-section">
+            <UploadRightsFields required={topicVisibility !== "private"} fieldsetRef={rightsRef} />
             <div className="tc-section-header">
               <FiUpload className="tc-section-icon tc-section-icon--yellow" />
               <span className="tc-section-title">Add Content</span>
@@ -555,7 +566,7 @@ export default function TopicCard({ subject, topic, usn, isLoading, onTopicDelet
 
             {showPDFProcessor[topicKey] && (
               <div className="tc-pdf-wrap">
-                <PDFProcessor usn={usn} subject={subject} topic={topic.topic} onClose={togglePDFProcessor} onUploadSuccess={handlePDFUploadSuccess} onUploadError={(e) => showMessage(`PDF upload failed: ${e}`, "error")} />
+                <PDFProcessor getUploadRights={getUploadRights} usn={usn} subject={subject} topic={topic.topic} onClose={togglePDFProcessor} onUploadSuccess={handlePDFUploadSuccess} onUploadError={(e) => showMessage(`PDF upload failed: ${e}`, "error")} />
               </div>
             )}
 

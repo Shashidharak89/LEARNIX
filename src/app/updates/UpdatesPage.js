@@ -1,4 +1,5 @@
 "use client";
+import { reportHref } from "@/lib/content-report.mjs";
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -543,6 +544,9 @@ export function UpdateCard({
                 </button>
                 {isMenuOpen && (
                   <div className="upd-dropdown-menu">
+                    <Link className="upd-dropdown-item" href={reportHref(`/updates/${u._id}`)} onClick={(event) => { event.stopPropagation(); setIsMenuOpen(false); }}>
+                      <TriangleAlertIcon size={14} /><span>Report Content</span>
+                    </Link>
                     <button
                       type="button"
                       className={`upd-dropdown-item ${showSavedStyle ? "upd-item-saved-active" : ""}`}

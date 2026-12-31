@@ -1,3 +1,4 @@
+import { newContentUrls, parseUploadRights } from "@/lib/upload-rights.mjs";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
@@ -120,6 +121,9 @@ export async function POST(req) {
         }
 
         const Model = models[modelName];
+        const rights = modelName === "SMFiles" ? parseUploadRights(body.uploadRights) : {};
+        if (rights.error) return NextResponse.json({ success: false, error: rights.error, message: rights.error }, { status: 400 });
+
 
         const cleanUrl = (url) => {
             return formatGithubRawUrl(url);
@@ -127,6 +131,8 @@ export async function POST(req) {
 
         const cleanRecord = (record) => {
             const copy = { ...record };
+            delete copy.rightsDeclaration;
+            if (rights.declaration) copy.rightsDeclaration = rights.declaration;
             if (copy.fileurl && modelName === "SMFiles") {
                 copy.fileurl = cleanUrl(copy.fileurl);
             }
@@ -194,6 +200,19 @@ export async function PUT(req) {
         }
 
         const Model = models[modelName];
+        delete safeData.rightsDeclaration;
+        delete safeData.uploadRights;
+        if (modelName === "SMFiles") {
+            const current = await Model.findById(id).lean();
+            if (!current) return NextResponse.json({ success: false, message: "Record not found" }, { status: 404 });
+        const changed = newContentUrls([safeData.fileurl], [current.fileurl]).length;
+            if (changed) {
+                const rights = parseUploadRights(body.uploadRights);
+                if (rights.error) return NextResponse.json({ success: false, message: rights.error }, { status: 400 });
+                safeData.rightsDeclaration = rights.declaration;
+            }
+        }
+
         const updatedDoc = await Model.findByIdAndUpdate(
             id,
             { $set: safeData },

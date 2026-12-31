@@ -119,3 +119,14 @@
   .report-page-container .report-title { font-size: 1.75rem; }
   .report-page-container .report-subtitle { font-size: 1.1rem; }
 }
+
+.report-form { display: grid; gap: 14px; margin-top: 24px; min-width: 0; }
+.report-form label { display: grid; gap: 6px; font-weight: 600; }
+.report-form :is(input, select, textarea):not([type="checkbox"]) {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 10px;
+  border: 1px solid #94a3b8; border-radius: 8px; font: inherit;
+}
+.report-form textarea { resize: vertical; }
+.report-form .report-confirm { display: flex; align-items: flex-start; gap: 10px; }
+.report-form button { justify-self: start; padding: 10px 18px; border: 0; border-radius: 8px; background: #1d4ed8; color: white; font: inherit; cursor: pointer; }
+.report-form :focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }

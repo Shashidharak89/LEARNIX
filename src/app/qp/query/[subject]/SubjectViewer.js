@@ -1,5 +1,6 @@
 "use client";
 
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import React, { use, useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -271,6 +272,7 @@ export default function SubjectViewer({ params }) {
             <FaClipboardList className="sv-header-icon" />
           </div>
           <div className="sv-header-info">
+            <ReportContentMenu />
             <h1 className="sv-title">{subject}</h1>
             <p className="sv-subtitle">All question papers for this subject across all semesters & batches</p>
           </div>

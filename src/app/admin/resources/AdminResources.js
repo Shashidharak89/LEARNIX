@@ -1,7 +1,8 @@
 "use client";
 /* global URLSearchParams */
 
-import { useEffect, useState, useCallback, useTransition } from "react";
+import UploadRightsFields, { readRightsFieldset } from "@/app/components/UploadRightsFields";
+import { useEffect, useState, useCallback, useTransition, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -69,6 +70,7 @@ export default function AdminResources({ defaultTab = "subjects" }) {
 
   // ── Topics Tab States ──
   const [topics, setTopics] = useState([]);
+  const linkRightsRefs = useRef({});
   const [reviewTopicId, setReviewTopicId] = useState(null);
   const [topLoading, setTopLoading] = useState(true);
   const [topPage, setTopPage] = useState(1);
@@ -251,6 +253,9 @@ export default function AdminResources({ defaultTab = "subjects" }) {
   const handleTopicSave = async (topicId) => {
     const edit = worksEdits[topicId];
     if (!edit) return;
+    const fieldset = linkRightsRefs.current[topicId];
+    const uploadRights = fieldset ? readRightsFieldset(fieldset) : undefined;
+    if (uploadRights === null) return;
 
     setWorksEdits((prev) => ({
       ...prev,
@@ -265,6 +270,7 @@ export default function AdminResources({ defaultTab = "subjects" }) {
           topicId,
           visibility: edit.visibility,
           downloadlink: formatGithubRawUrl(edit.downloadlink),
+          uploadRights,
         }),
       });
 
@@ -964,6 +970,10 @@ export default function AdminResources({ defaultTab = "subjects" }) {
                               }))
                             }
                           />
+                          {edit.downloadlink && formatGithubRawUrl(edit.downloadlink) !== topic.downloadlink && (
+                            <UploadRightsFields required={edit.visibility !== "private"}
+                              fieldsetRef={(element) => { linkRightsRefs.current[topic._id] = element; }} />
+                          )}
                         </td>
 
                         {/* Save Action */}

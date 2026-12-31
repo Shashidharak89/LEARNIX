@@ -1,5 +1,6 @@
 "use client";
 
+import { reportHref } from "@/lib/content-report.mjs";
 import { useEffect, useRef, useState } from "react";
 import { EllipsisIcon } from "@animateicons/react/lucide";
 import SMBookmarkButton from "./SMBookmarkButton";
@@ -42,6 +43,9 @@ export default function SMSharedFileMenu({ payload, fileName }) {
       </button>
       {open && (
         <div className="sm-tree-node-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => window.location.assign(reportHref(
+            payload?.url?.startsWith("/materials/share") ? payload.url : window.location.pathname + window.location.search
+          ))}>Report Content</button>
           <SMBookmarkButton payload={payload} fileName={fileName} menuItem onMenuSelect={() => setOpen(false)} />
         </div>
       )}

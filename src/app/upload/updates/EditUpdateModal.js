@@ -1,5 +1,7 @@
 "use client";
 
+import UploadRightsFields from "@/app/components/UploadRightsFields";
+import { newContentUrls, readUploadRights } from "@/lib/upload-rights.mjs";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -172,6 +174,7 @@ export default function EditUpdateModal({
       links: parseLinks(editLinksText),
       files: editFiles,
       visibility: editVisibility,
+      uploadRights: readUploadRights(new FormData(e.currentTarget)),
     };
 
     try {
@@ -217,6 +220,9 @@ export default function EditUpdateModal({
 
         {/* Scrollable Form Body */}
         <form onSubmit={handleSave} className="eum-form">
+          {editVisibility !== "private" && newContentUrls(
+            [...editFiles, ...parseLinks(editLinksText)], [...(update.files || []), ...(update.links || [])],
+          ).length > 0 && <UploadRightsFields />}
           {/* Section 1: Title */}
           <div className="eum-field">
             <div className="eum-label-row">

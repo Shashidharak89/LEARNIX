@@ -1,5 +1,6 @@
 "use client";
 
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -602,6 +603,7 @@ export default function SingleUpdateView({ updateId, initialUpdate }) {
                   <FiEye className="upd-views-icon" />
                   <span className="upd-views-count">{formatViews(update.views ?? 0)}</span>
                 </div>
+                <ReportContentMenu />
                 <button
                   type="button"
                   className="upd-share-btn"

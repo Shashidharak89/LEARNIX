@@ -1,5 +1,6 @@
 "use client";
 
+import UploadRightsFields, { readRightsFieldset } from "@/app/components/UploadRightsFields";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -54,6 +55,7 @@ export default function SubjectsGrid({
   };
 
   const menuRef = useRef(null);
+  const rightsRefs = useRef({});
 
   const toggleAddTopic = (subjectKey) => {
     setAddTopicOpen((prev) => ({ ...prev, [subjectKey]: !prev[subjectKey] }));
@@ -85,7 +87,10 @@ export default function SubjectsGrid({
 
   const handleAddTopicWithReset = async (subjectId, subjectName) => {
     const visibility = newTopicVisibility[subjectId] || "public";
-    await onAddTopic(subjectName, topicName, visibility);
+    const rights = readRightsFieldset(rightsRefs.current[subjectId]);
+    if (!rights) return;
+    await onAddTopic(subjectName, topicName, visibility, rights);
+    toggleAddTopic(subjectId);
     setTopicName("");
     setNewTopicVisibility((prev) => ({ ...prev, [subjectId]: "public" }));
     if (subjectId) {
@@ -550,8 +555,12 @@ export default function SubjectsGrid({
                           disabled={isLoading}
                         />
 
+                        <UploadRightsFields
+                          required={newTopicVisibility[subjectKey] !== "private"}
+                          fieldsetRef={(element) => { rightsRefs.current[subjectKey] = element; }}
+                        />
                         <button
-                          onClick={() => { handleAddTopicWithReset(subjectKey, sub.subject); toggleAddTopic(subjectKey); }}
+                          onClick={() => handleAddTopicWithReset(subjectKey, sub.subject)}
                           className="sg-add-topic-btn"
                           disabled={isLoading || !topicName.trim()}
                           onMouseDown={(e) => e.stopPropagation()}

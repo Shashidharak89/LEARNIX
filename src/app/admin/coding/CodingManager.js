@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import UploadRightsFields, { readRightsFieldset } from "@/app/components/UploadRightsFields";
+import { readUploadRights } from "@/lib/upload-rights.mjs";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -344,6 +346,8 @@ export default function CodingManager() {
   const [saving, setSaving] = useState(false);
   const [activeModalTab, setActiveModalTab] = useState("form"); // "form" | "json"
 
+  const importRightsRef = useRef(null);
+
   // JSON Quick Import State
   const [jsonInput, setJsonInput] = useState("");
   const [jsonParsed, setJsonParsed] = useState(null);
@@ -527,7 +531,7 @@ export default function CodingManager() {
     setError(null);
 
     try {
-      const params = new URLSearchParams({
+      const params = new window.URLSearchParams({
         page: String(pageToFetch),
         size: "20",
         search: (search || "").trim(),
@@ -1168,6 +1172,8 @@ function ${funcName || "solution"}(${paramNames}) {
       return;
     }
 
+    const uploadRights = readRightsFieldset(importRightsRef.current);
+    if (!uploadRights) return;
     setJsonSaving(true);
     try {
       const res = await fetch("/api/admin/coding/problems", {
@@ -1176,7 +1182,7 @@ function ${funcName || "solution"}(${paramNames}) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(payloads),
+        body: JSON.stringify({ problems: payloads, uploadRights }),
       });
 
       const data = await res.json();
@@ -1370,6 +1376,7 @@ function ${funcName || "solution"}(${paramNames}) {
 
     try {
       const payload = {
+        ...(!editingId && { uploadRights: readUploadRights(new FormData(e.currentTarget)) }),
         title: formData.title,
         slug: formData.slug || formData.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
         difficulty: formData.difficulty,
@@ -1980,6 +1987,8 @@ Example structure:
 }`}
                   />
 
+                  {!editingId && <UploadRightsFields fieldsetRef={importRightsRef} />}
+
                   {/* Live Real-time Status & Validation */}
                   {jsonError && (
                     <div className="ac-json-status-card ac-json-status-error">
@@ -2173,6 +2182,7 @@ Example structure:
               </div>
             ) : (
             <form onSubmit={handleSave} className="ac-modal-content-wrapper">
+              {!editingId && <UploadRightsFields />}
               <div className="ac-modal-body">
               {/* Basic Fields */}
               <div className="ac-form-row">

@@ -1,5 +1,6 @@
 "use client";
 
+import { reportHref } from "@/lib/content-report.mjs";
 import React, { useState, useEffect, useRef } from "react";
 import { 
     ChevronRightIcon, 
@@ -52,7 +53,7 @@ const hasMatchingDescendant = (node, type, query) => {
     return false;
 };
 
-function SMNodeActions({ type, displayName, isPinned, onTogglePin, onOpen, onShare, onDownload, onToggleLearnLater, isSavedInLearnLater, learnLaterLoading }) {
+function SMNodeActions({ type, displayName, isPinned, onTogglePin, onOpen, onShare, onReport, onDownload, onToggleLearnLater, isSavedInLearnLater, learnLaterLoading }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const menuRef = useRef(null);
     const moreRef = useRef(null);
@@ -108,6 +109,7 @@ function SMNodeActions({ type, displayName, isPinned, onTogglePin, onOpen, onSha
             </button>
             {menuOpen && (
                 <div className="sm-tree-node-menu" role="menu">
+                    {type === "file" && <button type="button" role="menuitem" onClick={onReport}>Report Content</button>}
                     <button type="button" role="menuitem" onClick={(event) => { event.stopPropagation(); setMenuOpen(false); onOpen(); }}>
                         <ExternalLinkIcon size={15} /> <span>Open</span>
                     </button>
@@ -761,6 +763,7 @@ export default function SMDirectoryNode({
                                 window.open(viewUrl, "_blank", "noopener,noreferrer");
                             }}
                             onShare={handleShare}
+                            onReport={() => window.location.assign(reportHref(`/materials/share?file=${encodeURIComponent(data._id)}`))}
                             onDownload={() => {
                                 if (!requireAuth()) return;
                                 window.open(data.fileurl, "_blank", "noopener,noreferrer");

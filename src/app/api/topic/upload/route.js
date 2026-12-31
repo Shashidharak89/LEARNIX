@@ -1,3 +1,4 @@
+import { parseUploadRights, readUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
@@ -34,6 +35,9 @@ export const POST = async (req) => {
     const tp = await Topic.findOne({ userId: user._id, subjectId: subj._id, topic });
     if (!tp) return NextResponse.json({ error: "Topic not found" }, { status: 404 });
 
+    const rights = parseUploadRights(readUploadRights(formData), tp.visibility);
+    if (rights.error) return NextResponse.json({ error: rights.error }, { status: 400 });
+
     // Convert file to buffer
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
@@ -51,8 +55,9 @@ export const POST = async (req) => {
     });
 
     // Save uploaded image URL
-    tp.images.push(uploadResult.secure_url);
-    await tp.save();
+    const additions = { images: uploadResult.secure_url };
+    if (rights.declaration) additions.attachmentDeclarations = { ...rights.declaration, fileUrls: [uploadResult.secure_url] };
+    await Topic.updateOne({ _id: tp._id }, { $push: additions });
 
     // Fetch all subjects with topics for response
     const subjects = await Subject.find({ userId: user._id }).lean();

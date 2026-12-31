@@ -1,5 +1,6 @@
 "use client";
 
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import { recordVisit } from "@/lib/activity/client";
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -174,6 +175,7 @@ function QPSubjectClientInner() {
                 <div className="wtpc-topic-section">
                     <div className="wtpc-topic-header">
                         <h2 className="wtpc-topic-title">{subjectName}</h2>
+            <ReportContentMenu />
                         <p style={{ color: "#666", fontSize: "14px", marginTop: "5px" }}>Compiled Question Papers</p>
                     </div>
                     

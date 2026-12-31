@@ -61,6 +61,12 @@ const ADMIN_NAV_ITEMS = [
     colorTheme: "pink",
   },
   {
+    href: "/admin/content-reports",
+    title: "Content Reports",
+    icon: <FiFileText size={20} />,
+    colorTheme: "amber",
+  },
+  {
     href: "/admin/contact",
     title: "Contact Page",
     icon: <FiMail size={20} />,

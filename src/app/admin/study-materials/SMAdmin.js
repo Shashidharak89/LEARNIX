@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import UploadRightsFields, { readRightsFieldset } from "@/app/components/UploadRightsFields";
+import { readUploadRights } from "@/lib/upload-rights.mjs";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { 
     FiTrash2, 
@@ -121,6 +123,7 @@ export default function SMAdmin() {
     const [deleteLoading, setDeleteLoading] = useState(null); // stores ID being deleted
     const [message, setMessage] = useState(null);
     const [toast, setToast] = useState(null);
+    const editRightsRef = useRef(null);
     const [editModal, setEditModal] = useState({ isOpen: false, record: null, data: {}, loading: false });
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, id: null, loading: false });
     const [fileUrls, setFileUrls] = useState([""]);
@@ -245,7 +248,8 @@ export default function SMAdmin() {
                 },
                 body: JSON.stringify({
                     modelName: activeTab,
-                    data: submitData
+                    data: submitData,
+                    uploadRights: readUploadRights(new FormData(e.currentTarget))
                 })
             });
             const json = await res.json();
@@ -340,6 +344,8 @@ export default function SMAdmin() {
             updatedData[field.name] = val;
         }
 
+        const uploadRights = editRightsRef.current ? readRightsFieldset(editRightsRef.current) : undefined;
+        if (uploadRights === null) return;
         setEditModal((prev) => ({ ...prev, loading: true }));
         try {
             const res = await authFetch("/api/admin/sm-models", {
@@ -348,7 +354,8 @@ export default function SMAdmin() {
                 body: JSON.stringify({
                     modelName: activeTab,
                     id: editModal.record._id,
-                    data: updatedData
+                    data: updatedData,
+                    uploadRights
                 })
             });
 
@@ -461,6 +468,7 @@ export default function SMAdmin() {
                         )}
 
                         <form onSubmit={handleSubmit} className="sm-admin-form">
+                            {activeTab === "SMFiles" && <UploadRightsFields />}
                             {modelsConfig[activeTab].fields.map((field) => (
                                 <div key={field.name} className="sm-form-group">
                                     <label>
@@ -734,6 +742,8 @@ export default function SMAdmin() {
                 loading={editModal.loading}
             >
                 <div style={{ display: "flex", flexDirection: "column", gap: "14px", textAlign: "left", marginBottom: "20px" }}>
+                    {activeTab === "SMFiles" && editModal.data.fileurl?.trim() !== editModal.record?.fileurl &&
+                        <UploadRightsFields fieldsetRef={editRightsRef} />}
                     {modelsConfig[activeTab]?.fields.map((field) => (
                         <div key={field.name} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                             {field.type === "select" ? (

@@ -1,3 +1,4 @@
+import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
@@ -24,8 +25,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'You are not authorized to edit this update' }, { status: 403 });
     }
 
-    // Push the file object to files array
-    const updated = await Update.findByIdAndUpdate(updateId, { $push: { files: file } }, { new: true }).lean();
+    const rights = parseUploadRights(body.uploadRights, update.visibility);
+    if (rights.error) return NextResponse.json({ error: rights.error }, { status: 400 });
+    const entries = { files: file };
+    if (rights.declaration) entries.attachmentDeclarations = { ...rights.declaration, fileUrls: [file.url].filter(Boolean) };
+    const updated = await Update.findByIdAndUpdate(updateId, { $push: entries }, { new: true }).lean();
 
     return NextResponse.json({ update: updated }, { status: 200 });
   } catch (err) {

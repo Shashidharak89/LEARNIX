@@ -1,5 +1,6 @@
 "use client";
 
+import { appendUploadRights } from "@/lib/upload-rights.mjs";
 import { authFetch } from "@/lib/clientAuth";
 
 import { useState, useEffect, useRef } from "react";
@@ -7,7 +8,7 @@ import axios from "axios";
 import { FiUpload, FiX, FiFile, FiImage, FiCheck, FiLoader, FiCheckCircle, FiAlertTriangle } from "react-icons/fi";
 import "./styles/PDFProcessor.css";
 
-export default function PDFProcessor({ usn, subject, topic, onClose, onUploadSuccess, onUploadError }) {
+export default function PDFProcessor({ usn, subject, topic, onClose, onUploadSuccess, onUploadError, getUploadRights }) {
   const [originalFiles, setOriginalFiles] = useState([]);
   const [pages, setPages] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -247,6 +248,8 @@ export default function PDFProcessor({ usn, subject, topic, onClose, onUploadSuc
   };
 
   const uploadSequentially = async () => {
+    const rights = getUploadRights();
+    if (!rights) return;
     if (pages.length === 0) {
       showMessage("No pages to upload.", "error");
       return;
@@ -265,7 +268,7 @@ export default function PDFProcessor({ usn, subject, topic, onClose, onUploadSuc
     for (let i = 0; i < pages.length; i++) {
       const page = pages[i];
       try {
-        await uploadPage(page, i + 1, pages.length);
+        await uploadPage(page, i + 1, pages.length, rights);
         successCount++;
         setUploadedPages(prev => new Set([...prev, page.globalIndex]));
         
@@ -303,12 +306,13 @@ export default function PDFProcessor({ usn, subject, topic, onClose, onUploadSuc
     }
   };
 
-  const uploadPage = async (page, currentIndex, totalPages) => {
+  const uploadPage = async (page, currentIndex, totalPages, rights) => {
     const formData = new FormData();
     formData.append("usn", usn);
     formData.append("subject", subject);
     formData.append("topic", topic);
     formData.append("file", page.blob, page.fileName);
+    appendUploadRights(formData, rights);
 
     try {
       const response = await authFetch("/api/topic/upload", {

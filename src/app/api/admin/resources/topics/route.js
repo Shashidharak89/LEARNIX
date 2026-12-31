@@ -1,3 +1,4 @@
+import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -165,13 +166,13 @@ export async function PATCH(req) {
     const authCheck = await verifyAdminOrSuperAdmin(req);
     if (!authCheck.authorized) return authCheck.response;
 
-    const { topicId, visibility, downloadlink, topic } = await req.json();
+    const { topicId, visibility, downloadlink, topic, uploadRights } = await req.json();
 
     if (!topicId || !mongoose.Types.ObjectId.isValid(topicId)) {
       return NextResponse.json({ error: "Valid topicId is required" }, { status: 400 });
     }
 
-    const topicDoc = await Topic.findById(topicId);
+    const topicDoc = await Topic.findById(topicId).select("+attachmentDeclarations");
     if (!topicDoc) {
       return NextResponse.json({ error: "Topic not found" }, { status: 404 });
     }
@@ -181,7 +182,17 @@ export async function PATCH(req) {
     }
 
     if (downloadlink !== undefined) {
-      topicDoc.downloadlink = formatGithubRawUrl(downloadlink);
+      const nextLink = formatGithubRawUrl(downloadlink);
+      if (nextLink && nextLink !== topicDoc.downloadlink) {
+        const rights = parseUploadRights(uploadRights, topicDoc.visibility);
+        if (rights.error) return NextResponse.json({ error: rights.error }, { status: 400 });
+        if (rights.declaration) {
+          topicDoc.attachmentDeclarations = [...(topicDoc.attachmentDeclarations || []), {
+            ...rights.declaration, fileUrls: [nextLink],
+          }];
+        }
+      }
+      topicDoc.downloadlink = nextLink;
     }
 
     if (typeof topic === "string" && topic.trim()) {
@@ -189,11 +200,13 @@ export async function PATCH(req) {
     }
 
     await topicDoc.save();
+    const publicTopic = topicDoc.toObject();
+    delete publicTopic.attachmentDeclarations;
 
     return NextResponse.json({
       success: true,
       message: "Topic updated successfully",
-      topic: topicDoc,
+      topic: publicTopic,
     });
   } catch (err) {
     console.error("PATCH /api/admin/resources/topics error:", err);

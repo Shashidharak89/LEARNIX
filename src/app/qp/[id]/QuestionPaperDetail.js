@@ -1,5 +1,6 @@
 "use client";
 
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { 
@@ -381,6 +382,7 @@ const QuestionPaperDetailInner = ({ id, paperInfo }) => {
       <div className="qpd-main-content">
         {/* Header Section */}
         <div className="qpd-header-section">
+            <ReportContentMenu />
           <div className="qpd-header-icon-wrapper">
             <FaClipboardList className="qpd-header-icon" />
           </div>

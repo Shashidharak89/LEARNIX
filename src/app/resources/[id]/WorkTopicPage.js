@@ -2,6 +2,7 @@
 
 /* global URLSearchParams */
 
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { FaListOl } from "react-icons/fa";
@@ -873,6 +874,7 @@ const WorkTopicPage = ({ data, loading, error, onDownload, onShare, topicId, usi
 
         {/* Action Buttons */}
         <div className="wtpc-action-buttons-container">
+          <ReportContentMenu path={`/resources/${topicId}`} />
           <Link
             href="/resources"
             className="wtpc-action-btn wtpc-back-btn"

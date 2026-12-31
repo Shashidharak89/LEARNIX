@@ -1,5 +1,6 @@
 "use client";
 
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -244,6 +245,7 @@ const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFo
               </span>
               <p className="wtp-access-eyebrow">RESOURCE ACCESS</p>
               <h1 id="wtp-login-title">{preview?.title || "Login required"}</h1>
+              {preview && <ReportContentMenu />}
               {preview?.description && <p className="wtp-access-copy">{preview.description}</p>}
               {preview?.facts?.length > 0 && (
                 <dl className="wtp-access-copy">

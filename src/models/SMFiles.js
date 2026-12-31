@@ -1,6 +1,8 @@
+import { uploadRightsSchema } from "./uploadRightsFields";
 import mongoose from "mongoose";
 
 const SMFilesSchema = new mongoose.Schema({
+  rightsDeclaration: { type: uploadRightsSchema, select: false },
     name: { type: String, required: false },
     fileurl: { type: String, required: true },
     sub: {

@@ -1,5 +1,7 @@
 "use client";
 
+import UploadRightsFields from "@/app/components/UploadRightsFields";
+import { readUploadRights } from "@/lib/upload-rights.mjs";
 import React, { useState, useEffect, useCallback } from "react";
 import { Navbar } from "@/app/components/Navbar";
 import QPViewer from "./QPViewer";
@@ -255,6 +257,7 @@ export default function QPAdminPage() {
             return;
         }
 
+        const uploadRights = readUploadRights(new FormData(e.currentTarget));
         let payload = { ...formData };
 
         if (activeTab === "QPImages") {
@@ -276,7 +279,8 @@ export default function QPAdminPage() {
                     body: JSON.stringify({
                         modelName: activeTab,
                         id: editingRecord._id,
-                        data: payload
+                        data: payload,
+                        uploadRights
                     })
                 });
                 const json = await res.json();
@@ -306,7 +310,8 @@ export default function QPAdminPage() {
                     },
                     body: JSON.stringify({
                         modelName: activeTab,
-                        data: payload
+                        data: payload,
+                        uploadRights
                     })
                 });
                 const json = await res.json();
@@ -533,6 +538,7 @@ export default function QPAdminPage() {
                             )}
 
                             <form onSubmit={handleSubmit} className="qp-admin-form">
+                                {activeTab === "QPImages" && <UploadRightsFields required={!editingRecord || String(formData.imageUrls || "").split(",").some((url) => url.trim() && !editingRecord.imageUrls?.includes(url.trim())) || Boolean(formData.visitLink && formData.visitLink !== editingRecord.visitLink)} />}
                                 {modelsConfig[activeTab].fields.map((field) => (
                                     <div key={field.name} className="qp-form-group">
                                         <label>

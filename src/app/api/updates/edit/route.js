@@ -1,3 +1,4 @@
+import { newContentUrls, parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
@@ -31,6 +32,14 @@ export async function POST(req) {
       return NextResponse.json({ error: 'You are not authorized to edit this update' }, { status: 403 });
     }
 
+    const added = newContentUrls(
+      [...(Array.isArray(files) ? files : files ? [files] : []), ...(Array.isArray(links) ? links : links ? [links] : [])],
+      [...(update.files || []), ...(update.links || [])],
+    );
+    const effectiveVisibility = ["public", "private", "unlisted"].includes(visibility) ? visibility : update.visibility;
+    const rights = added.length ? parseUploadRights(body.uploadRights, effectiveVisibility) : {};
+    if (rights.error) return NextResponse.json({ error: rights.error }, { status: 400 });
+
     // Find files that were removed (exist in DB but not in the incoming files array)
     if (files !== undefined) {
       const incomingPublicIds = new Set(
@@ -60,7 +69,9 @@ export async function POST(req) {
       updatedFields.visibility = visibility;
     }
 
-    const updated = await Update.findByIdAndUpdate(updateId, { $set: updatedFields }, { new: true }).lean();
+    const changes = { $set: updatedFields };
+    if (rights.declaration) changes.$push = { attachmentDeclarations: { ...rights.declaration, fileUrls: added } };
+    const updated = await Update.findByIdAndUpdate(updateId, changes, { new: true }).lean();
 
     return NextResponse.json({ update: updated }, { status: 200 });
   } catch (error) {

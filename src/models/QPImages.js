@@ -1,6 +1,8 @@
+import { uploadRightsSchema } from "./uploadRightsFields";
 import mongoose from "mongoose";
 
 const QPImagesSchema = new mongoose.Schema({
+  rightsDeclaration: { type: uploadRightsSchema, select: false },
     subject: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "QPSubjects",

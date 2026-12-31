@@ -1,3 +1,4 @@
+import { uploadRightsSchema } from "./uploadRightsFields";
 import mongoose from 'mongoose';
 
 const FileSchema = new mongoose.Schema({
@@ -8,6 +9,8 @@ const FileSchema = new mongoose.Schema({
 }, { _id: false });
 
 const UpdateSchema = new mongoose.Schema({
+  rightsDeclaration: { type: uploadRightsSchema, select: false },
+  attachmentDeclarations: { type: [uploadRightsSchema], default: undefined, select: false },
   title: { type: String, required: true },
   content: { type: String, default: "" },
   links: [{ type: String }],

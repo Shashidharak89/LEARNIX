@@ -1,4 +1,6 @@
 "use client";
+import UploadRightsFields from "@/app/components/UploadRightsFields";
+import { readUploadRights } from "@/lib/upload-rights.mjs";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -295,6 +297,7 @@ export default function AddUpdateForm({ onUpdateAdded, onCancel }) {
           links: parseLinks(linksText),
           visibility,
           userId: finalUserId,
+          uploadRights: readUploadRights(new FormData(e.currentTarget)),
           files: uploadedFiles
         })
       });
@@ -367,6 +370,7 @@ export default function AddUpdateForm({ onUpdateAdded, onCancel }) {
         </div>
 
         <form onSubmit={handleSubmit} className="auf-form">
+          <UploadRightsFields required={visibility !== "private"} />
           {/* Section 1: Title Field */}
           <div className="auf-field">
             <div className="auf-label-row">

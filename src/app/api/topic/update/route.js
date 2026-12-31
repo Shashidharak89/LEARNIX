@@ -1,3 +1,4 @@
+import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
@@ -12,7 +13,7 @@ export async function PUT(req) {
     await connectDB();
     const user = await resolveAuthenticatedUser(req);
     if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-    const { usn, subject, topic, images } = await req.json();
+    const { usn, subject, topic, images, uploadRights } = await req.json();
 
     if (!usn || !subject || !topic || !images || !Array.isArray(images)) {
       return NextResponse.json({ error: "USN, subject, topic, and images array are required" }, { status: 400 });
@@ -39,8 +40,11 @@ export async function PUT(req) {
     }
 
     // Append new images
-    topicDoc.images.push(...images);
-    await topicDoc.save();
+    const rights = parseUploadRights(uploadRights, topicDoc.visibility);
+    if (rights.error) return NextResponse.json({ error: rights.error }, { status: 400 });
+    const additions = { images: { $each: images } };
+    if (rights.declaration) additions.attachmentDeclarations = { ...rights.declaration, fileUrls: images };
+    await Topic.updateOne({ _id: topicDoc._id }, { $push: additions });
 
     // Fetch all subjects with topics for response
     const subjects = await Subject.find({ userId: user._id }).lean();

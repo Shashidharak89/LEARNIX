@@ -1,5 +1,6 @@
 "use client";
 
+import ReportContentMenu from "@/app/components/ReportContentMenu";
 import { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -408,7 +409,7 @@ export default function LeetCodeIDE({ initialProblemId = "add-two-numbers", base
       setSidebarLoading(true);
     }
     try {
-      const params = new URLSearchParams({
+      const params = new window.URLSearchParams({
         page: String(pageToFetch),
         size: "20",
         search: search.trim(),
@@ -1622,6 +1623,7 @@ export default function LeetCodeIDE({ initialProblemId = "add-two-numbers", base
             {problem && activeLeftTab === "description" && (
               <div>
                 <div className="lc-problem-title-row">
+                  {baseUrl === "/learnix-code/problems" && <ReportContentMenu />}
                   <h1 className="lc-problem-title">
                     {problem.order ? `${problem.order}. ` : ""}{problem.title}
                   </h1>
