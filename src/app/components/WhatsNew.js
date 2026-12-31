@@ -10,6 +10,12 @@ export default function WhatsNew() {
 
   const latestUpdates = [
     {
+      title: "Find Related Matches with “Looking for this?”",
+      date: "Dec 31, 2026",
+      description:
+        "When you search in Resources, Study Materials, Question Papers, or Updates, the “Looking for this?” card shows up to one match from each of the other three sections. Tap any suggestion card to open the match, or choose View more to see additional results for the same search.",
+    },
+    {
       title: "Keep Everything Together in One Private Item",
       date: "Dec 19, 2026",
       description:
