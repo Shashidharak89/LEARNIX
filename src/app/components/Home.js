@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import HeroSection from "./HeroSection";
 import HeroSearch from "./HeroSearch";
 import HomeNavigationCards from "./home/HomeNavigationCards";
@@ -39,6 +40,7 @@ export default function Home() {
       {/* Workspace Navigation Cards */}
       <section className="learnix-home-nav-cards-wrapper" style={{ padding: "40px 16px 20px 16px", width: "100%", boxSizing: "border-box", position: "relative", zIndex: 60, overflow: "visible" }}>
         <HomeNavigationCards loggedIn={loggedIn} />
+        <Link href="/articles" className="learnix-home-articles-link">Browse Computer Science Articles</Link>
       </section>
       <br />
       <br />

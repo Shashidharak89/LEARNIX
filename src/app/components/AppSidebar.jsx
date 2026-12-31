@@ -14,6 +14,7 @@ import {
   FolderLockIcon,
   BellIcon,
   BookOpenIcon,
+  FileTextIcon,
   InfoIcon,
   ClipboardIcon,
   BookmarkIcon,
@@ -237,6 +238,14 @@ export default function AppSidebar({
               tabIndex={isOpen ? 0 : -1}
             />
           )}
+
+          <SidebarLink
+            href="/articles"
+            onClick={onClose}
+            icon={FileTextIcon}
+            text="Articles"
+            tabIndex={isOpen ? 0 : -1}
+          />
 
           <SidebarLink
             href="/resources"

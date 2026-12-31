@@ -728,3 +728,21 @@
     padding: 0 8px 16px
   }
 }
+.learnix-home-articles-link {
+  display: table;
+  margin: 16px auto 0;
+  padding: 10px 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.learnix-home-articles-link:hover,
+.learnix-home-articles-link:focus-visible {
+  background: #dbeafe;
+  text-decoration: underline;
+}

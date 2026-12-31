@@ -1,5 +1,6 @@
 import quizData from "./learn/quiz/data/quizdata.json";
 import articles from "./articles/articlesData.json";
+import { articleCategories, articlePath, categoryPath } from "./articles/catalog";
 import { PUBLIC_PAGES } from "@/lib/site-metadata";
 import { siteUrl } from "@/lib/site-url.mjs";
 
@@ -19,6 +20,7 @@ export default async function sitemap() {
     ...resources.map(({ id, lastModified }) => ({ url: siteUrl(`/resources/${id}`), lastModified })),
     ...PUBLIC_PAGES.map((page) => ({ url: siteUrl(page) })),
     ...quizData.concepts.filter(({ dataFile }) => dataFile).map(({ id }) => ({ url: siteUrl(`/learn/quiz/${id}`) })),
-    ...articles.map(({ id }) => ({ url: siteUrl(`/articles/${encodeURIComponent(id)}`) })),
+    ...articleCategories.map(({ id }) => ({ url: siteUrl(categoryPath(id)) })),
+    ...articles.map(({ id }) => ({ url: siteUrl(articlePath(id)) })),
   ];
 }
