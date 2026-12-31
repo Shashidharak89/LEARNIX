@@ -308,9 +308,37 @@
   font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
-.res-suggestion a:hover {
+.res-suggestion-more:hover,
+.res-suggestion-more:focus-visible {
+  background-color: #fff;
+  box-shadow: 0 4px 7px -2px var(--suggestion-shade),
+    inset 1px 1px 3px #fff,
+    inset -2px -2px 4px var(--suggestion-shade);
+  transform: translateY(-1px);
+}
+
+.res-suggestion-more:active {
+  background-color: var(--suggestion-surface);
+  box-shadow: inset 2px 2px 5px var(--suggestion-shade),
+    inset -2px -2px 4px #fff;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .res-suggestion-more {
+    transition: none;
+  }
+
+  .res-suggestion-more:hover,
+  .res-suggestion-more:focus-visible {
+    transform: none;
+  }
+}
+
+.res-suggestion-copy a:hover {
   text-decoration: underline;
 }
 

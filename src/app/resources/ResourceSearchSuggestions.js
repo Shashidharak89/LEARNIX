@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, BellIcon, BookOpenIcon, FileTextIcon } from "@animateicons/react/lucide";
 import { useReducedMotion } from "motion/react";
@@ -15,6 +15,28 @@ const suggestionIcons = {
   materials: BookOpenIcon,
   updates: BellIcon,
 };
+
+function SuggestionMoreLink({ href, label, reduceMotion }) {
+  const arrow = useRef(null);
+  const startAnimation = () => {
+    if (!reduceMotion) arrow.current?.startAnimation();
+  };
+  const stopAnimation = () => arrow.current?.stopAnimation();
+
+  return (
+    <Link
+      className="res-suggestion-more"
+      href={href}
+      aria-label={`View more matching ${label.toLowerCase()}`}
+      onMouseEnter={startAnimation}
+      onMouseLeave={stopAnimation}
+      onFocus={startAnimation}
+      onBlur={stopAnimation}
+    >
+      View more <ArrowRightIcon ref={arrow} size={13} aria-hidden="true" />
+    </Link>
+  );
+}
 
 export default function ResourceSearchSuggestions({ query }) {
   const [results, setResults] = useState(null);
@@ -77,13 +99,11 @@ export default function ResourceSearchSuggestions({ query }) {
                 <span>{categoryLabel}</span>
                 <Link href={match.href} title={match.title || match.label}>{match.label}</Link>
               </div>
-              <Link
-                className="res-suggestion-more"
+              <SuggestionMoreLink
                 href={`${href}?q=${encodedQuery}`}
-                aria-label={`View more matching ${categoryLabel.toLowerCase()}`}
-              >
-                View more <ArrowRightIcon size={13} isAnimated={!reduceMotion} aria-hidden="true" />
-              </Link>
+                label={categoryLabel}
+                reduceMotion={reduceMotion}
+              />
             </div>
           );
         })}
