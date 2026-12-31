@@ -19,7 +19,7 @@ export default function materials() {
                     </div>
                 </section>
             }>
-                <SMViewer />
+                <SMViewer showSearchSuggestions />
             </Suspense>
         </div>
     );

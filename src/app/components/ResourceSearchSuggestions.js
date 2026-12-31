@@ -2,18 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, BellIcon, BookOpenIcon, FileTextIcon } from "@animateicons/react/lucide";
+import { ArrowRightIcon, BellIcon, BookOpenIcon, FileTextIcon, FolderIcon } from "@animateicons/react/lucide";
 import { useReducedMotion } from "motion/react";
 import { authFetch } from "@/lib/clientAuth";
-import { CATEGORIES, itemDetails } from "../components/CatalogResults";
+import { CATEGORIES, itemDetails } from "./CatalogResults";
+import "./styles/ResourceSearchSuggestions.css";
 
-const suggestionCategories = ["questionPapers", "materials", "updates"].map((key) =>
+const suggestionCategories = ["questionPapers", "materials", "updates", "works"].map((key) =>
   CATEGORIES.find((category) => category.key === key)
 );
 const suggestionIcons = {
   questionPapers: FileTextIcon,
   materials: BookOpenIcon,
   updates: BellIcon,
+  works: FolderIcon,
 };
 
 function SuggestionMoreLink({ href, label, reduceMotion }) {
@@ -38,7 +40,14 @@ function SuggestionMoreLink({ href, label, reduceMotion }) {
   );
 }
 
-export default function ResourceSearchSuggestions({ query }) {
+export default function ResourceSearchSuggestions({ query, excludeCategory }) {
+  const trimmed = query.trim();
+  if (!trimmed) return null;
+
+  return <SearchSuggestions key={trimmed} query={trimmed} excludeCategory={excludeCategory} />;
+}
+
+function SearchSuggestions({ query, excludeCategory }) {
   const [results, setResults] = useState(null);
   const reduceMotion = useReducedMotion();
   const encodedQuery = encodeURIComponent(query);
@@ -65,8 +74,8 @@ export default function ResourceSearchSuggestions({ query }) {
   }, [encodedQuery]);
 
   const loading = results === null;
-  const categories = loading ? suggestionCategories : suggestionCategories.filter(
-    ({ key }) => results[key]?.items?.[0],
+  const categories = suggestionCategories.filter(({ key }) =>
+    key !== excludeCategory && (loading || results[key]?.items?.[0]),
   );
   if (!categories.length) return null;
 

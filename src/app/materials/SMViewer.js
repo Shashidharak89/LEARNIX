@@ -13,6 +13,7 @@ import {
 } from "@animateicons/react/lucide";
 import SMDirectoryNode from "@/app/admin/study-materials/SMDirectoryNode";
 import SMAdminSearchResults from "@/app/admin/study-materials/SMAdminSearchResults";
+import ResourceSearchSuggestions from "@/app/components/ResourceSearchSuggestions";
 import SMPreferenceCard from "./SMPreferenceCard";
 import SMFeedbackModal from "./SMFeedbackModal";
 import "@/app/updates/styles/Updates.css";
@@ -44,10 +45,11 @@ export const SMDirectorySkeleton = ({ count = 5 }) => (
     </div>
 );
 
-export default function SMViewer() {
+export default function SMViewer({ showSearchSuggestions = false }) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const queryFromUrl = (searchParams.get("q") || searchParams.get("search") || "").trim();
     const signInRedirect = searchParams.toString() ? `${pathname}?${searchParams.toString()}` : pathname || "/materials";
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [authReady, setAuthReady] = useState(false);
@@ -60,9 +62,9 @@ export default function SMViewer() {
     const [showFeedback, setShowFeedback] = useState(false);
 
     // Search input state (typing will not trigger search)
-    const [searchInput, setSearchInput] = useState("");
+    const [searchInput, setSearchInput] = useState(queryFromUrl);
     // Active query state (committed query that triggers search)
-    const [activeQuery, setActiveQuery] = useState("");
+    const [activeQuery, setActiveQuery] = useState(queryFromUrl);
     // Selected search category scope (subjects only by default)
     const [selectedCategories, setSelectedCategories] = useState(["subjects"]);
 
@@ -83,16 +85,14 @@ export default function SMViewer() {
 
     // Initialize search from URL query parameter on mount / URL change
     useEffect(() => {
-        const queryFromUrl = searchParams.get("q") || searchParams.get("search") || "";
-        if (queryFromUrl) {
-            setSearchInput(queryFromUrl);
-            setActiveQuery(queryFromUrl);
-        }
-    }, [searchParams]);
+        setSearchInput(queryFromUrl);
+        setActiveQuery(queryFromUrl);
+    }, [queryFromUrl]);
 
     const updateUrlQueryParam = (query) => {
         if (typeof window === "undefined") return;
         const params = new window.URLSearchParams(searchParams ? searchParams.toString() : "");
+        params.delete("search");
         if (query) {
             params.set("q", query);
         } else {
@@ -267,6 +267,10 @@ export default function SMViewer() {
                     </div>
                 </div>
             </div>
+
+            {showSearchSuggestions && (
+                <ResourceSearchSuggestions query={activeQuery} excludeCategory="materials" />
+            )}
 
             {/* Preference Card (hidden when user searches) */}
             {!activeQuery.trim() && <SMPreferenceCard />}

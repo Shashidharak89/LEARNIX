@@ -1,0 +1,191 @@
+.res-suggestions {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0 auto 12px;
+  padding: 14px 16px 16px;
+  border: 1px solid #e3ebf8;
+  border-radius: 26px;
+  background: #f2f6fd;
+  box-shadow: 0 8px 20px -10px #8299bf80,
+    inset 3px 3px 8px #fff,
+    inset -4px -5px 10px #cbd9ee80;
+}
+
+.res-suggestion-heading {
+  padding: 0 2px 8px;
+  border-bottom: 1px solid #dbe5f4;
+}
+
+.res-suggestion-heading h2 {
+  margin: 0;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.res-suggestion-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 12px;
+}
+
+.res-suggestion {
+  --suggestion-surface: #edf4ff;
+  --suggestion-border: #dbe8ff;
+  --suggestion-accent: #1d4ed8;
+  --suggestion-shade: #a3bdec75;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 64px;
+  gap: 9px;
+  padding: 9px 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--suggestion-border);
+  border-radius: 21px;
+  background: var(--suggestion-surface);
+  box-shadow: 0 5px 10px -5px var(--suggestion-shade),
+    inset 3px 3px 6px #ffffffcf,
+    inset -4px -5px 8px var(--suggestion-shade);
+}
+
+.res-suggestion[data-category="materials"] {
+  --suggestion-surface: #edf8f5;
+  --suggestion-border: #d5eee7;
+  --suggestion-accent: #087365;
+  --suggestion-shade: #91c9b780;
+}
+
+.res-suggestion[data-category="updates"] {
+  --suggestion-surface: #f5f1ff;
+  --suggestion-border: #eae0ff;
+  --suggestion-accent: #6940ad;
+  --suggestion-shade: #baa5e180;
+}
+
+.res-suggestion-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--suggestion-accent);
+  box-shadow: 0 3px 5px var(--suggestion-shade),
+    inset 2px 2px 4px #ffffff40,
+    inset -2px -3px 4px #0003;
+  color: #fff;
+}
+
+.res-suggestion-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+  line-height: 1.2;
+}
+
+.res-suggestion-copy > span {
+  color: var(--suggestion-accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.res-suggestion-copy a {
+  overflow: hidden;
+  color: #172554;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.res-suggestion-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 1px 1px 3px #fff,
+    inset -2px -2px 4px var(--suggestion-shade);
+  color: var(--suggestion-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.res-suggestion-more:hover,
+.res-suggestion-more:focus-visible {
+  background-color: #fff;
+  box-shadow: 0 4px 7px -2px var(--suggestion-shade),
+    inset 1px 1px 3px #fff,
+    inset -2px -2px 4px var(--suggestion-shade);
+  transform: translateY(-1px);
+}
+
+.res-suggestion-more:active {
+  background-color: var(--suggestion-surface);
+  box-shadow: inset 2px 2px 5px var(--suggestion-shade),
+    inset -2px -2px 4px #fff;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .res-suggestion-more {
+    transition: none;
+  }
+
+  .res-suggestion-more:hover,
+  .res-suggestion-more:focus-visible {
+    transform: none;
+  }
+}
+
+.res-suggestion-copy a:hover {
+  text-decoration: underline;
+}
+
+.res-suggestion a:focus-visible {
+  outline: 2px solid #0b74ff;
+  outline-offset: 2px;
+}
+
+.res-suggestion-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.res-suggestion--skeleton {
+  padding-inline: 15px;
+  border-color: #edf0f5;
+  background: #f6f8fb;
+}
+
+.res-suggestion--skeleton span {
+  width: 55%;
+  height: 10px;
+  border-radius: 999px;
+  background: #e3e9f2;
+}
+
+@media (max-width: 850px) {
+  .res-suggestion-list {
+    grid-template-columns: repeat(auto-fit, minmax(44%, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .res-suggestion-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

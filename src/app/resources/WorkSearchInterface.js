@@ -29,7 +29,7 @@ import {
 } from '@animateicons/react/lucide';
 import SubjectTopicFilter from './SubjectTopicFilter';
 import ResourceLeaderboard from './ResourceLeaderboard';
-import ResourceSearchSuggestions from './ResourceSearchSuggestions';
+import ResourceSearchSuggestions from '../components/ResourceSearchSuggestions';
 import ActionOverflowMenu from '../components/ActionOverflowMenu';
 import SMFeedbackModal from '../materials/SMFeedbackModal';
 import SignInNotice from '../components/SignInNotice';
@@ -1482,7 +1482,11 @@ const WorkSearchInterface = () => {
         />
       </div>
       {suggestionQuery && (
-        <ResourceSearchSuggestions key={`${searchSubmission}:${suggestionQuery}`} query={suggestionQuery} />
+        <ResourceSearchSuggestions
+          key={searchSubmission}
+          query={suggestionQuery}
+          excludeCategory="works"
+        />
       )}
       {authReady && !isLoggedIn && (
         <SignInNotice

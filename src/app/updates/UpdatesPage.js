@@ -33,6 +33,7 @@ import AddUpdateForm from '../upload/updates/AddUpdateForm';
 import EditUpdateModal from '../upload/updates/EditUpdateModal';
 import AdminToast from '../admin/components/AdminToast';
 import SignInNotice from '../components/SignInNotice';
+import ResourceSearchSuggestions from '../components/ResourceSearchSuggestions';
 import { getYouTubeVideoId, groupConsecutiveLinks } from '../utils/youtube';
 import LinkPreview from '../components/LinkPreview';
 import YouTubeEmbed from '../components/YouTubeEmbed';
@@ -1383,6 +1384,8 @@ export default function UpdatesPage({ initialUpdateId }) {
               onClose={() => setShowLeaderboard(false)}
             />
           </div>
+
+          <ResourceSearchSuggestions query={keywordFromUrl} excludeCategory="updates" />
 
           {authReady && !isLoggedIn && (
             <SignInNotice

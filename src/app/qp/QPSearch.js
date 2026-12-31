@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FiSearch, FiFileText, FiArrowUpRight, FiInbox, FiX } from "react-icons/fi";
 import { authFetch } from "@/lib/clientAuth";
+import ResourceSearchSuggestions from "../components/ResourceSearchSuggestions";
 import "./styles/QPSearch.css";
 
 const highlightText = (text, keyword) => {
@@ -53,9 +54,8 @@ function QPSearchContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
 
-    const urlQuery = searchParams.get("q") || "";
-    const [query, setQuery] = useState(urlQuery);
-    const [activeQuery, setActiveQuery] = useState(urlQuery);
+    const activeQuery = (searchParams.get("q") || "").trim();
+    const [query, setQuery] = useState(activeQuery);
     const [subjects, setSubjects] = useState([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -96,11 +96,10 @@ function QPSearchContent() {
 
     // Initial fetch and sync when URL q parameter is present
     useEffect(() => {
-        const currentUrlQ = searchParams.get("q") || "";
-        setQuery(currentUrlQ);
-        setActiveQuery(currentUrlQ);
-        fetchSubjects(1, currentUrlQ, true, false);
-    }, [searchParams]);
+        setQuery(activeQuery);
+        setPage(1);
+        fetchSubjects(1, activeQuery, true, false);
+    }, [activeQuery]);
 
     const updateUrlQuery = (newQuery) => {
         const trimmed = newQuery.trim();
@@ -116,18 +115,18 @@ function QPSearchContent() {
 
     const handleSearchSubmit = (e) => {
         if (e) e.preventDefault();
-        setPage(1);
-        setActiveQuery(query);
-        updateUrlQuery(query);
-        fetchSubjects(1, query, true, false);
+        const trimmed = query.trim();
+        if (trimmed === activeQuery) {
+            setPage(1);
+            fetchSubjects(1, trimmed, true, false);
+        } else {
+            updateUrlQuery(trimmed);
+        }
     };
 
     const handleClearQuery = () => {
         setQuery("");
-        setActiveQuery("");
-        setPage(1);
         updateUrlQuery("");
-        fetchSubjects(1, "", true, false);
     };
 
     const handleLoadMore = () => {
@@ -181,6 +180,8 @@ function QPSearchContent() {
                     </button>
                 </form>
             </div>
+
+            <ResourceSearchSuggestions query={activeQuery} excludeCategory="questionPapers" />
 
             <div className="qp-results" aria-live="polite">
                 {loadingSubjects ? (
