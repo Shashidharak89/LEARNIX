@@ -11,20 +11,20 @@ export default function ContentControlSection() {
       <div className="tp-section-header">
         <FiShield className="tp-section-icon" />
         <h2 id="tp-content-control" className="tp-subtitle">
-          Content Deletion and Access Control
+          Account Deletion and Data Retention
         </h2>
       </div>
 
       <p className="tp-plain">
-        Any content you upload to Learnix is under your control. As the uploader, you have the ability to delete your content at any time through your account interface. Once deleted, the content will no longer be accessible to you or other users.
+        Use the available controls in your account to manage or remove your uploads, bookmarks, and notes. To request account deletion or help removing particular content, email <a href="mailto:learnixp@gmail.com" className="tp-link">learnixp@gmail.com</a>.
       </p>
 
       <p className="tp-plain">
-        Access to your uploaded content is restricted. Only you, as the uploader, and authorized administrators have access to manage or view the content. Other users cannot access or delete your content.
+        When an administrator deletes an account, Learnix revokes its sign-in sessions and removes the active account record. An administrative backup of some account details is retained for possible restoration until it is separately removed.
       </p>
 
       <p className="tp-plain">
-        Please note that administrative access is limited to necessary support and moderation purposes only.
+        Account deletion does not automatically erase uploads or separate records such as saved items, support messages, or payments. Tell the Learnix team which content or records your request covers. Retention depends on the feature and the records involved. Temporary sharing and activity expiration are described in the relevant sections above.
       </p>
     </section>
   );

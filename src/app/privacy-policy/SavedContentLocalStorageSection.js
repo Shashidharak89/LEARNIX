@@ -13,33 +13,20 @@ export default function SavedContentLocalStorageSection() {
       <div className="tp-section-header">
         <FiBookmark className="tp-section-icon" />
         <h2 id="tp-saved" className="tp-subtitle">
-          Saved Content and Local Storage
+          Learn Later, Keep, and Browser Storage
         </h2>
       </div>
 
       <p className="tp-plain">
-        Learnix allows users to save uploaded subjects, topics, or
-        files for easier access at a later time. This saved content
-        feature is handled locally within your browser.
+        Learn Later saves bookmarks to your account so you can access them after signing in on another device. Learnix stores saved item details such as the title, link, type, and save time in DynamoDB.
       </p>
 
       <p className="tp-plain">
-        When you save content, information related to that content is
-        stored in your browser&apos;s local storage. This data remains on
-        your device and is not transmitted to or stored on our
-        servers.
+        Keep stores notes, links, and attachment details in DynamoDB under your account. Keep attachments are uploaded to Cloudinary. Access to Keep entries through Learnix requires signing in to the account that owns them.
       </p>
 
       <p className="tp-plain">
-        Saved content stored in local storage will remain available
-        unless you manually choose to unsave the content, clear your
-        browser data, or uninstall the browser or application.
-      </p>
-
-      <p className="tp-plain">
-        You have full control over locally saved content and may
-        remove it at any time through the platform&apos;s interface or
-        your browser settings.
+        Learnix may cache saved resource details and preferences in browser storage. Clearing browser data removes local copies. You can remove account bookmarks or Keep entries through their respective features.
       </p>
     </section>
   );

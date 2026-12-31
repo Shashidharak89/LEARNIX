@@ -13,36 +13,28 @@ export default function UserCredentialsDataSection() {
       <div className="tp-section-header">
         <FiUser className="tp-section-icon" />
         <h2 id="tp-credentials" className="tp-subtitle">
-          User Credentials Information
+          Account Information
         </h2>
       </div>
 
       <p className="tp-plain">
-        When registering on Learnix, we collect only the information
-        necessary to create and manage your user account. This data
-        is used strictly for authentication and internal account
-        management purposes.
-      </p>
-
-      <ul className="tp-list">
-        <li>University Seat Number</li>
-        <li>User Name</li>
-        <li>Password (securely hashed before storage)</li>
-        <li>Account registration date</li>
-        <li>Last account update timestamp</li>
-      </ul>
-
-      <p className="tp-plain">
-        Your password is never stored in plain text. It is securely
-        hashed using industry-standard methods before being saved
-        in our database.
+        Learnix processes account information necessary to provide its services, which may include a user&apos;s name, email address, University Seat Number (USN), authentication information, account preferences, registration details, and account activity.
       </p>
 
       <p className="tp-plain">
-        We do not sell, trade, or share your personal or credential
-        data with any third parties. All collected information is
-        stored internally and used solely to provide access to
-        Learnix services.
+        Learnix supports account authentication through its available sign-in methods, including Google authentication and email-based authentication.
+      </p>
+
+      <p className="tp-plain">
+        Passwords managed directly by Learnix are stored using secure password-hashing mechanisms and are not stored as plain text.
+      </p>
+
+      <p className="tp-plain">
+        When you use Google sign-in, Learnix verifies a Google credential and uses account details such as your email address and, where provided, your name and profile image. Some app sign-in paths use Firebase Authentication to verify identity. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="tp-link">Google&apos;s Privacy Policy</a>.
+      </p>
+
+      <p className="tp-plain">
+        If you request email sign-in, Learnix sends a one-time code through Gmail and temporarily stores a hashed copy with verification details. The code is valid for 30 minutes. Learnix removes the verification record after successful use. Session records can include device and browser information, IP address, and sign-in and activity times.
       </p>
     </section>
   );

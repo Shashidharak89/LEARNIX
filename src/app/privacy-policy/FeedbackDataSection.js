@@ -13,24 +13,16 @@ export default function FeedbackDataSection() {
       <div className="tp-section-header">
         <FiMessageCircle className="tp-section-icon" />
         <h2 id="tp-feedback" className="tp-subtitle">
-          Feedback Information
+          Feedback and Contact Form
         </h2>
       </div>
 
       <p className="tp-plain">
-        Learnix provides users with the option to submit feedback to
-        help us improve the platform and user experience.
+        Learnix stores the message you submit as feedback, the submission date and time, and a page label when provided. The Learnix team uses this information to review suggestions and investigate issues.
       </p>
 
-      <ul className="tp-list">
-        <li>Feedback message content</li>
-        <li>Date and time the feedback was submitted</li>
-      </ul>
-
       <p className="tp-plain">
-        We do not collect or store any personal information as part of
-        the feedback submission process. Feedback messages are stored
-        solely for review and improvement purposes.
+        The <a href="/contact" className="tp-link">Contact form</a> stores your name, email address, optional phone number, and message in MongoDB so the Learnix team can review and respond. When you are signed in, the message may be associated with your account. Avoid including sensitive information that the team does not need to handle your request.
       </p>
     </section>
   );

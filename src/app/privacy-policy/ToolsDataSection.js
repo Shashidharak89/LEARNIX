@@ -17,49 +17,28 @@ export default function ToolsDataSection() {
         </h2>
       </div>
 
-      <p className="tp-plain">
-        Learnix provides tools that allow users to temporarily share
-        files and text content across devices. These tools are
-        designed for short-term usage and convenience.
-      </p>
-
-      <h3 className="tp-subheading">
-        File Upload and Sharing Tool
-      </h3>
+      <h3 className="tp-subheading">File Upload and Sharing Tool</h3>
 
       <p className="tp-plain">
-        When you upload a file using the file sharing tool, the file
-        is stored on the Cloudinary cloud platform for a maximum
-        duration of 24 hours. After uploading, a unique access code
-        is generated, which can be used to retrieve the file on other
-        devices.
+        The standard file-sharing tool stores the file on Cloudinary and its file details and access code in MongoDB. Learnix blocks retrieval by code after 24 hours. The cleanup process attempts to remove expired files from Cloudinary and removes associated records, so storage cleanup may occur after access expires.
       </p>
 
       <p className="tp-plain">
-        Both the uploaded file and its associated access code will
-        automatically expire after 24 hours. Once expired, the file
-        and code can no longer be accessed or recovered.
+        File Upload + uses a Cloudflare Worker that caches files for up to 24 hours. Depending on your listing choice, a file&apos;s name and code may appear in the recent uploads list. Anyone with the code can use it to retrieve an available file.
       </p>
 
       <p className="tp-plain tp-warning">
-        You may upload any type of file using this tool for instant
-        sharing. However, users are strongly advised not to upload
-        confidential, sensitive, or personal files.
+        Share codes only with the intended recipients. Avoid sharing confidential, sensitive, or personal files. Expiration does not remove copies that recipients have already downloaded.
       </p>
 
-      <h3 className="tp-subheading">
-        Text Sharing Tool
-      </h3>
+      <h3 className="tp-subheading">Text Sharing Tool</h3>
 
       <p className="tp-plain">
-        When using the text sharing tool, the text you submit is
-        stored temporarily in our database for up to 24 hours. This
-        allows short-term access across devices.
+        The text sharing tool stores the text, access code, and editing setting in MongoDB. Anyone with the code can read the text and may edit it if editing is enabled.
       </p>
 
       <p className="tp-plain">
-        After 24 hours, the stored text content is automatically
-        deleted and cannot be accessed, retrieved, or restored.
+        Text records are configured to expire 24 hours after creation. MongoDB removes expired records during background cleanup, so a record may remain accessible after that point until the cleanup runs.
       </p>
     </section>
   );

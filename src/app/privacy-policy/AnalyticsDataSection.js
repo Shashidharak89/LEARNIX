@@ -16,23 +16,20 @@ export default function AnalyticsDataSection() {
       </div>
 
       <p className="tp-plain">
-        We use Google Analytics to track website traffic and user interactions in order to understand usage patterns and improve our services. Google Analytics collects information such as your IP address, browser type, pages visited, and time spent on pages.
+        Learnix uses Google Analytics to understand website traffic and usage. Google Analytics may receive information about pages visited, interactions, browsers or devices, and approximate location.
       </p>
 
       <p className="tp-plain">
-        This data is aggregated and does not personally identify you. For more details on how Google handles collected data, please refer to{" "}
-        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="tp-link">
-          Google&apos;s Privacy Policy
-        </a>.
+        See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="tp-link">Google&apos;s Privacy Policy</a> or use the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="tp-link">Google Analytics Opt-out Browser Add-on</a>.
       </p>
 
       <p className="tp-plain">
-        If you wish to opt out of Google Analytics tracking, you can use the{" "}
-        <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="tp-link">
-          Google Analytics Opt-out Browser Add-on
-        </a>.
+        Learnix also counts visits by page and day. Search reports may include search terms, source, time, and available details such as account identifiers, IP address, browser information, and operating system.
       </p>
-      <p className="tp-plain">When signed in, Learnix records selected page visits and resource opens with your account ID, profile information, role and the time of the visit. Authorized administrators can review these records and individual activity histories. Records expire under our configured retention period.</p>
+
+      <p className="tp-plain">
+        When account activity tracking is enabled, Learnix may record selected page visits and resource opens with the associated account ID, profile details, role, and time. Learnix also records account events such as sign-ins. Authorized administrators can access activity histories, and these records use a configured expiration period.
+      </p>
     </section>
   );
 }

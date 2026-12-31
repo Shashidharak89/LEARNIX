@@ -13,36 +13,28 @@ export default function UploadedContentDataSection() {
       <div className="tp-section-header">
         <FiUpload className="tp-section-icon" />
         <h2 id="tp-uploaded" className="tp-subtitle">
-          Uploaded Subjects and Topics Information
+          User-Generated Content
         </h2>
       </div>
 
       <p className="tp-plain">
-        When you upload subjects, topics, or related study materials
-        on Learnix, we collect and process certain information to
-        properly identify ownership, manage content visibility, and
-        provide platform features.
-      </p>
-
-      <ul className="tp-list">
-        <li>Your University Seat Number (USN) and name, used as identifiers and to grant upload authority</li>
-        <li>Metadata related to uploaded files, stored securely in our database</li>
-        <li>Upload date and time</li>
-        <li>Last modified date and time</li>
-      </ul>
-
-      <p className="tp-plain">
-        The actual files and images you upload are stored securely on
-        the Cloudinary cloud platform. We do not store the raw files
-        directly on our servers. Instead, we save and use the secure
-        URLs provided by Cloudinary to retrieve and display the
-        uploaded content.
+        Learnix enables registered users to contribute educational resources, academic updates, and other permitted content.
       </p>
 
       <p className="tp-plain">
-        You have full control over the visibility of the content you
-        upload and may change its visibility settings according to
-        the options provided on the platform.
+        Publicly shared content may be visible to other users according to the selected visibility settings. Private content is intended to remain accessible only to authorized users.
+      </p>
+
+      <p className="tp-plain">
+        Users should upload only content they own or have permission to distribute and should avoid sharing confidential, sensitive, or personally identifiable information without appropriate authorization.
+      </p>
+
+      <p className="tp-plain">
+        Content concerns can be submitted through the <a href="/report-content" className="tp-link">Report Content</a> page.
+      </p>
+
+      <p className="tp-plain">
+        Learnix stores submissions and associated details such as the uploader&apos;s account identifiers, upload or edit times, visibility settings, and file references to display and manage contributions.
       </p>
     </section>
   );

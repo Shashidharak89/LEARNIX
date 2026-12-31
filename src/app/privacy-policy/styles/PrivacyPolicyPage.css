@@ -126,6 +126,7 @@
 
 /* links (yellow accent) */
 .pp-link {
+  overflow-wrap: anywhere;
   color: var(--pp-yellow);
   text-decoration: none;
   font-weight: 600;
