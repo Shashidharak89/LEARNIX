@@ -3,7 +3,7 @@ import { FiSearch, FiArrowRight, FiFolder, FiBookOpen, FiFileText, FiBell, FiTre
 import { HiAcademicCap } from "react-icons/hi";
 import "./styles/HeroSearch.css";
 
-const CATEGORIES = [
+export const CATEGORIES = [
   { key: "works", label: "Resources", icon: FiFolder, href: "/resources", tone: "blue" },
   { key: "updates", label: "Updates", icon: FiBell, href: "/updates", tone: "yellow" },
   { key: "materials", label: "Materials", icon: FiBookOpen, href: "/materials", tone: "yellow" },
@@ -28,7 +28,7 @@ export function NavbarSearchSkeleton({ term }) {
 }
 
 const ICON_MAP = { FiSearch, FiFolder, FiBookOpen, FiFileText, FiBell, FiTrendingUp, FiTool, FiHelpCircle, FiMessageSquare, FiUpload, HiAcademicCap };
-function itemDetails(key, item) {
+export function itemDetails(key, item) {
   if (key === "works") return { label: item.topic, href: `/resources/${item._id}` };
   if (key === "updates") return { label: item.title, href: `/updates/${item._id}` };
   if (key === "materials") return { label: item.subject, href: `/materials?q=${encodeURIComponent(item.subject)}`, title: `${item.subject} (${item.semester})` };

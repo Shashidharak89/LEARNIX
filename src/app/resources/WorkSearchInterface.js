@@ -29,6 +29,7 @@ import {
 } from '@animateicons/react/lucide';
 import SubjectTopicFilter from './SubjectTopicFilter';
 import ResourceLeaderboard from './ResourceLeaderboard';
+import ResourceSearchSuggestions from './ResourceSearchSuggestions';
 import ActionOverflowMenu from '../components/ActionOverflowMenu';
 import SMFeedbackModal from '../materials/SMFeedbackModal';
 import SignInNotice from '../components/SignInNotice';
@@ -863,6 +864,8 @@ const WorkSearchInterface = () => {
 
   const [searchInput, setSearchInput] = useState(initialQuery);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [searchSubmission, setSearchSubmission] = useState(0);
+  const suggestionQuery = searchQuery.trim();
   const [searchResults, setSearchResults] = useState([]);
   const [displayedTopics, setDisplayedTopics] = useState([]);
   const [allTopics, setAllTopics] = useState([]);
@@ -1431,6 +1434,7 @@ const WorkSearchInterface = () => {
           className="res-search-form"
           onSubmit={(e) => {
             e.preventDefault();
+            setSearchSubmission((submission) => submission + 1);
             handleSearch(searchInput, 1);
           }}
         >
@@ -1444,12 +1448,6 @@ const WorkSearchInterface = () => {
               placeholder="Search notes, materials, USN, subject, or topic..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleSearch(searchInput, 1);
-                }
-              }}
               className="res-search-input"
               aria-label="Search resources"
             />
@@ -1476,6 +1474,10 @@ const WorkSearchInterface = () => {
             <span className="res-search-btn-text">Search</span>
           </button>
         </form>
+
+        {suggestionQuery && (
+          <ResourceSearchSuggestions key={`${searchSubmission}:${suggestionQuery}`} query={suggestionQuery} />
+        )}
 
         {/* Expandable Leaderboard Below Searchbar */}
         <ResourceLeaderboard 

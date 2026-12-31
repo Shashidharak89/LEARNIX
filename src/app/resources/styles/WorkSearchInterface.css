@@ -189,6 +189,126 @@
   width: 100%;
 }
 
+.res-suggestions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.res-suggestions h2 {
+  flex: none;
+  margin: 0;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.res-suggestion-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+}
+
+.res-suggestion {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  gap: 8px;
+  padding: 5px 9px;
+  box-sizing: border-box;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.res-suggestion-icon {
+  flex: none;
+  color: #0b74ff;
+}
+
+.res-suggestion-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+  line-height: 1.2;
+}
+
+.res-suggestion-copy > span {
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.res-suggestion-copy a {
+  overflow: hidden;
+  color: #172554;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.res-suggestion-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.res-suggestion a:hover {
+  text-decoration: underline;
+}
+
+.res-suggestion a:focus-visible {
+  outline: 2px solid #0b74ff;
+  outline-offset: 2px;
+}
+
+.res-suggestion-skeleton {
+  width: 70%;
+  height: 0.8rem;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #dbeafe, #eff6ff, #dbeafe);
+  background-size: 200% 100%;
+  animation: ws-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@media (max-width: 900px) {
+  .res-suggestions {
+    display: block;
+  }
+
+  .res-suggestions h2 {
+    margin-bottom: 6px;
+  }
+
+  .res-suggestion-list {
+    grid-template-columns: repeat(auto-fit, minmax(44%, 1fr));
+  }
+}
+
+@media (max-width: 519px) {
+  .res-suggestion-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .res-suggestion-skeleton {
+    animation: none;
+  }
+}
+
 .res-search-wrap {
   position: relative;
   flex: 1;

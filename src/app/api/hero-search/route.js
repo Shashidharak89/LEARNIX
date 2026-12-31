@@ -45,7 +45,8 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const q = searchParams.get("q")?.trim() || "";
 
-    const newestFirst = searchParams.get("from") === "navbar";
+    const fromParam = searchParams.get("from");
+    const newestFirst = fromParam === "navbar";
     const publicOnly = searchParams.get("publicOnly") === "1";
     const parsedLimit = Number.parseInt(searchParams.get("limit") || "3", 10);
     const parsedPage = Number.parseInt(searchParams.get("page") || "1", 10);
@@ -64,7 +65,6 @@ export async function GET(req) {
 
     // Record search event asynchronously without blocking
     try {
-      const fromParam = searchParams.get("from");
       let searchSource = "home";
       if (fromParam === "navbar") {
         searchSource = "navbar";
@@ -79,7 +79,7 @@ export async function GET(req) {
           searchSource = "home";
         }
       }
-      recordSearchEvent(q, searchSource, req);
+      if (fromParam !== "resource-suggestions") recordSearchEvent(q, searchSource, req);
     } catch (err) {
       // non-blocking
     }
