@@ -6,9 +6,12 @@ import quizData from "./data/quizdata.json";
 import "./QuizList.css";
 
 export const metadata = {
-  ...canonicalMetadata("/learn/quiz"),
-  title: "Quiz | LEARNIX",
-  description: "Choose a concept and solve quizzes step-by-step.",
+  ...canonicalMetadata("/learn/quiz", {
+    title: "Computer Science Quizzes | Learnix",
+    description: "Choose a computer science topic and practise with step-by-step quizzes and questions on Learnix.",
+  }),
+  title: "Computer Science Quizzes | Learnix",
+  description: "Choose a computer science topic and practise with step-by-step quizzes and questions on Learnix.",
 };
 
 export default function QuizListPage() {

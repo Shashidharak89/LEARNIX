@@ -1,10 +1,10 @@
 import { siteUrl } from "./site-url.mjs";
 
 export const PUBLIC_PAGES = [
-  "/", "/about", "/articles", "/cancellation-refund",
-  "/contact", "/feedback", "/developer-profile", "/disclaimer", "/help", "/learn", "/learn/quiz", "/learn/quiz/quizdeck",
-  "/materials", "/privacy-policy", "/public-texts", "/qp", "/report-content",
-  "/shipping-delivery", "/support", "/terms", "/tools",
+  "/", "/about", "/articles", "/cancellation-refund", "/contact",
+  "/developer-profile", "/disclaimer", "/help", "/learn", "/learn/quiz",
+  "/learnix-code", "/materials", "/privacy-policy", "/qp",
+  "/shipping-delivery", "/terms", "/tools",
 ];
 
 export function canonicalMetadata(path, { title, description } = {}) {

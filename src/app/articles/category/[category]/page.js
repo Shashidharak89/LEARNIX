@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { canonicalMetadata } from "@/lib/site-metadata";
+import { siteUrl } from "@/lib/site-url.mjs";
 import ArticleListing from "../../ArticleListing";
 import { articleCategories, categoryPath, getArticleCategory, getCategoryArticles } from "../../catalog";
 
@@ -24,10 +25,26 @@ export default async function CategoryPage({ params }) {
   const topic = getArticleCategory(category);
   if (!topic) notFound();
 
-  return <ArticleListing
-    title={topic.name}
-    description={topic.description}
-    articles={getCategoryArticles(category)}
-    category={category}
-  />;
+  const url = siteUrl(categoryPath(category));
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl("/") },
+      { "@type": "ListItem", position: 2, name: "Articles", item: siteUrl("/articles") },
+      { "@type": "ListItem", position: 3, name: topic.name, item: url },
+    ],
+  };
+
+  return <>
+    <ArticleListing
+      title={topic.name}
+      description={topic.description}
+      articles={getCategoryArticles(category)}
+      category={category}
+    />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{
+      __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+    }} />
+  </>;
 }

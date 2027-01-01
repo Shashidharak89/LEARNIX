@@ -3,9 +3,12 @@ import { Navbar } from "../components/Navbar";
 import LearnClient from "./LearnClient";
 
 export const metadata = {
-  ...canonicalMetadata("/learn"),
-  title: "Learn | LEARNIX",
-  description: "Master computer science concepts, explore recommended campus updates and resources, and solve interactive quizzes on LEARNIX.",
+  ...canonicalMetadata("/learn", {
+    title: "Computer Science Quizzes & Practice | Learnix",
+    description: "Strengthen your computer science knowledge through interactive quizzes, programming concepts and topic-based practice exercises.",
+  }),
+  title: "Computer Science Quizzes & Practice | Learnix",
+  description: "Strengthen your computer science knowledge through interactive quizzes, programming concepts and topic-based practice exercises.",
 };
 
 export default function LearnPage() {

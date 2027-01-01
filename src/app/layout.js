@@ -13,7 +13,7 @@ import { ADSENSE_PUBLISHER } from "@/lib/adsense-policy.mjs";
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Learnix",
-  description: "Learnix is a learning platform where students can share their study resources, explore solutions, and make learning referable and collaborative.",
+  description: "Explore computer science tutorials, academic resource listings, programming exercises, interactive quizzes and educational tools on Learnix.",
   keywords: [
     "Learnix",
     "student homework",
@@ -39,10 +39,37 @@ export const metadata = {
   },
 };
 
+const websiteStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "Learnix",
+      url: `${SITE_URL}/`,
+      publisher: { "@id": `${SITE_URL}/#publisher` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${SITE_URL}/search?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Person",
+      "@id": `${SITE_URL}/#publisher`,
+      name: "Shashidhara K.",
+      url: `${SITE_URL}/about`,
+    },
+  ],
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{
+          __html: JSON.stringify(websiteStructuredData).replace(/</g, "\\u003c"),
+        }} />
         <link rel="search" type="application/opensearchdescription+xml" title="Learnix" href="/opensearch.xml" />
         <meta name="2bbd1296af2eb5ebd68ec42b6afb506d0261227a" content="2bbd1296af2eb5ebd68ec42b6afb506d0261227a" />
         <meta name="referrer" content="no-referrer-when-downgrade" />

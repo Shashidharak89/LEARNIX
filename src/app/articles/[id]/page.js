@@ -63,6 +63,15 @@ export default async function ArticleDetailPage({ params }) {
     inLanguage: "en",
     ...(category && { articleSection: category.name }),
     isAccessibleForFree: true,
+    breadcrumb: {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: siteUrl("/") },
+        { "@type": "ListItem", position: 2, name: "Articles", item: siteUrl("/articles") },
+        ...(category ? [{ "@type": "ListItem", position: 3, name: category.name, item: siteUrl(categoryPath(category.id)) }] : []),
+        { "@type": "ListItem", position: category ? 4 : 3, name: article.title, item: url },
+      ],
+    },
   };
 
   return (
