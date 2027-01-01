@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { stripKeywords } from "@/lib/sanitizeKeywords";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -7,7 +8,7 @@ import QPBatches from "@/models/QPBatches";
 import QPExamType from "@/models/QPExamType";
 import QPColleges from "@/models/QPColleges";
 
-export async function GET(req) {
+async function handleGet(req) {
     try {
         await connectDB();
         const url = new URL(req.url);
@@ -72,3 +73,5 @@ export async function GET(req) {
         return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 }
+
+export const GET = protectAcademic(handleGet);

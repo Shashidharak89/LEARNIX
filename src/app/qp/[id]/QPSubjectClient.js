@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import ReportContentMenu from "@/app/components/ReportContentMenu";
 import { recordVisit } from "@/lib/activity/client";
 import React, { useEffect, useState } from "react";
@@ -46,7 +47,7 @@ function QPSubjectClientInner() {
         const fetchData = async () => {
             try {
                 // We use limit=100 to get as many QPs as possible for this subject
-                const res = await fetch(`/api/qp/v1/images?subjectId=${id}&limit=100`);
+                const res = await authFetch(`/api/qp/v1/images?subjectId=${id}&limit=100`);
                 if (!res.ok) throw new Error("Failed to fetch data");
                 
                 const json = await res.json();
@@ -91,7 +92,7 @@ function QPSubjectClientInner() {
         if (!images || images.length === 0) return;
         setDownloading(true);
         try {
-            const res = await fetch('/api/work/download-pdf', {
+            const res = await authFetch('/api/work/download-pdf', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

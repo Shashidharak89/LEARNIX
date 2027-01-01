@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import React, { useState, useEffect } from "react";
 import { FiChevronRight, FiChevronDown, FiFolder, FiFileText, FiBookmark, FiArrowUpRight } from "react-icons/fi";
 import {
@@ -200,7 +201,7 @@ export default function DirectoryNode({
             if (type === "course") endpoint = `/api/qp/v1/semesters/by-course?collegeId=${parentParams.collegeId}&courseId=${data._id}&page=${pageNum}&limit=20`;
             if (type === "semester") endpoint = `/api/qp/v1/compiled/groups?collegeId=${parentParams.collegeId}&courseId=${parentParams.courseId}&semesterId=${data._id}&page=${pageNum}&limit=50`;
             
-            const res = await fetch(endpoint);
+            const res = await authFetch(endpoint);
             const json = await res.json();
             
             if (json.success) {

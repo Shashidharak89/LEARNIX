@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import UploadRightsFields from "@/app/components/UploadRightsFields";
 import { newContentUrls, readUploadRights } from "@/lib/upload-rights.mjs";
 import React, { useState, useEffect } from "react";
@@ -178,7 +179,7 @@ export default function EditUpdateModal({
     };
 
     try {
-      const res = await fetch("/api/updates/edit", {
+      const res = await authFetch("/api/updates/edit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

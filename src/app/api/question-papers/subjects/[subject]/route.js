@@ -1,7 +1,8 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { getSubjectAggregate } from "../../store";
 
-export async function GET(req) {
+async function handleGet(req) {
     try {
         const pathname = req?.nextUrl?.pathname || "";
         const parts = pathname.split("/").filter(Boolean);
@@ -19,3 +20,5 @@ export async function GET(req) {
         return NextResponse.json({ error: "Failed to fetch subject" }, { status: 500 });
     }
 }
+
+export const GET = protectAcademic(handleGet);

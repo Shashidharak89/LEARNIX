@@ -1,10 +1,11 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req) {
+async function getPlan(req, _context, caller) {
   try {
     await connectDB();
 
@@ -14,20 +15,14 @@ export async function GET(req) {
       return NextResponse.json({ error: "USN is required." }, { status: 400 });
     }
 
-    const userByUsn = await User.findOne({ usn: usnParam });
+    if (usnParam !== String(caller.usn).toUpperCase()) return NextResponse.json({ error: "Access denied." }, { status: 403 });
+    const userByUsn = caller;
     if (!userByUsn) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
 
     const hasPlan = typeof userByUsn.plan === "string" && userByUsn.plan.trim() !== "";
     const currentPlan = hasPlan ? userByUsn.plan.trim().toLowerCase() : "basic";
-
-    if (!hasPlan) {
-      await User.updateOne(
-        { _id: userByUsn._id },
-        { $set: { plan: "basic" } }
-      );
-    }
 
     return NextResponse.json({
       user: {
@@ -43,7 +38,7 @@ export async function GET(req) {
   }
 }
 
-export async function POST(req) {
+async function upgradePlan(req, _context, caller) {
   try {
     await connectDB();
 
@@ -62,7 +57,8 @@ export async function POST(req) {
       );
     }
 
-    const existingUser = await User.findOne({ usn: requestedUsn }).lean();
+    if (requestedUsn !== String(caller.usn).toUpperCase()) return NextResponse.json({ error: "Access denied." }, { status: 403 });
+    const existingUser = caller;
     if (!existingUser) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
@@ -110,3 +106,6 @@ export async function POST(req) {
     return NextResponse.json({ error: "Failed to upgrade plan." }, { status: 500 });
   }
 }
+
+export const GET = protectAcademic(getPlan);
+export const POST = protectAcademic(upgradePlan, { write: true });

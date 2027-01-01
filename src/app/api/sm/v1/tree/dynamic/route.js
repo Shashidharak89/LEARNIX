@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { stripKeywords } from "@/lib/sanitizeKeywords";
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ import SMBatch from "@/models/SMBatch";
 import SMSubject from "@/models/SMSubject";
 import SMFiles from "@/models/SMFiles";
 
-export async function GET(req) {
+async function handleGet(req) {
     try {
         await connectDB();
         const url = new URL(req.url);
@@ -87,3 +88,5 @@ export async function GET(req) {
         return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 }
+
+export const GET = protectAcademic(handleGet, { when: (url) => url.searchParams.get("level") === "files" });

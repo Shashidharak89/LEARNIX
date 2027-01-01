@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import SMUniversity from "@/models/SMUniversity";
@@ -48,7 +49,7 @@ function addPathParams(path) {
     });
 }
 
-export async function GET(req) {
+async function handleGet(req) {
     try {
         await connectDB();
         const url = new URL(req.url);
@@ -120,3 +121,5 @@ export async function GET(req) {
         return NextResponse.json({ success: false, error: "Could not load this shared study material." }, { status: 500 });
     }
 }
+
+export const GET = protectAcademic(handleGet, { when: (url) => url.searchParams.has("file") });

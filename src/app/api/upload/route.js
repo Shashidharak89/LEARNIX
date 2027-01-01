@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { connectDB } from "@/lib/db";
 import cloudinary from "@/lib/cloudinary";
 import ChunkUpload from "@/models/ChunkUpload";
@@ -6,7 +7,7 @@ import File from "@/models/File";
 // In-memory chunk store
 const uploadBuffers = new Map();
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     const form = await req.formData();
 
@@ -139,3 +140,5 @@ export async function POST(req) {
     return Response.json({ success: false, error: String(err) }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });

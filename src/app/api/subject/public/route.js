@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Subject from "@/models/Subject";
@@ -63,6 +64,8 @@ export const GET = async () => {
   }
 };
 
-export async function PUT(request) {
+async function handlePut(request) {
   return updateSubjectVisibility(request);
 }
+
+export const PUT = protectAcademic(handlePut, { write: true });

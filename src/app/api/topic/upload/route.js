@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { parseUploadRights, readUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -6,7 +7,7 @@ import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
 import cloudinary from "@/lib/cloudinary";
 
-export const POST = async (req) => {
+const handlePost = async (req) => {
   try {
     if (!req.headers.get("authorization")?.startsWith("Bearer ")) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -90,3 +91,5 @@ export const POST = async (req) => {
     return NextResponse.json({ error: "Upload failed: " + err.message }, { status: 500 });
   }
 };
+
+export const POST = protectAcademic(handlePost, { write: true });

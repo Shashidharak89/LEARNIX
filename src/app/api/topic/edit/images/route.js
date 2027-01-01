@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 // DELETE /api/topic/edit/images
 // Bearer-authenticated. Ownership check. Deletes multiple images from Cloudinary + DB.
 import { NextResponse } from "next/server";
@@ -24,7 +25,7 @@ const extractPublicId = (url) => {
   } catch { return null; }
 };
 
-export const DELETE = async (req) => {
+const handleDelete = async (req) => {
   try {
     await connectDB();
     const caller = await getCallerFromBearer(req);
@@ -93,3 +94,5 @@ export const DELETE = async (req) => {
     return NextResponse.json({ error: "Failed to delete images" }, { status: 500 });
   }
 };
+
+export const DELETE = protectAcademic(handleDelete, { write: true });

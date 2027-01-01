@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import QPImages from "@/models/QPImages";
@@ -7,7 +8,7 @@ import QPUniversities from "@/models/QPUniversities";
 import QPCourse from "@/models/QPCourse";
 import QPSemesters from "@/models/QPSemesters";
 
-export async function GET() {
+async function getTree() {
     try {
         await connectDB();
         
@@ -59,3 +60,5 @@ export async function GET() {
         return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 }
+
+export const GET = protectAcademic(getTree, { admin: true });

@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -5,7 +6,7 @@ import { resolveAuthenticatedUser } from "@/lib/authUser";
 import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
 
-export async function PUT(req) {
+async function handlePut(req) {
   try {
     if (!req.headers.get("authorization")?.startsWith("Bearer ")) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -74,3 +75,5 @@ export async function PUT(req) {
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
   }
 }
+
+export const PUT = protectAcademic(handlePut, { write: true });

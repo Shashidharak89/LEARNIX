@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -17,7 +18,7 @@ async function getUserIdFromAuthHeader(req) {
   }
 }
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     await connectDB();
 
@@ -79,3 +80,5 @@ export async function POST(req) {
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });

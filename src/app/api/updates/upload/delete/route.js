@@ -1,7 +1,9 @@
+import { fromOwnedUpdateFolder } from "@/lib/academic-access.mjs";
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { destroyCloudinaryFile } from "@/lib/cloudinaryDelete";
 
-export async function POST(req) {
+async function handlePost(req, _context, caller) {
   try {
     let publicId = "";
     let resourceType = "";
@@ -20,6 +22,9 @@ export async function POST(req) {
       return NextResponse.json({ error: "publicId is required" }, { status: 400 });
     }
 
+    if (!fromOwnedUpdateFolder(publicId, caller._id)) {
+      return NextResponse.json({ error: "Access denied." }, { status: 403 });
+    }
     const result = await destroyCloudinaryFile(publicId, resourceType);
 
     return NextResponse.json({
@@ -32,3 +37,5 @@ export async function POST(req) {
     return NextResponse.json({ error: "Failed to delete file from Cloudinary: " + (err.message || err) }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });

@@ -1,3 +1,4 @@
+import { isSharedGuest } from "@/lib/academic-access.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import ResetVerification from "@/models/ResetVerification";
@@ -48,6 +49,7 @@ export async function POST(req) {
 
     // Fetch user
     let user = await User.findOne({ email: emailTrimmed });
+    if (isSharedGuest(user)) return NextResponse.json({ error: "Shared guest credentials cannot be changed." }, { status: 403 });
     if (!user) {
       return NextResponse.json({ error: "No account found with this email." }, { status: 404 });
     }

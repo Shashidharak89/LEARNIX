@@ -141,7 +141,7 @@ export async function GET(req) {
         _id: String(t._id),
         topic: t.topic || "Untitled Topic",
         subject: t.subjectName || "",
-        ...(publicOnly ? { description: String(t.description || t.content || "").slice(0, 1000), publishedAt: t.timestamp || null } : {}),
+        ...(publicOnly ? { description: String(t.description || "").slice(0, 1000), publishedAt: t.timestamp || null } : {}),
       }));
     } catch (err) {
       console.error("HeroSearch Works fetch error:", err);
@@ -161,7 +161,7 @@ export async function GET(req) {
 
       const queryObj = {
         $or: tokenOrs,
-        ...(publicOnly ? publicVisibility : { visibility: { $ne: "private" } }),
+        ...publicVisibility,
       };
 
       const rawUpdates = await Update.find(queryObj).lean();
@@ -183,7 +183,7 @@ export async function GET(req) {
       updatesItems = scoredUpdates.slice(resultOffset, resultOffset + resultLimit).map(({ doc: u }) => ({
         _id: String(u._id),
         title: u.title || "Untitled Update",
-        ...(publicOnly ? { description: String(u.content || "").slice(0, 1000), publishedAt: u.createdAt || null } : { userName: u.userName || "" }),
+        ...(publicOnly ? { description: String(u.content || "").replace(/https?:\/\/\S+/g, "").slice(0, 1000), publishedAt: u.createdAt || null } : { userName: u.userName || "" }),
       }));
     } catch (err) {
       console.error("HeroSearch Updates fetch error:", err);

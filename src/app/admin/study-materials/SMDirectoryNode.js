@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import { reportHref } from "@/lib/content-report.mjs";
 import React, { useState, useEffect, useRef } from "react";
 import { 
@@ -275,7 +276,7 @@ export default function SMDirectoryNode({
             for (const key of ["collegeId", "courseId", "semesterId"]) {
                 if (parentParams[key] && !url.searchParams.has(key)) url.searchParams.set(key, parentParams[key]);
             }
-            const res = await fetch(url, { cache: "no-store" });
+            const res = await authFetch(url, { cache: "no-store" });
             const json = await res.json();
             
             if (!res.ok || !json.success) throw new Error(json.error || "Directory request failed");

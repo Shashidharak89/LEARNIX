@@ -1,3 +1,4 @@
+import { resolveAuthenticatedUser } from "@/lib/authUser";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
@@ -15,21 +16,20 @@ export async function GET(req) {
     const pageSize = 10;
     const skip = (pageIndex - 1) * pageSize;
 
-    const currentUserId = (url.searchParams.get('currentUserId') || '').trim();
+    const caller = await resolveAuthenticatedUser(req);
+    const currentUserId = caller ? String(caller._id) : "";
     const query = {};
     if (userId) {
       query.userId = userId;
       if (currentUserId !== userId) {
         query.$or = [
           { visibility: "public" },
-          { visibility: "unlisted" },
-          { visibility: { $exists: false } }
+        { visibility: { $exists: false } }
         ];
       }
     } else {
       query.$or = [
         { visibility: "public" },
-        { visibility: "unlisted" },
         { visibility: { $exists: false } }
       ];
     }
@@ -55,8 +55,8 @@ export async function GET(req) {
         _id: u._id,
         title: u.title,
         content: u.content,
-        links: u.links || [],
-        files: u.files || [],
+        links: caller ? u.links || [] : [],
+        files: caller ? u.files || [] : [],
         userId: u.userId,
         visibility: u.visibility || "public",
         createdAt: u.createdAt,

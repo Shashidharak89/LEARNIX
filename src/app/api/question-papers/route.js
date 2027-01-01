@@ -25,8 +25,6 @@ export async function GET(req) {
                 subject: item.subject,
                 imageCount: item.images.length,
             })),
-            previewImages: paper.previewImages,
-            visitlinks: paper.visitlinks,
             source: "static-json",
         }));
 

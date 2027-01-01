@@ -1,10 +1,11 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import cloudinary from "@/lib/cloudinary";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 
-export const PUT = async (req) => {
+const handlePut = async (req) => {
   try {
     await connectDB();
     
@@ -108,3 +109,5 @@ export const PUT = async (req) => {
     );
   }
 };
+
+export const PUT = protectAcademic(handlePut, { write: true });

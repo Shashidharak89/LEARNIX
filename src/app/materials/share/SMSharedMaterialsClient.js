@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import { recordVisit } from "@/lib/activity/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -43,7 +44,7 @@ export function SharedMaterialTree({ searchKey: initialSearchKey, pathname = "/m
             setLoading(true);
             setError("");
             try {
-                const response = await fetch(`/api/sm/v1/share-item?${searchKey}`, { cache: "no-store", signal: controller.signal });
+                const response = await authFetch(`/api/sm/v1/share-item?${searchKey}`, { cache: "no-store", signal: controller.signal });
                 const json = await response.json();
                 if (!response.ok || !json.success) throw new Error(json.error || "This shared item could not be found.");
                 setResult(json);

@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import React, { useState, useEffect } from "react";
 import { Navbar } from "@/app/components/Navbar";
 
@@ -112,7 +113,7 @@ export default function QPApiTester() {
         try {
             const url = new URL(window.location.origin + endpoint);
             
-            const res = await fetch(url.toString(), { method });
+            const res = await authFetch(url.toString(), { method });
             const json = await res.json();
             setResponse({
                 status: res.status,

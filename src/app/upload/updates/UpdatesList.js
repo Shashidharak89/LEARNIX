@@ -1202,7 +1202,7 @@ export default function UpdatesList({ refreshKey, searchQuery = "", onClearSearc
     pendingRef.current[updateId] = true;
 
     try {
-      const res = await fetch('/api/updates/delete', {
+      const res = await authFetch('/api/updates/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ updateId, userId: currentUserId }),

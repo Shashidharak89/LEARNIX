@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getStoredToken } from "@/lib/clientAuth";
 import axios from "axios";
 import { FiEdit2, FiUser, FiCheckCircle, FiAlertCircle, FiCheck } from "react-icons/fi";
 import "./styles/UserProfile.css";
@@ -23,7 +24,7 @@ export default function ChangeName({ usn }) {
       const res = await axios.put("/api/user/change-name", {
         usn,
         newName: newName.trim(),
-      });
+      }, { headers: { Authorization: `Bearer ${getStoredToken() || ""}` } });
 
       setMessage(res.data.message || "Name updated successfully");
       setIsSuccess(true);

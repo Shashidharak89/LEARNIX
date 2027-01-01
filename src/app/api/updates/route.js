@@ -1,3 +1,5 @@
+import { resolveAuthenticatedUser } from "@/lib/authUser";
+import { protectAcademic } from "@/lib/academic-access";
 import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -18,7 +20,8 @@ export async function GET(req) {
 
     const url = new URL(req.url);
     const indexParam = url.searchParams.get("index") || "1";
-    const currentUserId = (url.searchParams.get("userId") || "").trim();
+    const caller = await resolveAuthenticatedUser(req);
+    const currentUserId = caller ? String(caller._id) : "";
     const pageIndex = Math.max(1, parseInt(indexParam, 10) || 1);
     const rawQuery = (url.searchParams.get("q") || "").trim();
     const pageSize = 10;
@@ -26,7 +29,6 @@ export async function GET(req) {
 
     const visibilityConditions = [
       { visibility: "public" },
-      { visibility: "unlisted" },
       { visibility: { $exists: false } },
     ];
     if (currentUserId) {
@@ -108,8 +110,8 @@ export async function GET(req) {
           _id: u._id,
           title: u.title,
           content: u.content,
-          links: u.links || [],
-          files: u.files || [],
+          links: caller ? u.links || [] : [],
+          files: caller ? u.files || [] : [],
           userId: u.userId,
           visibility: u.visibility || "public",
           createdAt: u.createdAt,
@@ -201,8 +203,8 @@ export async function GET(req) {
         _id: u._id,
         title: u.title,
         content: u.content,
-        links: u.links || [],
-        files: u.files || [],
+        links: caller ? u.links || [] : [],
+        files: caller ? u.files || [] : [],
         userId: u.userId,
         visibility: u.visibility || "public",
         createdAt: u.createdAt,
@@ -221,7 +223,7 @@ export async function GET(req) {
   }
 }
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     await connectDB();
 
@@ -305,7 +307,7 @@ export async function POST(req) {
 }
 
 // Delete an update
-export async function DELETE(req) {
+async function handleDelete(req, _context, caller) {
   try {
     await connectDB();
 
@@ -316,7 +318,12 @@ export async function DELETE(req) {
       return NextResponse.json({ error: 'Update ID is required' }, { status: 400 });
     }
 
-    const result = await Update.findByIdAndDelete(updateId);
+    const update = await Update.findById(updateId).select("userId").lean();
+    if (!update) return NextResponse.json({ error: "Update not found" }, { status: 404 });
+    if (String(update.userId) !== String(caller._id) && !["admin", "superadmin"].includes(caller.role)) {
+      return NextResponse.json({ error: "Access denied." }, { status: 403 });
+    }
+    const result = await Update.findOneAndDelete({ _id: updateId, userId: update.userId });
 
     if (!result) {
       return NextResponse.json({ error: 'Update not found' }, { status: 404 });
@@ -329,3 +336,5 @@ export async function DELETE(req) {
   }
 }
 
+export const POST = protectAcademic(handlePost, { write: true });
+export const DELETE = protectAcademic(handleDelete, { write: true });

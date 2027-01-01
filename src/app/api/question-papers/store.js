@@ -146,7 +146,6 @@ export async function buildQuestionPaperTree(filters = {}) {
                 examType: paper.examType,
                 totalSubjects: paper.totalSubjects,
                 totalImages: paper.totalImages,
-                previewImages: paper.previewImages,
                 source: "mongodb",
             })),
         }));

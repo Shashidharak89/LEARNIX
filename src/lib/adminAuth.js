@@ -1,3 +1,4 @@
+import { isSharedGuest } from "@/lib/academic-access.mjs";
 import { NextResponse } from "next/server";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 
@@ -29,7 +30,7 @@ export async function verifyAdminOrSuperAdmin(req) {
   }
 
   const caller = auth.user;
-  if (!caller || (caller.role !== "admin" && caller.role !== "superadmin")) {
+  if (!caller || isSharedGuest(caller) || (caller.role !== "admin" && caller.role !== "superadmin")) {
     return {
       authorized: false,
       response: NextResponse.json(

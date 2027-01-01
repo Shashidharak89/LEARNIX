@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -7,7 +8,7 @@ import { normalizeVisibility } from "@/lib/visibility";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 import { enqueueResourceExtraction } from "@/lib/resource-extraction.mjs";
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     await connectDB();
     const { subject: rawSubject, topic: rawTopic, content, images, visibility, uploadRights } = await req.json();
@@ -53,3 +54,5 @@ export async function POST(req) {
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });

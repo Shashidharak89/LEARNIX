@@ -1,7 +1,10 @@
+/* global AbortSignal */
+import { isAcademicFileOrigin } from "@/lib/academic-access.mjs";
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { PDFDocument, PageSizes } from "pdf-lib";
 
-export async function POST(req) {
+async function handlePost(req) {
     try {
         const body = await req.json().catch(() => ({}));
         const images = body?.images || [];
@@ -34,7 +37,8 @@ export async function POST(req) {
                     if (fetchUrl.includes('cloudinary.com') && !fetchUrl.includes('/f_jpg/')) {
                         fetchUrl = fetchUrl.replace('/upload/', '/upload/f_jpg/');
                     }
-                    const imageResponse = await fetch(fetchUrl);
+                    if (!isAcademicFileOrigin(fetchUrl)) continue;
+                    const imageResponse = await fetch(fetchUrl, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000) });
                     if (!imageResponse.ok) continue;
 
                     imageBuffer = await imageResponse.arrayBuffer();
@@ -100,3 +104,5 @@ export async function POST(req) {
         );
     }
 }
+
+export const POST = protectAcademic(handlePost);

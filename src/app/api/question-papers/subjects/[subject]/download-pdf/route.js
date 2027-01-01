@@ -1,8 +1,11 @@
+/* global AbortSignal */
+import { isAcademicFileOrigin } from "@/lib/academic-access.mjs";
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { PDFDocument, PageSizes } from "pdf-lib";
 import { buildSubjectPdfImages, getSubjectAggregate } from "../../../store";
 
-export async function POST(req) {
+async function handlePost(req) {
     try {
         const pathname = req?.nextUrl?.pathname || "";
         const parts = pathname.split("/").filter(Boolean);
@@ -25,7 +28,8 @@ export async function POST(req) {
             const imageUrl = images[i];
 
             try {
-                const imageResponse = await fetch(imageUrl);
+                if (!isAcademicFileOrigin(imageUrl)) continue;
+                const imageResponse = await fetch(imageUrl, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000) });
                 if (!imageResponse.ok) continue;
 
                 const imageBuffer = await imageResponse.arrayBuffer();
@@ -78,3 +82,5 @@ export async function POST(req) {
         return NextResponse.json({ error: "Failed to generate PDF" }, { status: 500 });
     }
 }
+
+export const POST = protectAcademic(handlePost);

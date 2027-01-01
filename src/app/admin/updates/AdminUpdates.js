@@ -133,7 +133,7 @@ export default function AdminUpdates() {
     setDeleteModal((prev) => ({ ...prev, loading: true }));
     setDeletingId(updateId);
     try {
-      const res = await fetch(`/api/updates/delete`, {
+      const res = await fetch(`/api/updates?id=${encodeURIComponent(updateId)}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",

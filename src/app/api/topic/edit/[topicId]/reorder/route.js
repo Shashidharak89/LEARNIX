@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 // PATCH /api/topic/edit/[topicId]/reorder
 // Bearer-authenticated. Ownership check. Saves a new image order to DB.
 import { NextResponse } from "next/server";
@@ -17,7 +18,7 @@ async function getCallerFromBearer(req) {
   } catch { return null; }
 }
 
-export const PATCH = async (req, { params }) => {
+const handlePatch = async (req, { params }) => {
   try {
     await connectDB();
     const caller = await getCallerFromBearer(req);
@@ -57,3 +58,5 @@ export const PATCH = async (req, { params }) => {
     return NextResponse.json({ error: "Failed to save order" }, { status: 500 });
   }
 };
+
+export const PATCH = protectAcademic(handlePatch, { write: true });

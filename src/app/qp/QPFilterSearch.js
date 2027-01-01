@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import { useState, useEffect, useRef } from "react";
 import { FiChevronDown, FiFileText, FiX, FiBookmark, FiSliders, FiInbox } from "react-icons/fi";
 import {
@@ -287,7 +288,7 @@ export default function QPFilterSearch() {
     const fetchDropdownData = async (type, endpoint, append = false) => {
         setLoadingDropdown(prev => ({ ...prev, [type]: true }));
         try {
-            const res = await fetch(endpoint);
+            const res = await authFetch(endpoint);
             const json = await res.json();
             if (json.success) {
                 setData(prev => ({
@@ -446,7 +447,7 @@ export default function QPFilterSearch() {
             if (filters.course) endpoint += `&courseId=${filters.course}`;
             if (filters.semester) endpoint += `&semesterId=${filters.semester}`;
 
-            const res = await fetch(endpoint);
+            const res = await authFetch(endpoint);
             const json = await res.json();
             
             if (json.success) {

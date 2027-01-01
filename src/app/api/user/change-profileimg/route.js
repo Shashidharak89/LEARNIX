@@ -1,9 +1,10 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import cloudinary from "@/lib/cloudinary";
 
-export const PUT = async (req) => {
+const handlePut = async (req, _context, caller) => {
   try {
     await connectDB();
 
@@ -15,7 +16,10 @@ export const PUT = async (req) => {
       return NextResponse.json({ error: "USN is required" }, { status: 400 });
     }
 
-    const user = await User.findOne({ usn: usn.toUpperCase() });
+    if (String(usn).toUpperCase() !== String(caller.usn).toUpperCase()) {
+      return NextResponse.json({ error: "Access denied" }, { status: 403 });
+    }
+    const user = await User.findById(caller._id);
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
@@ -60,3 +64,5 @@ export const PUT = async (req) => {
     );
   }
 };
+
+export const PUT = protectAcademic(handlePut, { write: true });

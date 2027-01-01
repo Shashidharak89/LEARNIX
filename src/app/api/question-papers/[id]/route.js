@@ -1,7 +1,8 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { buildQuestionPaperResponse, getQuestionPaperById } from "../store";
 
-export async function GET(req, { params }) {
+async function handleGet(req, { params }) {
     try {
         const { id } = await params;
         const { searchParams } = new URL(req.url);
@@ -45,3 +46,5 @@ export async function DELETE() {
         { status: 405 }
     );
 }
+
+export const GET = protectAcademic(handleGet);

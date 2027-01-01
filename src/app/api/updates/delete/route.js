@@ -1,9 +1,11 @@
+import { fromOwnedUpdateFolder } from "@/lib/academic-access.mjs";
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
 import cloudinary from "@/lib/cloudinary";
 
-export async function POST(req) {
+async function handlePost(req, _context, caller) {
   try {
     await connectDB();
 
@@ -23,13 +25,13 @@ export async function POST(req) {
       return NextResponse.json({ error: 'This update cannot be deleted by users' }, { status: 403 });
     }
 
-    if (update.userId.toString() !== String(userId)) {
+    if (update.userId.toString() !== String(caller._id)) {
       return NextResponse.json({ error: 'You are not authorized to delete this update' }, { status: 403 });
     }
 
     // Delete all associated files from Cloudinary
     if (update.files && update.files.length > 0) {
-      const deletePromises = update.files.map((file) =>
+      const deletePromises = update.files.filter((file) => fromOwnedUpdateFolder(file.publicId, caller._id)).map((file) =>
         cloudinary.uploader.destroy(file.publicId, { resource_type: file.resourceType || 'raw' })
           .catch((err) => console.error(`Failed to delete file ${file.publicId} from Cloudinary:`, err))
       );
@@ -44,3 +46,5 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });

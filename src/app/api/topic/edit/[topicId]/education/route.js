@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectResourceDB } from "@/lib/resource-crawler-data.mjs";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
@@ -40,4 +41,6 @@ async function handle(req, { params }, update) {
 }
 
 export const GET = (req, context) => handle(req, context, false);
-export const PUT = (req, context) => handle(req, context, true);
+const handlePut = (req, context) => handle(req, context, true);
+
+export const PUT = protectAcademic(handlePut, { write: true });

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import { authFetch } from "@/lib/clientAuth";
+import React, { useState, useEffect, useCallback } from "react";
 import "./QPViewer.css";
 
 export default function QPViewer() {
@@ -12,28 +13,7 @@ export default function QPViewer() {
     const [selectedSubject, setSelectedSubject] = useState("");
     const [subjectImages, setSubjectImages] = useState(null);
 
-    useEffect(() => {
-        fetchTree();
-    }, []);
-
-    const fetchTree = async () => {
-        setLoading(true);
-        try {
-            const res = await fetch("/api/admin/qp-tree");
-            const json = await res.json();
-            if (json.success) {
-                setTree(json.tree);
-                extractSubjects(json.tree);
-            } else {
-                setError(json.error || "Failed to load tree");
-            }
-        } catch (err) {
-            setError(err.message);
-        }
-        setLoading(false);
-    };
-
-    const extractSubjects = (treeData) => {
+    const extractSubjects = useCallback((treeData) => {
         const subs = new Set();
         // Traverse tree to get all unique subject names
         Object.values(treeData).forEach(colleges => {
@@ -46,7 +26,28 @@ export default function QPViewer() {
             });
         });
         setSubjects(Array.from(subs).sort());
-    };
+    }, []);
+
+    const fetchTree = useCallback(async () => {
+        setLoading(true);
+        try {
+            const res = await authFetch("/api/admin/qp-tree");
+            const json = await res.json();
+            if (json.success) {
+                setTree(json.tree);
+                extractSubjects(json.tree);
+            } else {
+                setError(json.error || "Failed to load tree");
+            }
+        } catch (err) {
+            setError(err.message);
+        }
+        setLoading(false);
+    }, [extractSubjects]);
+
+    useEffect(() => {
+        fetchTree();
+    }, [fetchTree]);
 
     const handleSubjectSelect = (subName) => {
         setSelectedSubject(subName);

@@ -1,8 +1,11 @@
+/* global AbortSignal */
+import { isAcademicFileOrigin } from "@/lib/academic-access.mjs";
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { PDFDocument, PageSizes } from "pdf-lib";
 import { buildQuestionPaperPdfImages, buildQuestionPaperResponse, getQuestionPaperById } from "../../store";
 
-export async function POST(req, { params }) {
+async function handlePost(req, { params }) {
     try {
         const { id } = await params;
         const body = await req.json().catch(() => ({}));
@@ -33,7 +36,8 @@ export async function POST(req, { params }) {
             const imageUrl = images[i];
 
             try {
-                const imageResponse = await fetch(imageUrl);
+                if (!isAcademicFileOrigin(imageUrl)) continue;
+                const imageResponse = await fetch(imageUrl, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000) });
                 if (!imageResponse.ok) continue;
 
                 const imageBuffer = await imageResponse.arrayBuffer();
@@ -90,3 +94,5 @@ export async function POST(req, { params }) {
         );
     }
 }
+
+export const POST = protectAcademic(handlePost);

@@ -1,3 +1,4 @@
+import { isSharedGuest } from "@/lib/academic-access.mjs";
 import User from "@/models/User";
 import { authenticateRequestToken } from "@/lib/authSessions";
 
@@ -98,6 +99,7 @@ export async function resolveAuthenticatedUser(req, options = {}) {
     }
 
     const safeUser = userDoc.toObject();
+    if (isSharedGuest(safeUser)) safeUser.role = "user";
 
     return withMeta
       ? { user: safeUser, tokenProvided: true, tokenInvalid: false, reason: null }

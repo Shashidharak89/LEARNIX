@@ -1,3 +1,5 @@
+import User from "@/models/User";
+import { isSharedGuest } from "@/lib/academic-access.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import UserLoginInfo from "@/models/UserLoginInfo";
@@ -9,8 +11,9 @@ export async function GET(req) {
     const auth = await resolveAccessTokenForSessionManagement(req);
     if (!auth) return NextResponse.json({ error: "Please sign in again to view your login sessions." }, { status: 401 });
 
+    const guest = isSharedGuest(await User.findById(auth.userId).select("usn").lean());
     const now = new Date();
-    const sessions = await UserLoginInfo.find({ userId: auth.userId, status: "active", expiresAt: { $gt: now } })
+    const sessions = await UserLoginInfo.find({ userId: auth.userId, ...(guest && { sessionId: auth.sessionId }), status: "active", expiresAt: { $gt: now } })
       .select("sessionId deviceId deviceType browser os ipAddress loginAt tokenGeneratedAt expiresAt lastActiveAt status")
       .sort({ loginAt: -1 })
       .lean();

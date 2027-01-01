@@ -1,10 +1,12 @@
+import { fromOwnedUpdateFolder } from "@/lib/academic-access.mjs";
+import { protectAcademic } from "@/lib/academic-access";
 import { newContentUrls, parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
 import cloudinary from "@/lib/cloudinary";
 
-export async function POST(req) {
+async function handlePost(req, _context, caller) {
   try {
     await connectDB();
 
@@ -28,7 +30,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'This update cannot be edited by users' }, { status: 403 });
     }
 
-    if (update.userId.toString() !== String(userId)) {
+    if (update.userId.toString() !== String(caller._id)) {
       return NextResponse.json({ error: 'You are not authorized to edit this update' }, { status: 403 });
     }
 
@@ -47,7 +49,7 @@ export async function POST(req) {
       );
 
       const removedFiles = (update.files || []).filter(
-        f => f.publicId && !incomingPublicIds.has(f.publicId)
+        f => fromOwnedUpdateFolder(f.publicId, caller._id) && !incomingPublicIds.has(f.publicId)
       );
 
       if (removedFiles.length > 0) {
@@ -79,3 +81,5 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });

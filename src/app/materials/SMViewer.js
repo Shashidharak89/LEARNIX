@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { FiX } from "react-icons/fi";
@@ -142,7 +143,7 @@ export default function SMViewer({ showSearchSuggestions = false }) {
         try {
             let url = `/api/sm/v1/universities?page=${pageNum}&limit=20`;
 
-            const res = await fetch(url, { cache: "no-store" });
+            const res = await authFetch(url, { cache: "no-store" });
             const json = await res.json();
 
             if (json.success) {

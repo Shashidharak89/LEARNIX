@@ -1,10 +1,11 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Subject from "@/models/Subject";
 import { normalizeVisibility } from "@/lib/visibility";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     await connectDB();
     const { subject: rawSubject, visibility } = await req.json();
@@ -31,3 +32,5 @@ export async function POST(req) {
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });

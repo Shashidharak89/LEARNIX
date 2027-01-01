@@ -11,7 +11,6 @@ export async function GET() {
     const updates = await Update.find({
       $or: [
         { visibility: "public" },
-        { visibility: "unlisted" },
         { visibility: { $exists: false } }
       ]
     })
@@ -37,8 +36,8 @@ export async function GET() {
         _id: update._id,
         title: update.title,
         content: update.content,
-        links: update.links || [],
-        files: update.files || [],
+        links: [],
+        files: [],
         visibility: update.visibility || "public",
         createdAt: update.createdAt,
         userId: update.userId || null,

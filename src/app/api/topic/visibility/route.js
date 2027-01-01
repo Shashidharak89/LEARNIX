@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -7,7 +8,7 @@ import { resolveAuthenticatedUser } from "@/lib/authUser";
 
 const VISIBILITIES = new Set(["public", "unlisted", "private"]);
 
-export async function PUT(request) {
+async function handlePut(request) {
   try {
     await connectDB();
     const auth = await resolveAuthenticatedUser(request, { withMeta: true });
@@ -36,3 +37,5 @@ export async function PUT(request) {
     return NextResponse.json({ error: "Failed to update topic visibility." }, { status: 500 });
   }
 }
+
+export const PUT = protectAcademic(handlePut, { write: true });

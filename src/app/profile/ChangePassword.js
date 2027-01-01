@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getStoredToken } from "@/lib/clientAuth";
 import axios from "axios";
 import { FiLock, FiKey, FiEye, FiEyeOff, FiCheckCircle, FiAlertCircle, FiCheck } from "react-icons/fi";
 import "./styles/UserProfile.css";
@@ -27,7 +28,7 @@ export default function ChangePassword({ usn }) {
         usn,
         oldPassword,
         newPassword,
-      });
+      }, { headers: { Authorization: `Bearer ${getStoredToken() || ""}` } });
 
       setMessage(res.data.message || "Password updated successfully");
       setIsSuccess(true);

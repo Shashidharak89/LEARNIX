@@ -1,7 +1,8 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { seedQPImagesData } from "@/lib/qpImagesSeeder";
 
-export async function GET(req) {
+async function handleGet(req) {
     try {
         const isLocalhost = req.headers.get("host")?.includes("localhost") ||
             req.headers.get("host")?.includes("127.0.0.1");
@@ -35,3 +36,5 @@ export async function GET(req) {
         );
     }
 }
+
+export const GET = protectAcademic(handleGet, { admin: true, write: true });

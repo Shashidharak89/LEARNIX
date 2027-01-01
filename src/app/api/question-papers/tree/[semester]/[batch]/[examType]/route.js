@@ -1,7 +1,8 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { buildQuestionPaperResponse, getQuestionPaperByTreePath } from "../../../../store";
 
-export async function GET(req, { params }) {
+async function handleGet(req, { params }) {
     try {
         const { semester, batch, examType } = await params;
         const { searchParams } = new URL(req.url);
@@ -38,3 +39,5 @@ export async function GET(req, { params }) {
         return NextResponse.json({ error: "Failed to fetch question paper" }, { status: 500 });
     }
 }
+
+export const GET = protectAcademic(handleGet);

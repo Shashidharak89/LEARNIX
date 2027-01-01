@@ -1,7 +1,9 @@
-import { SITE_URL } from "@/lib/site-url.mjs";
+/* global AbortSignal */
+import { protectAcademic } from "@/lib/academic-access";
+import Update from "@/models/Update";
 import { NextResponse } from "next/server";
 
-export async function GET(req) {
+async function handleGet(req, _context, caller) {
   try {
     const url = new URL(req.url);
     const fileUrl = url.searchParams.get("url");
@@ -12,28 +14,28 @@ export async function GET(req) {
       return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
     }
 
-    // Allowlist: Cloudinary-hosted files or same-origin hosts
-    try {
-      const parsed = new URL(fileUrl);
-      const host = parsed.hostname || "";
-      const cloudinary = parsed.protocol === "https:" &&
-        (host === "cloudinary.com" || host.endsWith(".cloudinary.com"));
-      if (!cloudinary && parsed.origin !== SITE_URL) {
-        return NextResponse.json(
-          { error: "Download allowed only for Cloudinary-hosted files" },
-          { status: 403 }
-        );
-      }
-    } catch {
-      return NextResponse.json({ error: "Invalid url" }, { status: 400 });
+    if (!URL.canParse(fileUrl) || new URL(fileUrl).origin !== "https://res.cloudinary.com") {
+      return NextResponse.json({ error: "Unsupported attachment host." }, { status: 403 });
     }
+    const updateId = url.searchParams.get("updateId");
+    const matches = { "files.url": fileUrl };
+    if (updateId) matches._id = updateId;
+    const allowed = await Update.exists({
+      ...matches,
+      $or: [
+        { visibility: "public" }, { visibility: "unlisted" },
+        { visibility: { $exists: false } }, { userId: caller._id },
+        ...(["admin", "superadmin"].includes(caller.role) ? [{ visibility: "private" }] : []),
+      ],
+    });
+    if (!allowed) return NextResponse.json({ error: "Access denied." }, { status: 403 });
 
     // Strip fl_attachment if present so remote server delivers clean raw file
     const cleanFetchUrl = fileUrl
       .replace("/upload/fl_attachment/", "/upload/")
       .replace(/\/upload\/fl_attachment:[^/]+\//, "/upload/");
 
-    const resp = await fetch(cleanFetchUrl);
+    const resp = await fetch(cleanFetchUrl, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000) });
     if (!resp.ok) {
       return NextResponse.json(
         { error: `Failed to fetch file from remote source: HTTP ${resp.status}` },
@@ -76,7 +78,6 @@ export async function GET(req) {
     const headers = {
       "Content-Type": contentType,
       "Content-Disposition": `attachment; filename="${safeAsciiFilename}"; filename*=UTF-8''${encodedFilename}`,
-      "Access-Control-Allow-Origin": "*",
     };
 
     const contentLength = resp.headers.get("content-length");
@@ -93,3 +94,5 @@ export async function GET(req) {
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
   }
 }
+
+export const GET = protectAcademic(handleGet);

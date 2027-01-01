@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import materialsData from "@/app/materials/materialsData";
 
@@ -25,7 +26,7 @@ function withDecodedFileNames(data) {
   }));
 }
 
-export async function GET() {
+async function handleGet() {
   const body = withDecodedFileNames(materialsData);
   return NextResponse.json(body, {
     headers: {
@@ -33,3 +34,5 @@ export async function GET() {
     },
   });
 }
+
+export const GET = protectAcademic(handleGet);

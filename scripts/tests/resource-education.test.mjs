@@ -41,6 +41,7 @@ test("education API limits edits to the owner or an administrator", async () => 
   };
   const mocks = {
     "next/server": "export const NextResponse = Response;",
+    "@/lib/db": "export const connectDB = async () => {};",
     "@/lib/resource-crawler-data.mjs": "export const connectResourceDB = async () => {};",
     "@/lib/authUser": 'export const resolveAuthenticatedUser = async (req) => globalThis.educationTestFixture.account[req.headers.get("authorization").slice(7)];',
     "@/models/Topic": "export default globalThis.educationTestFixture.topic;",
@@ -48,6 +49,7 @@ test("education API limits edits to the owner or an administrator", async () => 
   };
   const hook = registerHooks({
     resolve(name, context, next) {
+      if (name === "@/lib/academic-access") return next(new URL("../../src/lib/academic-access.js", import.meta.url).href, context);
       if (name === "@/lib/resource-education.mjs" || name === "@/lib/resource-policy.mjs") {
         return next(new URL("../../src/lib/" + name.split("/").at(-1), import.meta.url).href, context);
       }

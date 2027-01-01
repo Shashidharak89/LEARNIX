@@ -147,9 +147,17 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
             return;
           }
 
+          const temporaryUpload = requestedFolder === "uploaded_files" && (!msg.scope || msg.scope === "updates");
+          const caller = ws.isAuthenticated
+            ? await User.findById(ws.userId).select("usn role").lean().catch(() => null) : null;
+          const sharedGuest = String(caller?.usn || "").toUpperCase() === "GUEST092025";
+          if (!temporaryUpload && (!caller || sharedGuest)) {
+            ws.send(JSON.stringify({ type: "error", uploadId, message: "A registered account is required for this upload." }));
+            return;
+          }
           const helpUpload = msg.scope === "help" || requestedFolder === "learnix/help";
           if (helpUpload) {
-            const admin = ws.isAuthenticated && await User.exists({ _id: ws.userId, role: { $in: ["admin", "superadmin"] } }).catch(() => false);
+            const admin = ["admin", "superadmin"].includes(caller?.role);
             if (!admin || !/\.jpg$/i.test(filename) || !(fileSize > 0 && fileSize <= 1048576)) {
               ws.send(JSON.stringify({type:"error", uploadId, message:"An admin account and a compressed JPEG are required."}));
               return;
@@ -165,10 +173,10 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
             ws.send(JSON.stringify({ type: "error", uploadId, message: "Choose a file up to 20 MB." }));
             return;
           }
-          const targetUserId = isKeepUpload ? String(ws.userId) : (userId || ws.userId);
+          const targetUserId = temporaryUpload ? null : String(ws.userId);
           const folder = helpUpload ? "learnix/help" : isKeepUpload
             ? keepFileFolder(targetUserId)
-            : (requestedFolder || (targetUserId ? `updates/${targetUserId}` : "updates"));
+            : temporaryUpload ? "uploaded_files" : `updates/${targetUserId}`;
           const sanitizedName = (filename || `upload-${Date.now()}`).slice(-180).replace(/[^a-zA-Z0-9._-]/g, "_");
           const publicId = isKeepUpload ? `${randomUUID()}_${sanitizedName}` : `${Date.now()}_${sanitizedName}`;
           const uploadType = isKeepUpload ? "authenticated" : "upload";
@@ -328,8 +336,8 @@ export function getOrStartWsServer(desiredPort = WS_DEFAULT_PORT) {
               const decoded = await authenticateRequestToken(tokenToUse);
               if (!decoded || (userId && String(decoded.userId) !== String(userId))) throw new Error("Session revoked or expired");
               userId = decoded.userId;
-              const userDoc = await User.findById(userId).select("role").lean();
-              role = userDoc?.role;
+              const userDoc = await User.findById(userId).select("role usn").lean();
+              role = String(userDoc?.usn || "").toUpperCase() === "GUEST092025" ? null : userDoc?.role;
             } catch {
               ws.send(JSON.stringify({ type: "export_error", exportId, message: "Invalid or expired authorization token." }));
               break;

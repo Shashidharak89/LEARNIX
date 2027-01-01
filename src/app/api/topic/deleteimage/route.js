@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
@@ -5,7 +6,7 @@ import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
 import cloudinary from "@/lib/cloudinary";
 
-export const PUT = async (req) => {
+const handlePut = async (req) => {
   try {
     if (!req.headers.get("authorization")?.startsWith("Bearer ")) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -139,3 +140,4 @@ export const PUT = async (req) => {
     );
   }
 };
+export const PUT = protectAcademic(handlePut, { write: true });

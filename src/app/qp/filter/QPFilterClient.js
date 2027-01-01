@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/clientAuth";
 import { recordVisit } from "@/lib/activity/client";
 import React, { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
@@ -177,7 +178,7 @@ function QPFilterClientInner() {
         const params = new window.URLSearchParams(searchParams);
         params.set("limit", "100");
 
-        const res = await fetch(`/api/qp/v1/images?${params.toString()}`);
+        const res = await authFetch(`/api/qp/v1/images?${params.toString()}`);
         if (!res.ok) throw new Error("Failed to fetch filtered question papers");
 
         const json = await res.json();

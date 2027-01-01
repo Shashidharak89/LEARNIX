@@ -1,8 +1,9 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import cloudinary from "@/lib/cloudinary";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     const user = await resolveAuthenticatedUser(req);
     if (!user) {
@@ -54,3 +55,5 @@ export async function POST(req) {
     return NextResponse.json({ error: "Failed to generate upload signature: " + (err.message || err) }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });

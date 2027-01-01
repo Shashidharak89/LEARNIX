@@ -1,3 +1,4 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
@@ -38,7 +39,7 @@ export async function GET(req, { params }) {
     if (!isPublic && !isUnlisted && !isOwner && !isAdmin) {
       return NextResponse.json(
         { error: "This update is private and can only be viewed by its author." },
-        { status: 403 }
+        { status: caller ? 403 : 401 }
       );
     }
 
@@ -57,8 +58,8 @@ export async function GET(req, { params }) {
       _id: updateDoc._id,
       title: updateDoc.title,
       content: updateDoc.content,
-      links: updateDoc.links || [],
-      files: updateDoc.files || [],
+      links: caller ? updateDoc.links || [] : [],
+      files: caller ? updateDoc.files || [] : [],
       userId: updateDoc.userId,
       visibility: updateDoc.visibility || "public",
       createdAt: updateDoc.createdAt,
@@ -77,18 +78,12 @@ export async function GET(req, { params }) {
   }
 }
 
-export async function DELETE(req, { params }) {
+async function handleDelete(_req, { params }, caller) {
   try {
     await connectDB();
 
     const resolvedParams = await params;
     const updateId = resolvedParams?.updateId;
-    const { searchParams } = new URL(req.url);
-    const userId = searchParams.get('userId');
-
-    if (!userId) {
-      return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
-    }
 
     const update = await Update.findById(updateId);
     if (!update) {
@@ -100,7 +95,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'This update cannot be deleted by users' }, { status: 403 });
     }
 
-    if (update.userId.toString() !== userId.toString()) {
+    if (update.userId.toString() !== String(caller._id)) {
       return NextResponse.json({ error: 'You are not authorized to delete this update' }, { status: 403 });
     }
 
@@ -112,3 +107,5 @@ export async function DELETE(req, { params }) {
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
   }
 }
+
+export const DELETE = protectAcademic(handleDelete, { write: true });

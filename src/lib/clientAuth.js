@@ -1,4 +1,4 @@
-function getStoredToken() {
+export function getStoredToken() {
   if (typeof window === "undefined") return "";
   return localStorage.getItem("token") || "";
 }

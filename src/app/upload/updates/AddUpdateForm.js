@@ -1,4 +1,5 @@
 "use client";
+import { authFetch } from "@/lib/clientAuth";
 import UploadRightsFields from "@/app/components/UploadRightsFields";
 import { readUploadRights } from "@/lib/upload-rights.mjs";
 import { useEffect, useState, useRef } from "react";
@@ -162,7 +163,7 @@ export default function AddUpdateForm({ onUpdateAdded, onCancel }) {
           formData.append("file", file);
           if (userId) formData.append("userId", userId);
 
-          const res = await fetch("/api/updates/upload", {
+          const res = await authFetch("/api/updates/upload", {
             method: "POST",
             body: formData
           });
@@ -235,7 +236,7 @@ export default function AddUpdateForm({ onUpdateAdded, onCancel }) {
     setUploadedFiles(prev => prev.filter((_, i) => i !== index));
 
     try {
-      await fetch("/api/updates/upload/delete", {
+      await authFetch("/api/updates/upload/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

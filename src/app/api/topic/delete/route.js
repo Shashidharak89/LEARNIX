@@ -1,10 +1,11 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { resolveAuthenticatedUser } from "@/lib/authUser";
 import Subject from "@/models/Subject";
 import Topic from "@/models/Topic";
 
-export const DELETE = async (req) => {
+const handleDelete = async (req) => {
   try {
     if (!req.headers.get("authorization")?.startsWith("Bearer ")) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -74,3 +75,5 @@ export const DELETE = async (req) => {
     );
   }
 };
+
+export const DELETE = protectAcademic(handleDelete, { write: true });

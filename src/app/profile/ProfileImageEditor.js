@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { FiCamera, FiCheckCircle, FiAlertCircle, FiUploadCloud, FiCheck, FiCrop } from "react-icons/fi";
+import { getStoredToken } from "@/lib/clientAuth";
 import axios from "axios";
 import imageCompression from "browser-image-compression";
 import "./styles/UserProfile.css";
@@ -118,7 +119,7 @@ export default function ProfileImageEditor({ profileImage, setProfileImage, usn 
       formData.append("file", croppedImage || selectedImage);
 
       const res = await axios.put("/api/user/change-profileimg", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
+        headers: { Authorization: `Bearer ${getStoredToken() || ""}`, "Content-Type": "multipart/form-data" },
       });
 
       setProfileImage(res.data.user?.profileimg);

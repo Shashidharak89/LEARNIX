@@ -1,7 +1,8 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { seedQPData } from "@/lib/qpSeeder";
 
-export async function GET(req) {
+async function handleGet(req) {
     try {
         // Simple check - can be restricted later
         const authHeader = req.headers.get("authorization");
@@ -40,3 +41,5 @@ export async function GET(req) {
         );
     }
 }
+
+export const GET = protectAcademic(handleGet, { admin: true, write: true });

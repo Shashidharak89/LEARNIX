@@ -1,14 +1,16 @@
+import { fromOwnedUpdateFolder } from "@/lib/academic-access.mjs";
+import { protectAcademic } from "@/lib/academic-access";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import cloudinary from "@/lib/cloudinary";
 
-export const POST = async (req) => {
+const handlePost = async (req, _context, caller) => {
   try {
     await connectDB();
 
     const formData = await req.formData();
     const file = formData.get("file");
-    const userId = formData.get("userId");
+    const userId = caller._id;
 
     if (!file) return NextResponse.json({ error: "File is required" }, { status: 400 });
 
@@ -50,7 +52,7 @@ export const POST = async (req) => {
   }
 };
 
-export const DELETE = async (req) => {
+const handleDelete = async (req, _context, caller) => {
   try {
     let publicId = "";
     let resourceType = "";
@@ -73,6 +75,9 @@ export const DELETE = async (req) => {
     }
 
     const { destroyCloudinaryFile } = await import("@/lib/cloudinaryDelete");
+    if (!fromOwnedUpdateFolder(publicId, caller._id)) {
+      return NextResponse.json({ error: "Access denied." }, { status: 403 });
+    }
     const result = await destroyCloudinaryFile(publicId, resourceType);
 
     return NextResponse.json({
@@ -85,3 +90,6 @@ export const DELETE = async (req) => {
     return NextResponse.json({ error: "Failed to delete file from Cloudinary: " + (err.message || err) }, { status: 500 });
   }
 };
+
+export const POST = protectAcademic(handlePost, { write: true });
+export const DELETE = protectAcademic(handleDelete, { write: true });

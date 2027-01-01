@@ -1,9 +1,10 @@
+import { protectAcademic } from "@/lib/academic-access";
 import { parseUploadRights } from "@/lib/upload-rights.mjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Update from "@/models/Update";
 
-export async function POST(req) {
+async function handlePost(req, _context, caller) {
   try {
     await connectDB();
     const body = await req.json();
@@ -21,7 +22,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'This update cannot be edited by users' }, { status: 403 });
     }
 
-    if (update.userId.toString() !== String(userId)) {
+    if (update.userId.toString() !== String(caller._id)) {
       return NextResponse.json({ error: 'You are not authorized to edit this update' }, { status: 403 });
     }
 
@@ -37,3 +38,5 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
   }
 }
+
+export const POST = protectAcademic(handlePost, { write: true });
