@@ -1,3 +1,4 @@
+import { applyReviewedProblem, reviewedTestCases } from "@/lib/coding-reviewed.mjs";
 import { NextResponse } from "next/server";
 import { docClient, PROBLEMS_TABLE, TESTCASES_TABLE } from "@/lib/dynamodb";
 import { GetCommand, QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
@@ -69,7 +70,8 @@ export async function GET(req, { params }) {
       })
     );
 
-    const allTestCases = testCasesRes.Items || [];
+    problem = applyReviewedProblem(problem);
+    const allTestCases = reviewedTestCases(problem, testCasesRes.Items || []);
     // Sort by order
     allTestCases.sort((a, b) => (a.order || 999) - (b.order || 999));
 

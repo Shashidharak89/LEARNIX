@@ -1,9 +1,9 @@
 import { siteUrl } from "./site-url.mjs";
 
 export const PUBLIC_PAGES = [
-  "/", "/about", "/articles", "/cancellation-refund", "/compiler",
+  "/", "/about", "/articles", "/cancellation-refund",
   "/contact", "/feedback", "/developer-profile", "/disclaimer", "/help", "/learn", "/learn/quiz", "/learn/quiz/quizdeck",
-  "/learnix-code", "/learnix-code/problems", "/materials", "/privacy-policy", "/public-texts", "/qp", "/report-content",
+  "/materials", "/privacy-policy", "/public-texts", "/qp", "/report-content",
   "/shipping-delivery", "/support", "/terms", "/tools",
 ];
 

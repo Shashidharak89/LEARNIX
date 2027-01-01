@@ -1,3 +1,4 @@
+import { applyReviewedProblem } from "@/lib/coding-reviewed.mjs";
 import { NextResponse } from "next/server";
 import { docClient, PROBLEMS_TABLE } from "@/lib/dynamodb";
 import { ScanCommand } from "@aws-sdk/lib-dynamodb";
@@ -30,7 +31,7 @@ export async function GET(req) {
       })
     );
 
-    let items = (res.Items || []).filter((item) => item.isActive !== false);
+    let items = (res.Items || []).filter((item) => item.isActive !== false).map(applyReviewedProblem);
 
     // Filter by multiple topics if specified (matches if problem has ANY of the selected topics)
     if (topicList.length > 0 && !topicList.includes("all")) {

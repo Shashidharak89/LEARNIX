@@ -1,3 +1,4 @@
+import { publicCodingResult } from "@/lib/coding-test-results.mjs";
 import { NextResponse } from "next/server";
 import { docClient, SUBMISSIONS_TABLE, PROBLEMS_TABLE } from "@/lib/dynamodb";
 import { QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
@@ -63,7 +64,13 @@ export async function GET(req) {
     }
 
     const res = await docClient.send(new QueryCommand(queryParams));
-    const submissions = res.Items || [];
+    const submissions = (res.Items || []).map((submission) => ({
+      ...submission,
+      error: submission.error && submission.results?.some((result) => result.isSample !== true)
+        ? "Execution failed during submission."
+        : submission.error,
+      results: submission.results?.map(publicCodingResult),
+    }));
 
     return NextResponse.json({
       success: true,

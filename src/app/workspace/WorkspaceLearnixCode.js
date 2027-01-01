@@ -18,9 +18,9 @@ const FALLBACK_PROBLEMS = [
   {
     order: 2,
     problemId: "longest-consecutive-sequence",
-    title: "Longest Consecutive Sequence",
+    title: "Longest Unbroken ID Run",
     difficulty: "Medium",
-    tags: ["Arrays", "Hash Table"],
+    tags: ["Arrays", "Hash Tables"],
   },
   {
     order: 3,

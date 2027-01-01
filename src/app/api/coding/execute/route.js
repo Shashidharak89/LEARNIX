@@ -1,3 +1,5 @@
+import { publicCodingResult } from "@/lib/coding-test-results.mjs";
+import { reviewedTestCases } from "@/lib/coding-reviewed.mjs";
 import { NextResponse } from "next/server";
 import { docClient, PROBLEMS_TABLE, TESTCASES_TABLE, SUBMISSIONS_TABLE } from "@/lib/dynamodb";
 import { GetCommand, QueryCommand, ScanCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
@@ -135,7 +137,7 @@ export async function POST(req) {
       })
     );
 
-    const allTestCases = testCasesRes.Items || [];
+    const allTestCases = reviewedTestCases(problem, testCasesRes.Items || []);
     allTestCases.sort((a, b) => (a.order || 999) - (b.order || 999));
 
     let targetCases = [];
@@ -172,11 +174,11 @@ export async function POST(req) {
       // Run only sample test cases
       targetCases = allTestCases.filter((tc) => tc.isSample === true);
       if (targetCases.length === 0) {
-        targetCases = allTestCases.slice(0, 3);
+        return NextResponse.json({ success: false, error: "No public examples are available. Run with custom input." }, { status: 400 });
       }
     } else {
       // Submit mode: run ALL test cases (both sample and hidden)
-      targetCases = allTestCases;
+      targetCases = allTestCases.map((testCase) => ({ ...testCase, isSample: testCase.isSample === true }));
     }
 
     // Execute code. When submitting, stopOnFailure is false so that all test cases run and all passing ones are counted.
@@ -216,18 +218,11 @@ export async function POST(req) {
     }
 
     // In submit mode, sanitize results for display
-    const sanitizedResults = (executionResult.results || []).map((res) => {
-      if (mode === "submit" && !res.isSample && res.passed) {
-        return {
-          testCaseId: res.testCaseId,
-          order: res.order,
-          isSample: false,
-          passed: true,
-          runtimeMs: res.runtimeMs,
-        };
-      }
-      return res;
-    });
+    const sanitizedResults = (executionResult.results || []).map(publicCodingResult);
+    const containsHiddenCases = targetCases.some((testCase) => testCase.isSample !== true);
+    const publicError = containsHiddenCases && executionResult.error
+      ? "Execution failed during submission."
+      : executionResult.error;
 
     let submissionRecord = null;
 
@@ -249,7 +244,7 @@ export async function POST(req) {
         code,
         language: selectedLang,
         status: executionResult.status,
-        error: executionResult.error || null,
+        error: publicError || null,
         totalRuntime: executionResult.totalRuntime,
         passedTestCases: executionResult.passedTestCases,
         totalTestCases: targetCases.length,
@@ -278,7 +273,7 @@ export async function POST(req) {
       success: true,
       mode,
       status: executionResult.status,
-      error: executionResult.error,
+      error: publicError,
       totalRuntime: executionResult.totalRuntime,
       passedTestCases: executionResult.passedTestCases,
       totalTestCases: targetCases.length,
