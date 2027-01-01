@@ -77,7 +77,7 @@ export default function LearnixCodeBanner() {
           </p>
 
           <div className="lcb-features">
-            <AnimatedFeatureChip icon={ZapIcon} text="10+ Curated Problems" />
+            <AnimatedFeatureChip icon={ZapIcon} text="Coding Challenges" />
             <AnimatedFeatureChip icon={LaptopIcon} text="Interactive IDE" />
             <AnimatedFeatureChip icon={CheckCheckIcon} text="Automated Test Cases" />
           </div>

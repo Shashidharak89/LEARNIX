@@ -64,7 +64,7 @@ export default function Tools() {
             TOOLS
           </h1>
           <p className="tools-subtitle">
-            Quickly share files and text with anyone, anywhere.
+            Learnix provides temporary file and text-sharing tools that allow users to transfer content between devices using generated access codes. Shared content is subject to the applicable file-size limits and expiration periods displayed within each tool.
           </p>
           <div className="tools-action-buttons">
             <button

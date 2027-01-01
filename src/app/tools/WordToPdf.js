@@ -421,7 +421,7 @@ export default function FileUploadDownload({ forceExpandTrigger }) {
                         <span>· {Math.round(fetchedFile.size / 1024)} KB</span>
                       )}
                       <span style={{ color: "#d97706", display: "inline-flex", alignItems: "center", gap: 3 }}>
-                        <FiClock size={11} /> Auto-deletes in 24h
+                        <FiClock size={11} /> Access expires 24h after upload
                       </span>
                     </span>
                   </div>
@@ -484,7 +484,7 @@ export default function FileUploadDownload({ forceExpandTrigger }) {
               ) : (
                 <>
                   <p className="tool-upload-zone-label">Click to choose or drag &amp; drop</p>
-                  <p className="tool-upload-zone-hint">Supports all file types · Direct upload · Auto-deletes in 24h</p>
+                  <p className="tool-upload-zone-hint">Direct upload · Access expires 24h after upload</p>
                 </>
               )}
             </div>

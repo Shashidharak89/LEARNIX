@@ -1,3 +1,4 @@
+/* global WebSocket, confirm, performance */
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -804,7 +805,7 @@ export default function OnlineCompilerPage() {
           <div className="lco-info-item">
             <FiCpu size={14} className="lco-info-icon" />
             <span>
-              <strong>JavaScript:</strong> Runs 100% locally in your browser with <strong>zero limits</strong> and instant execution.
+              <strong>JavaScript:</strong> Runs locally in your browser.
             </span>
           </div>
         </footer>

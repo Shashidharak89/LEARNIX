@@ -2,7 +2,7 @@
 "use client";
 import { useState } from "react";
 import {
-  FiUpload, FiDownload, FiShare2, FiClock, FiShield, FiInfo,
+  FiUpload, FiDownload, FiShare2, FiClock, FiInfo,
   FiEdit3, FiCode, FiLock, FiUnlock, FiCopy, FiChevronDown, FiChevronUp
 } from "react-icons/fi";
 import "./styles/ToolsInfo.css";
@@ -48,8 +48,7 @@ export default function ToolsInfo() {
             </div>
 
             <p style={{ fontSize: "0.82rem", color: "var(--tool-gray-500)", margin: "0 0 14px" }}>
-              Upload any file to the cloud and share it instantly using a unique File ID.
-              Free to use · No signup required · Up to 100 MB per file.
+              Standard uploads receive a four-character File ID with one letter, one digit and two letters. Custom IDs use 3–20 letters, digits, hyphens or underscores. File Upload + uses a six-character alphanumeric code and supports files up to 100 MB.
             </p>
 
             <div style={{ marginBottom: 14 }}>
@@ -57,9 +56,9 @@ export default function ToolsInfo() {
                 How it works
               </div>
               {[
-                { n: 1, t: "Upload", d: "Click the upload zone or drag & drop any file (up to 100 MB)." },
+                { n: 1, t: "Upload", d: "Select a file or drag it into the upload area." },
                 { n: 2, t: "Get your ID", d: "After upload you receive a unique File ID." },
-                { n: 3, t: "Share & download", d: "Share the File ID. Anyone can download it instantly." },
+                { n: 3, t: "Share & download", d: "Share the File ID. Recipients can retrieve the file while it is available." },
               ].map(s => (
                 <div key={s.n} className="tool-info-step">
                   <div className="tool-info-step-num">{s.n}</div>
@@ -73,10 +72,10 @@ export default function ToolsInfo() {
 
             <div className="tool-features-grid">
               {[
-                { icon: <FiUpload />, t: "Easy Upload", d: "All file types up to 100 MB" },
-                { icon: <FiDownload />, t: "Quick Download", d: "Instant download via File ID" },
+                { icon: <FiUpload />, t: "Easy Upload", d: "Select a file from your device" },
+                { icon: <FiDownload />, t: "Quick Download", d: "Retrieve available files by ID" },
                 { icon: <FiShare2 />, t: "Easy Sharing", d: "Share the ID with anyone" },
-                { icon: <FiClock />, t: "Auto-expiry", d: "Files deleted after 24 hours" },
+                { icon: <FiClock />, t: "Auto-expiry", d: "Standard file IDs expire after 24 hours" },
               ].map(f => (
                 <div key={f.t} className="tool-feature-item">
                   <span className="tool-feature-icon">{f.icon}</span>
@@ -90,10 +89,8 @@ export default function ToolsInfo() {
 
             <div style={{ marginTop: 12 }}>
               <div className="tool-badge-row">
-                <span className="tool-badge"><FiShield size={11} /> Secure</span>
                 <span className="tool-badge">No signup</span>
                 <span className="tool-badge">Free</span>
-                <span className="tool-badge">100 MB limit</span>
                 <span className="tool-badge">24h expiry</span>
               </div>
             </div>
@@ -107,9 +104,7 @@ export default function ToolsInfo() {
             </div>
 
             <p style={{ fontSize: "0.82rem", color: "var(--tool-gray-500)", margin: "0 0 14px" }}>
-              Share text snippets instantly using a short code.
-              Useful for sharing code, notes, messages, and more.
-              Texts expire after 24 hours.
+              Text Share generates a six-character code by default. Custom codes use 3–20 lowercase letters or digits. Text shares are scheduled for cleanup after 24 hours.
             </p>
 
             <div style={{ marginBottom: 14 }}>
@@ -119,7 +114,7 @@ export default function ToolsInfo() {
               {[
                 { n: 1, t: "Write", d: "Type or paste any text in the Share Text field." },
                 { n: 2, t: "Generate code", d: "Click Generate Code — you get a short shareable code." },
-                { n: 3, t: "Retrieve", d: "Anyone with the code can fetch your text instantly." },
+                { n: 3, t: "Retrieve", d: "Anyone with the code can retrieve available text." },
                 { n: 4, t: "Edit (optional)", d: "Enable Edit Access so recipients can update the text too." },
               ].map(s => (
                 <div key={s.n} className="tool-info-step">

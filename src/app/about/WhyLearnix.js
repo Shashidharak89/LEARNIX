@@ -8,7 +8,7 @@ const points = [
   {
     icon: <FaUsers />,
     title: "Easy Access for Everyone",
-    desc: "Students can explore and download study materials without logging in, making learning open and accessible.",
+    desc: "Explore organized academic resources, discover relevant study materials, and sign in to access protected educational content.",
   },
   {
     icon: <FaRegLightbulb />,

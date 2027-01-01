@@ -1,3 +1,4 @@
+/* global XMLHttpRequest */
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -416,7 +417,7 @@ export default function FileUploadPlus({ forceExpandTrigger }) {
               </span>
             </div>
             <span className="tool-card-subtitle">
-              High-speed edge upload · 6-character code · Auto-deletes in 24h
+              Cloudflare upload · 6-character code · Cached for up to 24h
             </span>
           </div>
         </div>
@@ -476,7 +477,7 @@ export default function FileUploadPlus({ forceExpandTrigger }) {
                 <span className="tool-plus-ticket-label">Share this 6-character code:</span>
                 <div className="tool-plus-ticket-code">{resultTicket.code}</div>
                 <div className="tool-plus-ticket-meta">
-                  <strong>{resultTicket.name}</strong> · {formatSize(resultTicket.size)} · Auto-deletes in 24 hours
+                  <strong>{resultTicket.name}</strong> · {formatSize(resultTicket.size)} · Available for up to 24 hours
                 </div>
 
                 <div className="tool-plus-ticket-actions">
@@ -529,7 +530,7 @@ export default function FileUploadPlus({ forceExpandTrigger }) {
                 <>
                   <p className="tool-upload-zone-label">Click to choose or drag &amp; drop</p>
                   <p className="tool-upload-zone-hint">
-                    Ultra-fast edge delivery · Supports up to 100 MB · Auto-deletes in 24h
+                    Supports up to 100 MB · Cached for up to 24h
                   </p>
                 </>
               )}

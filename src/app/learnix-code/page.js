@@ -145,20 +145,20 @@ export default function LearnixCodeHomePage() {
 
           <div className="lch-stats-row">
             <div className="lch-stat-card">
-              <span className="lch-stat-num">{totalProblems > 0 ? `${totalProblems}+` : "10+"}</span>
+              <span className="lch-stat-num">{totalProblems > 0 ? totalProblems : "—"}</span>
               <span className="lch-stat-label">Coding Challenges</span>
             </div>
             <div className="lch-stat-card">
-              <span className="lch-stat-num">{totalTopics > 0 ? `${totalTopics}` : "22"}</span>
+              <span className="lch-stat-num">{totalTopics > 0 ? totalTopics : "—"}</span>
               <span className="lch-stat-label">Core Topics</span>
             </div>
             <div className="lch-stat-card">
-              <span className="lch-stat-num">&lt; 5ms</span>
+              <span className="lch-stat-num">Test Cases</span>
               <span className="lch-stat-label">Automated Evaluation</span>
             </div>
             <div className="lch-stat-card">
-              <span className="lch-stat-num">100% Free</span>
-              <span className="lch-stat-label">No Login Required</span>
+              <span className="lch-stat-num">Guest Runs</span>
+              <span className="lch-stat-label">Sign In to Submit</span>
             </div>
           </div>
         </section>

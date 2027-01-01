@@ -2287,7 +2287,7 @@ export default function LeetCodeIDE({ initialProblemId = "add-two-numbers", base
                 You are currently testing in guest mode. You can freely run and verify your code using the <strong>Run</strong> button without logging in.
               </p>
               <p style={{ margin: "0 0 1.5rem 0", color: "var(--lc-text-secondary)", fontSize: "0.9rem", lineHeight: 1.6 }}>
-                To <strong>Submit</strong> your solution against all 10 hidden testcases, verify your solution, and store your submission history in DynamoDB, please log in with your Learnix account.
+                To <strong>Submit</strong> your solution against the submission test cases, verify your solution, and store your submission history in DynamoDB, please log in with your Learnix account.
               </p>
 
               <div className="lc-modal-actions">

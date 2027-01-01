@@ -21,6 +21,9 @@ export default async function sitemap() {
     ...PUBLIC_PAGES.map((page) => ({ url: siteUrl(page) })),
     ...quizData.concepts.filter(({ dataFile }) => dataFile).map(({ id }) => ({ url: siteUrl(`/learn/quiz/${id}`) })),
     ...articleCategories.map(({ id }) => ({ url: siteUrl(categoryPath(id)) })),
-    ...articles.map(({ id }) => ({ url: siteUrl(articlePath(id)) })),
+    ...articles.map(({ id, updatedDate }) => ({
+      url: siteUrl(articlePath(id)),
+      ...(updatedDate && { lastModified: updatedDate }),
+    })),
   ];
 }

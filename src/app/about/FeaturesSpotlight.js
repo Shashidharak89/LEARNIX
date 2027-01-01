@@ -13,7 +13,7 @@ const features = [
   {
     icon: <FaSearch />,
     title: "Discover Study Materials",
-    desc: "Easily search, explore, and download shared study materials without logging in — fast and free access to what you need.",
+    desc: "Explore organized academic resources, discover relevant study materials, and sign in to access protected educational content.",
   },
   {
     icon: <FaFileUpload />,
@@ -23,7 +23,7 @@ const features = [
   {
     icon: <FaFileDownload />,
     title: "Universal File Sharing",
-    desc: "Share any type of file across devices using a unique access code — perfect for private exchanges and quick sharing.",
+    desc: "Learnix provides temporary file and text-sharing tools that allow users to transfer content between devices using generated access codes. Shared content is subject to the applicable file-size limits and expiration periods displayed within each tool.",
   },
   {
     icon: <FaCommentDots />,

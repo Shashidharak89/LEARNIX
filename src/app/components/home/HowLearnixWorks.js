@@ -15,36 +15,36 @@ import "./styles/HowLearnixWorks.css";
 const STEPS = [
   {
     num: "1",
-    title: "Explore study materials",
-    desc: "Anyone can explore and download shared study materials without logging in. This helps students quickly access useful academic resources.",
+    title: "Discover learning resources",
+    desc: "Explore available subjects, educational articles, academic resource listings and practice tools.",
     icon: SearchIcon,
     accent: "blue",
   },
   {
     num: "2",
-    title: "Use file-sharing tools without login",
-    desc: "Learnix provides device-to-device file-sharing tools that can be used without creating an account. Users can upload files and share them instantly using an access code.",
+    title: "Sign in to access protected materials",
+    desc: "Create an account or use an available sign-in method to access protected study materials and academic resources.",
     icon: ShareIcon,
     accent: "yellow",
   },
   {
     num: "3",
-    title: "Upload files and get an access code",
-    desc: "For file sharing, users can upload any type of file such as ZIP, PDF, images, or documents. After uploading, a unique access code is generated to download the file from any device.",
+    title: "Practice and strengthen your knowledge",
+    desc: "Improve your understanding through interactive quizzes, educational tutorials and programming exercises.",
     icon: KeyIcon,
     accent: "blue",
   },
   {
     num: "4",
-    title: "Login only for study material uploads",
-    desc: "To upload study materials such as PDFs and images to the learning section, users must log in. This helps maintain content quality and organization.",
+    title: "Share educational content responsibly",
+    desc: "Registered users can contribute educational materials they own or are authorized to distribute, subject to Learnix's content policies.",
     icon: LogInIcon,
     accent: "yellow",
   },
   {
     num: "5",
-    title: "Learn and contribute",
-    desc: "Students can learn from shared materials and optionally contribute study resources after logging in, helping others in the learning community.",
+    title: "Organize and continue learning",
+    desc: "Use available bookmarking, personal workspace and learning tools to organize resources and continue your studies.",
     icon: SparklesIcon,
     accent: "blue",
   },
@@ -109,7 +109,7 @@ export default function HowLearnixWorks() {
             How <span className="lx-work-brand">LEARNIX<span className="lx-work-underline" /></span> Works
           </h2>
           <p className="lx-work-subtitle">
-            Learnix follows a simple, transparent process that allows students to access verified learning resources and collaborate easily.
+            Explore organized academic resources, discover relevant study materials, and sign in to access protected educational content.
           </p>
         </div>
 

@@ -14,7 +14,7 @@ const features = [
   {
     icon: <FaBook />,
     title: "Explore Resources Effortlessly",
-    desc: "Browse and download study materials without logging in — fast, open, and free.",
+    desc: "Explore organized academic resources, discover relevant study materials, and sign in to access protected educational content.",
   },
   {
     icon: <FaUsers />,
@@ -29,7 +29,7 @@ const features = [
   {
     icon: <FaDownload />,
     title: "Access Anywhere",
-    desc: "Downloaded files are accessible on any device with the code.",
+    desc: "Recipients can use the access code to retrieve available files before they expire.",
   },
   {
     icon: <FaComments />,

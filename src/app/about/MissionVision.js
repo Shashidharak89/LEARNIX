@@ -19,9 +19,7 @@ const MissionVision = () => {
             <div className="mv-text">
               <h3 className="mv-card-title">Our Mission</h3>
               <p className="mv-card-desc">
-                To empower students with easy access to high-quality study
-                materials and collaborative tools, helping learners grow
-                academically and share knowledge seamlessly.
+                To make learning more organized, accessible and effective through meaningful educational content, practical tools and responsible academic collaboration.
               </p>
             </div>
           </div>
@@ -33,9 +31,7 @@ const MissionVision = () => {
             <div className="mv-text">
               <h3 className="mv-card-title">Our Vision</h3>
               <p className="mv-card-desc">
-                To become the go-to learning platform where students can
-                learn smarter, contribute resources, and build a thriving
-                community of shared academic success.
+                To build a trusted learning platform that supports students in developing academic knowledge, technical skills and confidence throughout their educational journey.
               </p>
             </div>
           </div>

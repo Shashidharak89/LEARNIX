@@ -37,7 +37,7 @@ export async function generateMetadata({ params }) {
     twitter: { card: "summary_large_image", title, description, images: [siteUrl(article.image)] },
     openGraph: {
       ...metadata.openGraph, type: "article", images: [siteUrl(article.image)],
-      publishedTime: article.date, authors: [siteUrl("/about")],
+      publishedTime: article.date, modifiedTime: article.updatedDate, authors: [siteUrl("/about")],
     },
   };
 }
@@ -57,6 +57,7 @@ export default async function ArticleDetailPage({ params }) {
     image: [siteUrl(article.image)],
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     datePublished: article.date,
+    ...(article.updatedDate && { dateModified: article.updatedDate }),
     author: { "@type": "Organization", name: article.author, url: siteUrl("/about") },
     publisher: { "@type": "Organization", name: "Learnix", url: siteUrl("/") },
     inLanguage: "en",
@@ -81,6 +82,11 @@ export default async function ArticleDetailPage({ params }) {
                   <FaCalendarAlt className="meta-icon" aria-hidden="true" />
                   <time dateTime={article.date}>{formatArticleDate(article.date, "long")}</time>
                 </span>
+                {article.updatedDate && (
+                  <span className="meta-item">
+                    Updated <time dateTime={article.updatedDate}>{formatArticleDate(article.updatedDate, "long")}</time>
+                  </span>
+                )}
                 <span className="meta-item"><FaClock className="meta-icon" aria-hidden="true" />{articleReadingTime(article)}</span>
                 <Link href="/about" className="meta-item"><FaUser className="meta-icon" aria-hidden="true" />{article.author}</Link>
               </div>
@@ -92,7 +98,7 @@ export default async function ArticleDetailPage({ params }) {
               <ImageContainer imageUrl={article.image} altText="" />
             </div>
             <div className="article-content">
-              {article.category ? (
+              {article.category || article.updatedDate ? (
                 <Markdown remarkPlugins={[remarkGfm]}>{article.content}</Markdown>
               ) : article.content.split("\n\n").map((paragraph, index) => (
                 <p className="article-paragraph" key={index}>{paragraph}</p>

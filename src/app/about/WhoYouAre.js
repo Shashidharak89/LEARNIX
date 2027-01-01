@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { FaUserGraduate, FaSchool, FaExternalLinkAlt } from "react-icons/fa";
+import { FaExternalLinkAlt } from "react-icons/fa";
 import "./styles/WhoYouAre.css";
 import ImageContainer from "../components/ImageContainer";
 
@@ -16,18 +16,17 @@ const WhoYouAre = () => {
         <h2 className="who-title">Who We Are</h2>
 
         <p className="who-text">
-          I am <strong>Shashidhara K</strong>, a student of <strong>MCA</strong> at{" "}
-          <strong>NMAM Institute of Technology, Nitte</strong>, currently pursuing 1st year MCA.
+          Learnix is an independent educational platform founded and developed by Shashidhara K, an MCA student at NMAM Institute of Technology, Nitte.
         </p>
-
         <p className="who-text">
-          <FaUserGraduate className="who-inline-icon" /> Learnix is a platform I built for students to
-          refer to for educational purposes — sharing resources and study materials easily.
+          The platform was created to address the challenges students face when discovering, organizing and sharing academic resources. Learnix brings educational articles, study materials, question papers, programming exercises and interactive learning tools together in one place.
         </p>
-
+        <h3 className="who-title">Platform Access</h3>
         <p className="who-text">
-          Here, you can find and download study materials directly for free, helping students learn
-          smarter and access resources without barriers.
+          Learnix provides public educational articles and selected learning tools without mandatory registration. Authentication is required for protected academic resources, content contributions and personalized features.
+        </p>
+        <p className="who-text">
+          Learnix is independently developed and is not an official university or college portal.
         </p>
 
         <p className="who-text">

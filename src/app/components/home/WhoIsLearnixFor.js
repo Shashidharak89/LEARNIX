@@ -134,9 +134,7 @@ export default function WhoIsLearnixFor() {
             </p>
 
             <p>
-              To upload study materials or use file-sharing tools, users must
-              create an account. Accessing shared materials, however, can be
-              done without login in many cases.
+              Explore organized academic resources, discover relevant study materials, and sign in to access protected educational content. Temporary file and text sharing is available separately through Learnix Tools.
             </p>
 
             {/* Join CTA */}

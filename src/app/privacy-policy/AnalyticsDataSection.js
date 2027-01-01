@@ -15,16 +15,9 @@ export default function AnalyticsDataSection() {
         </h2>
       </div>
 
-      <p className="tp-plain">
-        Learnix uses Google Analytics to understand website traffic and usage. Google Analytics may receive information about pages visited, interactions, browsers or devices, and approximate location.
-      </p>
 
       <p className="tp-plain">
-        See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="tp-link">Google&apos;s Privacy Policy</a> or use the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="tp-link">Google Analytics Opt-out Browser Add-on</a>.
-      </p>
-
-      <p className="tp-plain">
-        Learnix also counts visits by page and day. Search reports may include search terms, source, time, and available details such as account identifiers, IP address, browser information, and operating system.
+        Learnix counts visits by page and day. Search reports may include search terms, source, time, and available details such as account identifiers, IP address, browser information, and operating system.
       </p>
 
       <p className="tp-plain">

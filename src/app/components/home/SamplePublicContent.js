@@ -86,7 +86,7 @@ export default function SamplePublicContent() {
             <ul className="lx-hub-feature-list">
               <li>
                 <span className="lx-hub-dot lx-hub-dot--blue" />
-                <span>Over <strong>3,000+</strong> curated practice questions</span>
+                <span>Practice questions organized by subject</span>
               </li>
               <li>
                 <span className="lx-hub-dot lx-hub-dot--yellow" />

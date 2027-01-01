@@ -14,10 +14,10 @@ import ImageContainer from "../ImageContainer";
 import "./styles/WhatIsLearnix.css";
 
 const KEY_POINTS = [
-  "Access study materials uploaded by students without login",
-  "Download complete semester-wise learning resources",
-  "Study material uploads support PDF and image files only",
-  "File-sharing tools support all file types (ZIP, JPEG, DOCX, etc.)",
+  "Explore organized academic resources, discover relevant study materials, and sign in to access protected educational content.",
+  "Browse available materials organized by semester",
+  "Contribute resources you own or have permission to share",
+  "Transfer files and text using temporary access codes",
 ];
 
 function AnimatedPoint({ text }) {
@@ -79,9 +79,7 @@ export default function WhatIsLearnix() {
 
         {/* Short intro */}
         <p className="lx-what-intro">
-          Learnix is a collaborative educational platform where students from
-          different colleges can share, access, and download study materials
-          to improve their academic understanding.
+          Learnix is an independent educational platform designed to help students discover academic resources, strengthen their computer science fundamentals, practice programming and collaborate responsibly. Public educational articles and available practice tools can be explored without mandatory registration, while protected academic resources require authentication.
         </p>
 
         {/* Key points as Apple widget mini rows */}
@@ -98,25 +96,7 @@ export default function WhatIsLearnix() {
           }`}
         >
           <div className="lx-extra-inner">
-            <p>
-              Learnix provides separate tools for learning and file sharing.
-              For study materials, users can upload only PDFs and images, which
-              are securely stored in the cloud and optimized for direct viewing.
-            </p>
-
-            <p>
-              For device-to-device file sharing, users can upload any type of
-              file such as ZIP, JPEG, DOCX, or other formats. After uploading,
-              a unique access code is generated that allows downloading from
-              any device at any time.
-            </p>
-
-            <p>
-              Uploaded files can be accessed by others without login using the
-              access code. However, to upload files or study materials, users
-              must log in. Learnix also supports private uploads for restricted
-              access.
-            </p>
+            <p>Learnix provides temporary file and text-sharing tools that allow users to transfer content between devices using generated access codes. Shared content is subject to the applicable file-size limits and expiration periods displayed within each tool.</p>
 
             <div
               className="lx-what-note"

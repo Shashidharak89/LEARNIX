@@ -12,15 +12,15 @@ const items = [
   },
   {
     icon: <FaUpload />,
-    text: `Registered users can log in to upload study materials in the form of PDF or images, helping the community grow with more valuable content.`,
+    text: `Registered users can contribute learning resources they own or have permission to distribute.`,
   },
   {
     icon: <FaDownload />,
-    text: `Browse and download study materials such as notes, question papers, and resources shared by other students — all completely free.`,
+    text: `Sign in to access protected notes, question papers and other shared academic resources.`,
   },
   {
     icon: <FaTools />,
-    text: `Use the built-in file sharing tool to upload raw files and download them across devices using a unique 4-digit code that expires after 24 hours.`,
+    text: `Learnix provides temporary file and text-sharing tools that allow users to transfer content between devices using generated access codes. Shared content is subject to the applicable file-size limits and expiration periods displayed within each tool.`,
   },
 ];
 

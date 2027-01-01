@@ -702,7 +702,7 @@ export default function TextShareTool({ forceExpandTrigger }) {
           )}
 
           <p className="tool-notice-text" style={{ padding: "0 4px", marginTop: 4 }}>
-            Texts expire after 24 hours. Do not share sensitive information.
+            Text shares are scheduled for cleanup after 24 hours. Do not share sensitive information.
           </p>
         </div>
       )}

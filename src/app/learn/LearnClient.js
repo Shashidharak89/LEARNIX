@@ -1,3 +1,4 @@
+/* global SpeechSynthesisUtterance */
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -779,7 +780,7 @@ export default function LearnClient() {
       >
         <div className="learn-hero-content">
           <div className="learn-hero-badge-row">
-            <span className="learn-stats-chip">3000+ Questions</span>
+            <span className="learn-stats-chip">Practice Questions</span>
           </div>
 
           <h1 className="learn-hero-title">Learn</h1>

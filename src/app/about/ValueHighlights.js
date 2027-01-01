@@ -8,7 +8,7 @@ const highlights = [
   {
     icon: <FaGraduationCap />,
     title: "Accessible Content for All",
-    desc: "Explore study materials without login — helping students access useful academic resources quickly.",
+    desc: "Explore organized academic resources, discover relevant study materials, and sign in to access protected educational content.",
   },
   {
     icon: <FaHandHoldingHeart />,

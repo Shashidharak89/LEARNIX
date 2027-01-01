@@ -16,32 +16,32 @@ const steps = [
   {
     step: "01",
     icon: <FaSearch />,
-    title: "Explore study materials",
-    desc: "Anyone can explore and download shared study materials without logging in. This helps students quickly access useful academic resources.",
+    title: "Discover learning resources",
+    desc: "Explore available subjects, educational articles, academic resource listings and practice tools.",
   },
   {
     step: "02",
     icon: <FaShareAlt />,
-    title: "Use file-sharing tools without login",
-    desc: "Learnix provides device-to-device file-sharing tools that can be used without creating an account. Files can be shared instantly using an access code.",
+    title: "Sign in to access protected materials",
+    desc: "Create an account or use an available sign-in method to access protected study materials and academic resources.",
   },
   {
     step: "03",
     icon: <FaKey />,
-    title: "Upload files and get an access code",
-    desc: "Users can upload any type of file such as ZIP, PDF, images, or documents. A unique access code is generated to download the file from any device.",
+    title: "Practice and strengthen your knowledge",
+    desc: "Improve your understanding through interactive quizzes, educational tutorials and programming exercises.",
   },
   {
     step: "04",
     icon: <FaSignInAlt />,
-    title: "Login only for study material uploads",
-    desc: "To upload study materials like PDFs and images to the learning section, users must log in. This helps maintain content quality and organization.",
+    title: "Share educational content responsibly",
+    desc: "Registered users can contribute educational materials they own or are authorized to distribute, subject to Learnix's content policies.",
   },
   {
     step: "05",
     icon: <FaUsers />,
-    title: "Learn and contribute",
-    desc: "Students can learn from shared materials and optionally contribute resources after logging in, helping others in the learning community.",
+    title: "Organize and continue learning",
+    desc: "Use available bookmarking, personal workspace and learning tools to organize resources and continue your studies.",
   },
 ];
 

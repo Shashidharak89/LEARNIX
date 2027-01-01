@@ -15,20 +15,20 @@ import "./styles/WhyLearnixTrustworthy.css";
 
 const TRUST_POINTS = [
   {
-    title: "Secure Cloud Storage",
-    desc: "All study materials and media are stored in reliable Cloudinary cloud storage with automated redundancy.",
+    title: "File Storage",
+    desc: "Learnix uses Cloudinary to host files and images. Some study materials and question papers link to other file hosts.",
     icon: ServerIcon,
     accent: "blue",
   },
   {
     title: "Protected User Data",
-    desc: "User information is safeguarded in isolated MongoDB databases with role-based access control.",
+    desc: "Learnix stores account records in MongoDB and applies permissions to protected features.",
     icon: ShieldCheckIcon,
     accent: "yellow",
   },
   {
     title: "Hashed Authentication",
-    desc: "Passwords are salted and cryptographically hashed using bcrypt, ensuring credentials are never exposed.",
+    desc: "Passwords managed by Learnix are hashed with bcrypt before storage.",
     icon: LockIcon,
     accent: "blue",
   },
@@ -84,7 +84,7 @@ export default function WhyLearnixTrustworthy() {
           <div className="lx-trust-badge-icon">
             <ShieldCheckIcon ref={badgeIconRef} size={14} />
           </div>
-          <span>Security &amp; Privacy First</span>
+          <span>Security &amp; Privacy</span>
         </div>
 
         {/* Header */}
@@ -93,7 +93,7 @@ export default function WhyLearnixTrustworthy() {
             Why <span className="lx-trust-brand">LEARNIX<span className="lx-trust-underline" /></span> is Trustworthy
           </h2>
           <p className="lx-trust-subtitle">
-            Built with strict data security, cryptographic authentication, and cloud isolation so students can focus on learning with complete peace of mind.
+            Learn how Learnix handles account access, uploads and temporary sharing.
           </p>
         </div>
 
@@ -112,11 +112,11 @@ export default function WhyLearnixTrustworthy() {
         >
           <div className="lx-trust-extra-inner">
             <p>
-              Learnix follows responsible data-handling practices to ensure that user sessions, uploaded content, and authentication tokens are managed securely. Sensitive operations are protected with rigorous middleware validations.
+              Learnix applies sign-in and permission checks to protected features.
             </p>
 
             <p>
-              Uploaded study materials and shared files are isolated per student or temporary access code, preventing unauthorized access. Private notes and assignments remain restricted to their owners.
+              Temporary shares are available to recipients who have the access code while the share remains available. Keep and other personal features require sign-in.
             </p>
 
             <p>

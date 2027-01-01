@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
           <p className="pp-plain">
             Learnix is committed to protecting the privacy of our users. This Privacy Policy describes what information we collect, how we use it, and the choices you have regarding your information.
           </p>
-          <p className="pp-meta">Last updated: <time dateTime="2026-12-31">December 31, 2026</time></p>
+          <p className="pp-meta">Last updated: <time dateTime="2027-01-01">January 1, 2027</time></p>
         </section>
 
         <section className="pp-card" aria-labelledby="pp-intro-section">
@@ -75,11 +75,6 @@ export default function PrivacyPolicyPage() {
           <p className="pp-plain">
             Where required, Learnix will request appropriate consent for advertising-related cookies and data processing. Users may manage their preferences through the applicable consent management interface.
           </p>
-          <p className="pp-plain">
-            Learnix also uses Infolinks for advertising. Infolinks and its partners may use cookies and collect device and usage information to deliver and measure ads. See the{" "}
-            <a href="https://sites0001.infolinks.com/privacy-policy" className="pp-link" target="_blank" rel="noopener noreferrer">Infolinks Privacy Policy</a>{" "}
-            and the <a href="https://sites0001.infolinks.com/support/quality/can-my-visitors-choose-not-to-see-infolinks-ads" className="pp-link" target="_blank" rel="noopener noreferrer">Infolinks ad controls</a>.
-          </p>
         </section>
 
         <section className="pp-card" aria-labelledby="pp-storage">
@@ -88,7 +83,7 @@ export default function PrivacyPolicyPage() {
             <h2 id="pp-storage" className="pp-subtitle">Data Storage and Security</h2>
           </div>
           <p className="pp-plain">
-            Learnix uses MongoDB for account and session records, resource and update records, temporary text shares, support submissions, and payment records. Amazon DynamoDB stores Learn Later bookmarks, Keep entries, and records for features such as page counts, searches, and account activity. Redis supports session management.
+            Learnix uses MongoDB for account and session records, resource and update records, temporary text shares, support submissions, and payment records. Amazon DynamoDB stores Learn Later bookmarks, Keep entries, and records for features such as page counts, searches, and account activity. Redis supports session management and account activity processing.
           </p>
           <p className="pp-plain">
             Cloudinary hosts files and images for features including Resources, Updates, Keep attachments, and the standard file-sharing tool. File Upload + uses Cloudflare Workers and its cache. Some study material and question paper records link to externally hosted files.
