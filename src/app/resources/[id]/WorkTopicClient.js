@@ -10,7 +10,7 @@ import ShareToUsersModal from "./ShareToUsersModal";
 import { restoreResourceSession } from "@/lib/clientAuth";
 import { LockIcon } from "@animateicons/react/lucide";
 
-const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFound = false }) => {
+const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, children, recoveringNotFound = false }) => {
   const pathname = usePathname();
   const id = pathname?.match(/^\/resources\/([a-f\d]{24})$/i)?.[1];
   const router = useRouter();
@@ -277,6 +277,8 @@ const WorkTopicPageWrapper = ({ isAndroid, initialData, preview, recoveringNotFo
             usingCachedData={false}
             isAndroid={isAndroid ?? false}
           />
+
+          {children}
 
           <ShareToUsersModal
             open={shareModalOpen}

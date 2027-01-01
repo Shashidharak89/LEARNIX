@@ -1,3 +1,5 @@
+import Topic from "@/models/Topic";
+import ResourceEducation from "./ResourceEducation";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -57,6 +59,7 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
   const { id } = await params;
   const { member, preview, isAndroid } = await loadPage(id);
+  const education = member ? (await Topic.findById(id).select("_id education").maxTimeMS(3000).lean().catch(() => null))?.education : null;
   const url = siteUrl(`/resources/${id.toLowerCase()}`);
   const facts = preview ? resourcePreviewFacts(preview) : [];
   const structuredData = preview && {
@@ -88,7 +91,9 @@ export default async function Page({ params }) {
         __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
       }} />}
         <WorkTopicClient key={`${id}:${member?.data.viewer._id ?? "guest"}`} isAndroid={isAndroid} initialData={member?.data}
-          preview={preview ? { title: preview.title, description: preview.description, facts } : null} />
+          preview={preview ? { title: preview.title, description: preview.description, facts } : null}>
+          {member && <ResourceEducation topic={{ _id: id.toLowerCase(), education }} />}
+        </WorkTopicClient>
     </>
   );
 }

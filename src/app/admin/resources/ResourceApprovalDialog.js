@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ResourceEducationEditor from "@/app/components/ResourceEducationEditor";
 import { authFetch } from "@/lib/clientAuth";
 import { maxResourceTextLength, supportedResourceAgents } from "@/lib/resource-approval.mjs";
 
@@ -132,6 +133,7 @@ export default function ResourceApprovalDialog({ topicId, onClose, onSaved }) {
           <button type="submit" className="ar-btn-confirm-transfer" disabled={busy || !resource?.eligible}>Publish review</button>
         </footer>
       </form>
+      <ResourceEducationEditor topicId={topicId} />
     </dialog>
   );
 }

@@ -2,6 +2,7 @@ import { uploadRightsSchema } from "./uploadRightsFields.js";
 import mongoose from "mongoose";
 
 const TopicSchema = new mongoose.Schema({
+  education: { type: Map, of: String, select: false },
   rightsDeclaration: { type: uploadRightsSchema, select: false },
   attachmentDeclarations: { type: [uploadRightsSchema], default: undefined, select: false },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

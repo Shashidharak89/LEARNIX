@@ -1,5 +1,6 @@
 "use client";
 
+import ResourceEducationEditor from "@/app/components/ResourceEducationEditor";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -316,6 +317,8 @@ export default function TopicEditPage({ params }) {
           )}
         </div>
       </header>
+
+      {topic && <ResourceEducationEditor topicId={topicId} />}
 
       {/* ── Topic info ── */}
       {topic && (
