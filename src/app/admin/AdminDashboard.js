@@ -67,6 +67,12 @@ const ADMIN_NAV_ITEMS = [
     colorTheme: "amber",
   },
   {
+    href: "/admin/content-provenance",
+    title: "Copyright & Provenance",
+    icon: <FiShield size={20} />,
+    colorTheme: "indigo",
+  },
+  {
     href: "/admin/contact",
     title: "Contact Page",
     icon: <FiMail size={20} />,
